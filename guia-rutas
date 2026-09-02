@@ -1,0 +1,267 @@
+Para las rutas que requieren el middleware verificarToken, debes incluir el JWT Token (obtenido al hacer Login o Registro) en Postman:
+
+Pestaña: Authorization
+
+Type: Bearer Token
+
+Token: <TU_TOKEN_JWT> (o agrega la cabecera manualmente en Headers con Authorization = Bearer <TOKEN>).
+
+Configuración de Rutas y Payloads para Postman
+1. Usuarios / Autenticación (/api/usuarios)
+
+POST http://localhost:3000/api/usuarios/register
+
+Auth: No requiere.
+
+Body (raw JSON):
+
+JSON
+{
+  "nombre": "Juan Pérez",
+  "email": "juan@example.com",
+  "password": "Password123",
+  "telefono": "3001234567"
+}
+POST http://localhost:3000/api/usuarios/login
+
+Auth: No requiere.
+
+Body (raw JSON):
+
+JSON
+{
+  "email": "juan@example.com",
+  "password": "Password123"
+}
+GET http://localhost:3000/api/usuarios/perfil
+
+Auth: Bearer Token
+
+GET http://loclhost:3000/api/usuarios
+
+Auth: Bearer Token (Solo rol administrador).
+
+GET http://localhost:3000/api/usuarios/:id
+
+Auth: Bearer Token (Solo rol administrador).
+
+PUT http://localhost:3000/api/usuarios/:id
+
+Auth: Bearer Token (Propietario o administrador).
+
+Body (raw JSON):
+
+JSON
+{
+  "nombre": "Juan Pérez Editado",
+  "telefono": "3009876543"
+}
+PATCH http://localhost:3000/api/usuarios/:id/desactivar
+
+Auth: Bearer Token (Solo rol administrador).
+
+2. Productos (/api/productos)
+
+GET http://localhost:3000/api/productos
+
+Auth: No requiere.
+
+GET http://localhost:3000/api/productos/disponibles
+
+Auth: No requiere.
+
+GET http://localhost:3000/api/productos/:id
+
+Auth: No requiere.
+
+POST http://localhost:3000/api/productos
+
+Auth: No requiere middleware especificado en la ruta.
+
+Body: Selecciona form-data (no JSON, por Multer):
+
+nombre (Text): "Bandeja Paisa"
+
+descripcion (Text): "Plato típico"
+
+precio (Text): "25000"
+
+stock (Text): "10"
+
+imagen (File): [Seleccionar archivo de imagen]
+
+PATCH http://localhost:3000/api/productos/:id
+
+Auth: No requiere middleware especificado en la ruta.
+
+Body: Selecciona form-data:
+
+precio (Text): "27000"
+
+imagen (File, opcional): [Seleccionar archivo]
+
+PATCH http://localhost:3000/api/productos/:id/stock
+
+Auth: No requiere middleware especificado en la ruta.
+
+Body (raw JSON):
+
+JSON
+{
+  "stock": 20
+}
+PATCH http://localhost:3000/api/productos/:id/disponibilidad
+
+Auth: No requiere middleware especificado en la ruta.
+
+Body (raw JSON):
+
+JSON
+{
+  "disponible": false
+}
+3. Pedidos (/api/pedidos)
+
+POST http://localhost:3000/api/pedidos
+
+Auth: Bearer Token
+
+Body (raw JSON):
+
+JSON
+{
+  "direccion": "Calle 10 # 4-20",
+  "metodo_pago": "Efectivo",
+  "productos": [
+    { "id_producto": 1, "cantidad": 2 },
+    { "id_producto": 3, "cantidad": 1 }
+  ]
+}
+GET http://localhost:3000/api/pedidos/mis-pedidos
+
+Auth: Bearer Token
+
+GET http://localhost:3000/api/pedidos
+
+Auth: Bearer Token (Roles: administrador, mesero, cocina).
+
+GET http://localhost:3000/api/pedidos/:id
+
+Auth: Bearer Token
+
+PATCH http://localhost:3000/api/pedidos/:id/estado
+
+Auth: Bearer Token (Roles: administrador, mesero, cocina).
+
+Body (raw JSON):
+
+JSON
+{
+  "estado": "En preparación"
+}
+4. Reseñas (/api/resenas)
+
+POST http://localhost:3000/api/resenas
+
+Auth: Bearer Token
+
+Body (raw JSON):
+
+JSON
+{
+  "id_producto": 1,
+  "calificacion": 5,
+  "comentario": "Excelente comida"
+}
+GET http://localhost:3000/api/resenas
+
+Auth: Bearer Token
+
+GET http://localhost:3000/api/resenas/mis-resenas
+
+Auth: Bearer Token
+
+GET http://localhost:3000/api/resenas/producto/:id_producto
+
+Auth: Bearer Token
+
+GET http://localhost:3000/api/resenas/:id
+
+Auth: Bearer Token
+
+PUT http://localhost:3000/api/resenas/:id
+
+Auth: Bearer Token
+
+Body (raw JSON):
+
+JSON
+{
+  "calificacion": 4,
+  "comentario": "Muy buena comida pero demorado"
+}
+DELETE http://localhost:3000/api/resenas/:id
+
+Auth: Bearer Token
+
+5. Recuperar Contraseña (/api/recuperar)
+
+POST http://localhost:3000/api/recuperar/forgot-password
+
+Auth: No requiere.
+
+Body (raw JSON):
+
+JSON
+{
+  "email": "juan@example.com"
+}
+POST http://localhost:3000/api/recuperar/verify-code
+
+Auth: No requiere.
+
+Body (raw JSON):
+
+JSON
+{
+  "email": "juan@example.com",
+  "codigo": "123456",
+  "nuevaPassword": "NuevoPassword123"
+}
+6. Chatbot (/api/chatbot)
+
+POST http://localhost:3000/api/chatbot
+
+Auth: Bearer Token
+
+Body (raw JSON):
+
+JSON
+{
+  "asunto": "Consulta menú"
+}
+GET http://localhost:3000/api/chatbot/mis-conversaciones
+
+Auth: Bearer Token
+
+GET http://localhost:3000/api/chatbot/activas
+
+Auth: Bearer Token
+
+GET http://localhost:3000/api/chatbot/:id
+
+Auth: Bearer Token
+
+POST http://localhost:3000/api/chatbot/:id/mensajes
+
+Auth: Bearer Token
+
+Body (raw JSON):
+
+JSON
+{
+  "mensaje": "¿Cuáles son las opciones vegetarianas?"
+}
+PUT http://localhost:3000/api/chatbot/:id/finalizar
+
+Auth: Bearer Token
