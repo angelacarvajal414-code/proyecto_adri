@@ -1,38 +1,80 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-import {crearUsuario, obtenerUsuarioPorCorreo} from "../models/user-model.js";
+import { supabase } from "../config/supabase.js";
 
+import {
+    crearUsuario,
+    obtenerUsuarioPorCorreo
+} from "../models/user-model.js";
+
+import {
+    enviarCodigoVerificacion
+} from "../services/emailServices.js";
+
+
+// ==========================================
 // REGISTRO
-export const registro = async (req, res) => {
+// ==========================================
+
+export const registro = async (
+    req,
+    res
+) => {
+
     try {
+
         const {
             nombre,
             correo,
             telefono
         } = req.body;
-        const password =
-            req.body.password || req.body.contrasena;
 
-        // Validar campos obligatorios
-        if (!nombre || !correo || !password) {
+
+        const password =
+            req.body.password ||
+            req.body.contrasena;
+
+
+        // ======================================
+        // 1. VALIDAR CAMPOS OBLIGATORIOS
+        // ======================================
+
+        if (
+            !nombre ||
+            !correo ||
+            !password
+        ) {
 
             return res.status(400).json({
-                error: "Faltan datos obligatorios"
+
+                error:
+                    "Todos los campos obligatorios deben ser completados"
+
             });
 
         }
 
 
-        // Verificar si el correo ya existe
-        const { data: usuarioExiste, error: errorBusqueda } =
-            await obtenerUsuarioPorCorreo(correo);
+        // ======================================
+        // 2. VERIFICAR SI EL CORREO YA EXISTE
+        // ======================================
+
+        const {
+            data: usuarioExiste,
+            error: errorBusqueda
+        } = await obtenerUsuarioPorCorreo(
+            correo
+        );
 
 
         if (errorBusqueda) {
 
             return res.status(500).json({
-                error: errorBusqueda.message
+
+                error:
+                    errorBusqueda.message
+
             });
 
         }
@@ -41,98 +83,253 @@ export const registro = async (req, res) => {
         if (usuarioExiste) {
 
             return res.status(400).json({
-                error: "El correo ya está registrado"
+
+                error:
+                    "El correo ya está registrado"
+
             });
 
         }
 
 
-        // Encriptar contraseña
+        // ======================================
+        // 3. ENCRIPTAR CONTRASEÑA
+        // ======================================
+
         const hashedPassword =
-            await bcrypt.hash(password, 10);
+            await bcrypt.hash(
+                password,
+                10
+            );
 
 
-        // Rol asignado automáticamente
-        const rolPorDefecto = "cliente";
+        // ======================================
+        // 4. ROL POR DEFECTO
+        // ======================================
+
+        const rolPorDefecto =
+            "cliente";
 
 
-        // Crear usuario
-        const { data, error } = await crearUsuario({
+        // ======================================
+        // 5. GENERAR CÓDIGO DE 6 DÍGITOS
+        // ======================================
+
+        const codigoVerificacion =
+            Math.floor(
+                100000 +
+                Math.random() * 900000
+            ).toString();
+
+
+        const codigoVerificacionExpiracion =
+            new Date(
+                Date.now() +
+                15 * 60 * 1000
+            ).toISOString();
+
+
+        // ======================================
+        // 6. CREAR USUARIO
+        // ======================================
+
+        const {
+            data,
+            error
+        } = await crearUsuario(
 
             nombre,
-            correo,
-            telefono: telefono || null,
-            password: hashedPassword,
-            rol: rolPorDefecto
 
-        });
+            correo,
+
+            telefono || null,
+
+            hashedPassword,
+
+            rolPorDefecto,
+
+            codigoVerificacion,
+
+            codigoVerificacionExpiracion
+
+        );
 
 
         if (error) {
 
-            return res.status(400).json({
-                error: error.message
+            console.error(
+                "Error al crear usuario:",
+                error
+            );
+
+
+            return res.status(500).json({
+
+                error:
+                    "Error al crear el usuario en la base de datos"
+
             });
 
         }
 
+
+        // ======================================
+        // 7. ENVIAR CÓDIGO CON BREVO
+        // ======================================
+
+        const resultadoEnvio =
+            await enviarCodigoVerificacion(
+
+                correo,
+
+                nombre,
+
+                codigoVerificacion
+
+            );
+
+
+        // ======================================
+        // 8. RESPUESTA DEL USUARIO
+        // ======================================
+
+        const usuarioRespuesta = {
+
+            id:
+                data.id,
+
+            nombre:
+                data.nombre,
+
+            correo:
+                data.correo,
+
+            rol:
+                data.rol
+
+        };
+
+
+        // ======================================
+        // 9. SI BREVO FALLA
+        // ======================================
+
+        if (!resultadoEnvio.exito) {
+
+            return res.status(201).json({
+
+                mensaje:
+                    "Tu cuenta fue creada, pero hubo un problema enviando el código de verificación.",
+
+                emailEnviado:
+                    false,
+
+                usuario:
+                    usuarioRespuesta
+
+            });
+
+        }
+
+
+        // ======================================
+        // REGISTRO EXITOSO
+        // ======================================
 
         return res.status(201).json({
 
-            mensaje: "Usuario creado exitosamente",
+            mensaje:
+                "Usuario registrado exitosamente. Hemos enviado un código de 6 dígitos a tu correo.",
 
-            usuario: {
-                id_usuario: data[0].id_usuario,
-                nombre: data[0].nombre,
-                correo: data[0].correo,
-                telefono: data[0].telefono,
-                rol: data[0].rol
-            }
+            emailEnviado:
+                true,
+
+            usuario:
+                usuarioRespuesta
 
         });
+
 
     } catch (error) {
 
-        console.error("Error en el registro:", error);
+        console.error(
+            "Error en el registro:",
+            error
+        );
+
 
         return res.status(500).json({
-            error: error.message || "Error interno del servidor"
+
+            error:
+                error.message ||
+                "Error interno del servidor"
+
         });
 
     }
+
 };
 
 
+// ==========================================
 // LOGIN
-export const login = async (req, res) => {
+// ==========================================
+
+export const login = async (
+    req,
+    res
+) => {
 
     try {
 
-        const { correo } = req.body;
+        const {
+            correo
+        } = req.body;
+
 
         const password =
-            req.body.password || req.body.contrasena;
+            req.body.password ||
+            req.body.contrasena;
 
 
-        // Validar campos
-        if (!correo || !password) {
+        // ======================================
+        // VALIDAR CAMPOS
+        // ======================================
+
+        if (
+            !correo ||
+            !password
+        ) {
 
             return res.status(400).json({
-                error: "Correo y contraseña son obligatorios"
+
+                error:
+                    "El correo y la contraseña son requeridos"
+
             });
 
         }
 
 
-        // Buscar usuario
-        const { data: usuario, error } =
-            await obtenerUsuarioPorCorreo(correo);
+        // ======================================
+        // BUSCAR USUARIO
+        // ======================================
+
+        const {
+            data: usuario,
+            error
+        } = await obtenerUsuarioPorCorreo(
+            correo
+        );
 
 
         if (error) {
 
             return res.status(500).json({
-                error: error.message
+
+                error:
+                    error.message
+
             });
 
         }
@@ -140,82 +337,365 @@ export const login = async (req, res) => {
 
         if (!usuario) {
 
-            return res.status(404).json({
-                error: "El usuario no existe"
+            return res.status(401).json({
+
+                error:
+                    "Credenciales incorrectas"
+
             });
 
         }
 
 
-        // Verificar estado
-        if (!usuario.estado) {
+        // ======================================
+        // COMPARAR CONTRASEÑA
+        // ======================================
 
-            return res.status(403).json({
-                error: "El usuario se encuentra inactivo"
-            });
-
-        }
-
-
-        // Comparar contraseña
         const passwordValida =
             await bcrypt.compare(
+
                 password,
-                usuario.password
+
+                usuario.contraseña
+
             );
 
 
         if (!passwordValida) {
 
-            return res.status(400).json({
-                error: "Contraseña incorrecta"
+            return res.status(401).json({
+
+                error:
+                    "Credenciales incorrectas"
+
             });
 
         }
 
 
-        // Generar JWT
-        const token = jwt.sign(
+        // ======================================
+        // VERIFICAR CUENTA
+        // ======================================
 
-            {
-                id_usuario: usuario.id_usuario,
-                nombre: usuario.nombre,
-                correo: usuario.correo,
-                rol: usuario.rol
-            },
+        if (!usuario.isVerified) {
 
-            process.env.JWT_SECRET,
+            return res.status(403).json({
 
-            {
-                expiresIn: "1h"
-            }
+                error:
+                    "Tu cuenta no ha sido verificada. Por favor ingresa el código enviado a tu correo antes de iniciar sesión."
 
-        );
+            });
 
+        }
+
+
+        // ======================================
+        // GENERAR JWT
+        // ======================================
+
+        const token =
+            jwt.sign(
+
+                {
+
+                    id:
+                        usuario.id,
+
+                    nombre:
+                        usuario.nombre,
+
+                    correo:
+                        usuario.correo,
+
+                    rol:
+                        usuario.rol
+
+                },
+
+                process.env.JWT_SECRET,
+
+                {
+
+                    expiresIn:
+                        "1h"
+
+                }
+
+            );
+
+
+        // ======================================
+        // RESPUESTA
+        // ======================================
 
         return res.status(200).json({
 
-            mensaje: "Inicio de sesión exitoso",
+            mensaje:
+                "Inicio de sesión exitoso",
 
             token,
 
             usuario: {
 
-                id_usuario: usuario.id_usuario,
-                nombre: usuario.nombre,
-                correo: usuario.correo,
-                rol: usuario.rol
+                id:
+                    usuario.id,
+
+                nombre:
+                    usuario.nombre,
+
+                correo:
+                    usuario.correo,
+
+                rol:
+                    usuario.rol
 
             }
 
         });
 
+
     } catch (error) {
 
-        console.error("Error en el login:", error);
+        console.error(
+            "Error en el login:",
+            error
+        );
+
 
         return res.status(500).json({
-            error: error.message || "Error interno del servidor"
+
+            error:
+                error.message ||
+                "Error interno del servidor"
+
+        });
+
+    }
+
+};
+
+
+// ==========================================
+// VERIFICAR CUENTA CON CÓDIGO
+// ==========================================
+
+export const verificarCuenta = async (
+    req,
+    res
+) => {
+
+    try {
+
+        const {
+            correo,
+            codigo
+        } = req.body;
+
+
+        // ======================================
+        // VALIDAR CAMPOS
+        // ======================================
+
+        if (
+            !correo ||
+            !codigo
+        ) {
+
+            return res.status(400).json({
+
+                error:
+                    "El correo y el código de verificación son requeridos"
+
+            });
+
+        }
+
+
+        // ======================================
+        // 1. BUSCAR USUARIO
+        // ======================================
+
+        const {
+            data: usuario,
+            error: errorUsuario
+        } = await supabase
+
+            .from("usuarios")
+
+            .select(`
+
+                id,
+                correo,
+                "isVerified",
+                "codigoVerificacion",
+                "codigoVerificacionExpiracion"
+
+            `)
+
+            .eq(
+                "correo",
+                correo
+            )
+
+            .single();
+
+
+        if (
+            errorUsuario ||
+            !usuario
+        ) {
+
+            return res.status(404).json({
+
+                error:
+                    "Usuario no encontrado"
+
+            });
+
+        }
+
+
+        // ======================================
+        // 2. REVISAR SI YA ESTÁ VERIFICADO
+        // ======================================
+
+        if (usuario.isVerified) {
+
+            return res.status(400).json({
+
+                error:
+                    "La cuenta ya se encuentra verificada"
+
+            });
+
+        }
+
+
+        // ======================================
+        // 3. COMPARAR CÓDIGO
+        // ======================================
+
+        if (
+
+            String(
+                usuario.codigoVerificacion
+            ).trim()
+
+            !==
+
+            String(
+                codigo
+            ).trim()
+
+        ) {
+
+            return res.status(400).json({
+
+                error:
+                    "El código de verificación es incorrecto"
+
+            });
+
+        }
+
+
+        // ======================================
+        // 4. VALIDAR EXPIRACIÓN
+        // ======================================
+
+        const ahora =
+            new Date();
+
+
+        const expiracion =
+            new Date(
+
+                usuario.codigoVerificacionExpiracion
+
+            );
+
+
+        if (
+            ahora > expiracion
+        ) {
+
+            return res.status(400).json({
+
+                error:
+                    "El código ha expirado. Por favor solicita uno nuevo"
+
+            });
+
+        }
+
+
+        // ======================================
+        // 5. VERIFICAR LA CUENTA
+        // ======================================
+
+        const {
+            error: errorUpdate
+        } = await supabase
+
+            .from("usuarios")
+
+            .update({
+
+                isVerified:
+                    true,
+
+                codigoVerificacion:
+                    null,
+
+                codigoVerificacionExpiracion:
+                    null
+
+            })
+
+            .eq(
+                "id",
+                usuario.id
+            );
+
+
+        if (errorUpdate) {
+
+            return res.status(500).json({
+
+                error:
+                    "Error al actualizar el estado de verificación"
+
+            });
+
+        }
+
+
+        // ======================================
+        // RESPUESTA EXITOSA
+        // ======================================
+
+        return res.status(200).json({
+
+            mensaje:
+                "Cuenta verificada exitosamente. Ya puedes iniciar sesión en El Rincón de Adri."
+
+        });
+
+
+    } catch (error) {
+
+        console.error(
+            "Error en verificarCuenta:",
+            error
+        );
+
+
+        return res.status(500).json({
+
+            error:
+                error.message ||
+                "Error interno del servidor"
+
         });
 
     }

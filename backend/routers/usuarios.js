@@ -1,5 +1,5 @@
 import express from "express";
-import {listarUsuarios, obtenerUsuario, obtenerPerfil, editarUsuario, desactivar} from "../controllers/usuarios.js";
+import {listarUsuarios, obtenerUsuario, obtenerPerfil, editarUsuario, desactivar} from "../controllers/usuarios-controller.js";
 import {verificarToken, verificarRol, verificarPropietarioOAdministrador} from "../middlewares/auth.js";
 
 const router = express.Router();
