@@ -1,5 +1,5 @@
 import express from "express";
-import {listarUsuarios, obtenerUsuario, obtenerPerfil, editarUsuario, desactivar} from "../controllers/usuarios-controller.js";
+import {listarUsuarios, obtenerUsuario, editarUsuario, eliminar} from "../controllers/usuarios-controller.js";
 import {verificarToken, verificarRol, verificarPropietarioOAdministrador} from "../middlewares/auth.js";
 
 const router = express.Router();
@@ -13,12 +13,6 @@ router.get(
     listarUsuarios
 );
 
-
-router.get(
-    "/perfil",
-    verificarToken,
-    obtenerPerfil
-);
 
 // OBTENER USUARIO POR ID
 // Solo administrador
@@ -37,13 +31,64 @@ router.put(
     editarUsuario
 );
 
-// DESACTIVAR USUARIO
+// ELIMINAR USUARIO
 // Solo administrador
-router.patch(
-    "/:id/desactivar",
+router.delete(
+    "/:id",
     verificarToken,
     verificarRol("administrador"),
-    desactivar
+    eliminar
 );
 
 export default router;
+
+
+
+// ============================================================
+// GESTIÓN DE USUARIOS
+// ============================================================
+
+
+// GET - Obtener todos los usuarios
+// URL: http://localhost:3000/api/usuarios/
+// Body: No requiere.
+//
+// Requiere autenticación.
+// Solo administrador.
+
+
+
+// GET - Obtener usuario por ID
+// URL: http://localhost:3000/api/usuarios/:id
+// Ejemplo: http://localhost:3000/api/usuarios/1
+// Body: No requiere.
+//
+// Requiere autenticación.
+// Solo administrador.
+
+
+// PUT - Actualizar usuario
+// URL: http://localhost:3000/api/usuarios/:id
+// Ejemplo: http://localhost:3000/api/usuarios/1
+// Body: JSON
+//
+// {
+//     "nombre": "Angela",
+//     "correo": "angela@gmail.com",
+//     "telefono": "3001234567",
+//     "password": "12345678",
+//     "turno": "mañana"
+// }
+//
+// Requiere autenticación.
+// El usuario puede actualizar sus propios datos.
+// El administrador puede actualizar los datos de cualquier usuario.
+
+
+// DELETE - Eliminar usuario
+// URL: http://localhost:3000/api/usuarios/:id
+// Ejemplo: http://localhost:3000/api/usuarios/1
+// Body: No requiere.
+//
+// Requiere autenticación.
+// Solo administrador.

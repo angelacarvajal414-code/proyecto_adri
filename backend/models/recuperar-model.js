@@ -6,11 +6,11 @@ import { supabase } from "../config/supabase.js";
 // ==========================================
 
 export const crearCodigoRecuperacion = async (
-    id_usuario,
+    usuario_id,
     codigo
 ) => {
 
-    const fechaExpiracion =
+    const expires_at =
         new Date(
             Date.now() + 15 * 60 * 1000
         );
@@ -21,18 +21,17 @@ export const crearCodigoRecuperacion = async (
         error
     } = await supabase
 
-        .from("recuperacion_password")
+        .from("recovery_codes")
 
         .insert({
 
-            id_usuario,
+            usuario_id: usuario_id,
 
             codigo:
-
                 String(codigo),
 
-            fecha_expiracion:
-                fechaExpiracion.toISOString(),
+            expires_at:
+                expires_at.toISOString(),
 
             usado:
                 false
@@ -60,7 +59,7 @@ export const crearCodigoRecuperacion = async (
 // ==========================================
 
 export const obtenerCodigoValido = async (
-    id_usuario,
+    usuario_id,
     codigo
 ) => {
 
@@ -73,13 +72,13 @@ export const obtenerCodigoValido = async (
         error
     } = await supabase
 
-        .from("recuperacion_password")
+        .from("recovery_codes")
 
         .select("*")
 
         .eq(
-            "id_usuario",
-            id_usuario
+            "usuario_id",
+            usuario_id
         );
 
 
@@ -108,7 +107,7 @@ export const obtenerCodigoValido = async (
 
                 const expirado =
                     new Date(
-                        registro.fecha_expiracion
+                        registro.expires_at
                     ) <= new Date();
 
 
@@ -145,7 +144,7 @@ export const obtenerCodigoValido = async (
 // ==========================================
 
 export const marcarComoUsado = async (
-    id_recuperacion
+    id
 ) => {
 
     const {
@@ -153,17 +152,18 @@ export const marcarComoUsado = async (
         error
     } = await supabase
 
-        .from("recuperacion_password")
+        .from("recovery_codes")
 
         .update({
 
-            usado: true
+            usado:
+                true
 
         })
 
         .eq(
-            "id_recuperacion",
-            id_recuperacion
+            "id",
+            id
         )
 
         .select("*")

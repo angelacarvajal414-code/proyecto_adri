@@ -52,7 +52,7 @@ export const obtenerResenas = async () => {
 // OBTENER RESEÑA POR ID
 // ==========================================
 
-export const obtenerResenaPorId = async (id_resena) => {
+export const obtenerResenaPorId = async (id) => {
 
     const {
         data,
@@ -60,7 +60,7 @@ export const obtenerResenaPorId = async (id_resena) => {
     } = await supabase
         .from("resenas")
         .select("*")
-        .eq("id_resena", id_resena)
+        .eq("id", id)
         .maybeSingle();
 
     return {
@@ -100,7 +100,7 @@ export const obtenerResenasPorProducto = async (id_producto) => {
 // OBTENER RESEÑAS DEL USUARIO
 // ==========================================
 
-export const obtenerResenasPorUsuario = async (id_usuario) => {
+export const obtenerResenasPorUsuario = async (cliente_id) => {
 
     const {
         data,
@@ -108,7 +108,7 @@ export const obtenerResenasPorUsuario = async (id_usuario) => {
     } = await supabase
         .from("resenas")
         .select("*")
-        .eq("id_usuario", id_usuario)
+        .eq("cliente_id", cliente_id)
         .order("fecha", {
             ascending: false
         });
@@ -126,7 +126,7 @@ export const obtenerResenasPorUsuario = async (id_usuario) => {
 // ==========================================
 
 export const actualizarResena = async (
-    id_resena,
+    id,
     updatedFields
 ) => {
 
@@ -136,7 +136,7 @@ export const actualizarResena = async (
     } = await supabase
         .from("resenas")
         .update(updatedFields)
-        .eq("id_resena", id_resena)
+        .eq("id", id)
         .select("*")
         .maybeSingle();
 
@@ -152,7 +152,7 @@ export const actualizarResena = async (
 // ELIMINAR RESEÑA
 // ==========================================
 
-export const eliminarResena = async (id_resena) => {
+export const eliminarResena = async (id) => {
 
     const {
         data,
@@ -160,7 +160,7 @@ export const eliminarResena = async (id_resena) => {
     } = await supabase
         .from("resenas")
         .delete()
-        .eq("id_resena", id_resena)
+        .eq("id", id)
         .select("*")
         .maybeSingle();
 

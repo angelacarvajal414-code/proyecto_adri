@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import {obtenerUsuarios, obtenerUsuarioPorId, actualizarUsuario, desactivarUsuario} from "../models/user-model.js";
+import {obtenerUsuarios, obtenerUsuarioPorId, actualizarUsuario, eliminarUsuario} from "../models/user-model.js";
 
 // OBTENER TODOS LOS USUARIOS
 
@@ -71,46 +71,6 @@ export const obtenerUsuario = async (req, res) => {
     }
 };
 
-// ==========================================
-// OBTENER PERFIL DEL USUARIO AUTENTICADO
-// ==========================================
-
-export const obtenerPerfil = async (req, res) => {
-    try {
-        const id_usuario = req.usuario.id_usuario;
-        const { data, error } =
-            await obtenerUsuarioPorId(id_usuario);
-        if (error) {
-            return res.status(500).json({
-                error: error.message
-            });
-        }
-        if (!data) {
-            return res.status(404).json({
-                error: "Usuario no encontrado"
-            });
-        }
-
-        // No enviar la contraseña
-        const {
-            password,
-            ...usuarioSinPassword
-        } = data;
-
-        return res.status(200).json({
-            usuario: usuarioSinPassword
-        });
-
-    } catch (error) {
-        console.error(
-            "Error al obtener perfil:",
-            error
-        );
-        return res.status(500).json({
-            error: "Error interno del servidor"
-        });
-    }
-};
 
 // ACTUALIZAR USUARIO
 export const editarUsuario = async (req, res) => {
@@ -209,10 +169,10 @@ export const editarUsuario = async (req, res) => {
 
 
 // ==========================================
-// DESACTIVAR USUARIO
+// ELIMINAR USUARIO
 // ==========================================
 
-export const desactivar = async (req, res) => {
+export const eliminar = async (req, res) => {
 
     try {
 
@@ -220,7 +180,7 @@ export const desactivar = async (req, res) => {
 
 
         const { data, error } =
-            await desactivarUsuario(id);
+            await eliminarUsuario(id);
 
 
         if (error) {
@@ -249,7 +209,7 @@ export const desactivar = async (req, res) => {
 
         return res.status(200).json({
 
-            mensaje: "Usuario desactivado correctamente",
+            mensaje: "Usuario eliminado correctamente",
 
             usuario: usuarioSinPassword
 
@@ -258,7 +218,7 @@ export const desactivar = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Error al desactivar usuario:", error);
+        console.error("Error al eliminar usuario:", error);
 
         return res.status(500).json({
             error: "Error interno del servidor"

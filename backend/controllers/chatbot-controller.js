@@ -1,618 +1,133 @@
-import {crearConversacion, obtenerConversacionPorId, obtenerConversacionesPorUsuario, obtenerConversacionesActivas, finalizarConversacion} from "../models/chatbot-conversacion-model.js";
-import {crearMensaje, obtenerMensajesPorConversacion} from "../models/chatbot-mensaje-model.js";
-import {procesarMensaje} from "../services/chatbot-service.js";
+import Groq from "groq-sdk";
+import { supabase } from "../config/supabase.js";
 
+const groq = new Groq({
+    apiKey: process.env.GROQ_API_KEY
+});
 
-// ==========================================
-// CREAR CONVERSACIÓN
-// ==========================================
-
-export const crear = async (req, res) => {
-
+export const chatearConAdri = async (req, res) => {
     try {
+        const { mensaje, sesionId, usuarioId } = req.body;
 
-        // El usuario sale del JWT
-        const id_usuario =
-            req.usuario.id_usuario;
-
-
-        const {
-            data,
-            error
-        } = await crearConversacion(
-            id_usuario
-        );
-
-
-        if (error) {
-
+        if (typeof mensaje !== "string" || !mensaje.trim()) {
             return res.status(400).json({
-                error:
-                    error.message
+                message: "Debes enviar un mensaje."
             });
-
         }
 
+        const idSesionValido =
+            sesionId || `restaurante_sesion_${Date.now()}`;
 
-        return res.status(201).json({
+        const { data: productos, error: errorProductos } = await supabase
+            .from("productos")
+            .select("nombre, descripcion, precio");
 
-            mensaje:
-                "Conversación creada correctamente",
-
-            conversacion:
-                data
-
-        });
-
-
-    } catch (error) {
-
-        console.error(
-            "Error al crear conversación:",
-            error
-        );
-
-        return res.status(500).json({
-            error:
-                "Error interno del servidor"
-        });
-
-    }
-
-};
-
-
-// ==========================================
-// MIS CONVERSACIONES
-// ==========================================
-
-export const misConversaciones = async (
-    req,
-    res
-) => {
-
-    try {
-
-        const id_usuario =
-            req.usuario.id_usuario;
-
-
-        const {
-            data,
-            error
-        } = await obtenerConversacionesPorUsuario(
-            id_usuario
-        );
-
-
-        if (error) {
+        if (errorProductos) {
+            console.error(errorProductos.message);
 
             return res.status(500).json({
-                error:
-                    error.message
+                message: "Error al consultar productos."
             });
-
         }
 
+        const catalogoTexto = (productos || [])
+            .map(
+                (producto) =>
+                    `- ${producto.nombre}: $${Number(
+                        producto.precio
+                    ).toLocaleString("es-CO")} COP. ${producto.descripcion || ""}`
+            )
+            .join("\n");
+
+        const completion = await groq.chat.completions.create({
+            model: "openai/gpt-oss-20b",
+            messages: [
+                {
+                    role: "system",
+                    content: `
+Eres el asesor virtual del restaurante "Rincón de Adri".
+Sé amable, claro y conciso.
+
+Carta disponible:
+${catalogoTexto}
+
+Responde en español. Indica precios únicamente cuando el cliente
+pregunte por el menú o los precios.
+`
+                },
+                {
+                    role: "user",
+                    content: mensaje.trim()
+                }
+            ],
+            temperature: 0.3,
+            max_tokens: 500
+        });
+
+        const respuestaTexto =
+            completion.choices[0]?.message?.content ||
+            "No pude generar una respuesta.";
+
+        const { error: errorInsert } = await supabase
+            .from("mensajes_chat")
+            .insert([
+                {
+                    sesion_id: idSesionValido,
+                    usuario_id: usuarioId || null,
+                    emisor: "user",
+                    mensaje: mensaje.trim()
+                },
+                {
+                    sesion_id: idSesionValido,
+                    usuario_id: usuarioId || null,
+                    emisor: "bot",
+                    mensaje: respuestaTexto
+                }
+            ]);
+
+        if (errorInsert) {
+            console.error("Error guardando historial:", errorInsert.message);
+        }
 
         return res.status(200).json({
-
-            conversaciones:
-                data
-
+            respuesta: respuestaTexto,
+            sesionId: idSesionValido
         });
-
-
     } catch (error) {
-
-        console.error(
-            "Error al obtener conversaciones:",
-            error
-        );
+        console.error("Error en el chatbot:", error);
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            message: "Error al procesar la respuesta",
+            error: error.message
         });
-
     }
-
 };
 
-
-// ==========================================
-// OBTENER CONVERSACIÓN
-// ==========================================
-
-export const obtener = async (req, res) => {
-
+export const obtenerHistorialAdri = async (req, res) => {
     try {
+        const { sesionId } = req.params;
 
-        const { id } = req.params;
-
-        const id_usuario =
-            req.usuario.id_usuario;
-
-
-        // ======================================
-        // BUSCAR CONVERSACIÓN
-        // ======================================
-
-        const {
-            data: conversacion,
-            error
-        } = await obtenerConversacionPorId(id);
-
+        const { data, error } = await supabase
+            .from("mensajes_chat")
+            .select("emisor, mensaje, created_at")
+            .eq("sesion_id", sesionId)
+            .order("created_at", { ascending: true });
 
         if (error) {
-
             return res.status(500).json({
-                error:
-                    error.message
+                message: "Error al consultar historial",
+                error: error.message
             });
-
         }
-
-
-        if (!conversacion) {
-
-            return res.status(404).json({
-                error:
-                    "Conversación no encontrada"
-            });
-
-        }
-
-
-        // ======================================
-        // VERIFICAR PROPIETARIO
-        // ======================================
-
-        if (
-            conversacion.id_usuario !== id_usuario
-        ) {
-
-            return res.status(403).json({
-                error:
-                    "No tienes permiso para consultar esta conversación"
-            });
-
-        }
-
-
-        // ======================================
-        // OBTENER MENSAJES
-        // ======================================
-
-        const {
-            data: mensajes,
-            error: errorMensajes
-        } = await obtenerMensajesPorConversacion(
-            id
-        );
-
-
-        if (errorMensajes) {
-
-            return res.status(500).json({
-                error:
-                    errorMensajes.message
-            });
-
-        }
-
 
         return res.status(200).json({
-
-            conversacion: {
-
-                ...conversacion,
-
-                mensajes:
-                    mensajes || []
-
-            }
-
+            historial: data || []
         });
-
-
     } catch (error) {
-
-        console.error(
-            "Error al obtener conversación:",
-            error
-        );
-
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            message: "Error interno",
+            error: error.message
         });
-
     }
-
 };
 
-
-// ==========================================
-// OBTENER CONVERSACIONES ACTIVAS
-// ==========================================
-
-export const activas = async (req, res) => {
-
-    try {
-
-        const id_usuario =
-            req.usuario.id_usuario;
-
-
-        const {
-            data,
-            error
-        } = await obtenerConversacionesActivas(
-            id_usuario
-        );
-
-
-        if (error) {
-
-            return res.status(500).json({
-                error:
-                    error.message
-            });
-
-        }
-
-
-        return res.status(200).json({
-
-            conversaciones:
-                data
-
-        });
-
-
-    } catch (error) {
-
-        console.error(
-            "Error al obtener conversaciones activas:",
-            error
-        );
-
-        return res.status(500).json({
-            error:
-                "Error interno del servidor"
-        });
-
-    }
-
-};
-
-
-// ==========================================
-// FINALIZAR CONVERSACIÓN
-// ==========================================
-
-export const finalizar = async (req, res) => {
-
-    try {
-
-        const { id } = req.params;
-
-        const id_usuario =
-            req.usuario.id_usuario;
-
-
-        // ======================================
-        // BUSCAR CONVERSACIÓN
-        // ======================================
-
-        const {
-            data: conversacion,
-            error: errorBusqueda
-        } = await obtenerConversacionPorId(id);
-
-
-        if (errorBusqueda) {
-
-            return res.status(500).json({
-                error:
-                    errorBusqueda.message
-            });
-
-        }
-
-
-        if (!conversacion) {
-
-            return res.status(404).json({
-                error:
-                    "Conversación no encontrada"
-            });
-
-        }
-
-
-        // ======================================
-        // VERIFICAR PROPIETARIO
-        // ======================================
-
-        if (
-            conversacion.id_usuario !== id_usuario
-        ) {
-
-            return res.status(403).json({
-                error:
-                    "No tienes permiso para finalizar esta conversación"
-            });
-
-        }
-
-
-        // ======================================
-        // VERIFICAR ESTADO
-        // ======================================
-
-        if (
-            conversacion.estado === "finalizada"
-        ) {
-
-            return res.status(400).json({
-                error:
-                    "La conversación ya está finalizada"
-            });
-
-        }
-
-
-        // ======================================
-        // FINALIZAR
-        // ======================================
-
-        const {
-            data,
-            error
-        } = await finalizarConversacion(id);
-
-
-        if (error) {
-
-            return res.status(400).json({
-                error:
-                    error.message
-            });
-
-        }
-
-
-        return res.status(200).json({
-
-            mensaje:
-                "Conversación finalizada correctamente",
-
-            conversacion:
-                data
-
-        });
-
-
-    } catch (error) {
-
-        console.error(
-            "Error al finalizar conversación:",
-            error
-        );
-
-        return res.status(500).json({
-            error:
-                "Error interno del servidor"
-        });
-
-    }
-
-};
-
-
-// ==========================================
-// ENVIAR MENSAJE
-// ==========================================
-
-export const enviarMensaje = async (
-    req,
-    res
-) => {
-
-    try {
-
-        const { id } = req.params;
-
-        const {
-            mensaje
-        } = req.body;
-
-        const id_usuario =
-            req.usuario.id_usuario;
-
-
-        // ======================================
-        // VALIDAR MENSAJE
-        // ======================================
-
-        if (
-            !mensaje ||
-            typeof mensaje !== "string" ||
-            !mensaje.trim()
-        ) {
-
-            return res.status(400).json({
-                error:
-                    "El mensaje es obligatorio"
-            });
-
-        }
-
-
-        // ======================================
-        // BUSCAR CONVERSACIÓN
-        // ======================================
-
-        const {
-            data: conversacion,
-            error: errorConversacion
-        } = await obtenerConversacionPorId(id);
-
-
-        if (errorConversacion) {
-
-            return res.status(500).json({
-                error:
-                    errorConversacion.message
-            });
-
-        }
-
-
-        if (!conversacion) {
-
-            return res.status(404).json({
-                error:
-                    "Conversación no encontrada"
-            });
-
-        }
-
-
-        // ======================================
-        // VERIFICAR PROPIETARIO
-        // ======================================
-
-        if (
-            conversacion.id_usuario !== id_usuario
-        ) {
-
-            return res.status(403).json({
-                error:
-                    "No tienes permiso para enviar mensajes en esta conversación"
-            });
-
-        }
-
-
-        // ======================================
-        // VERIFICAR ESTADO
-        // ======================================
-
-        if (
-            conversacion.estado === "finalizada"
-        ) {
-
-            return res.status(400).json({
-                error:
-                    "No puedes enviar mensajes en una conversación finalizada"
-            });
-
-        }
-
-
-        // ======================================
-        // GUARDAR MENSAJE DEL USUARIO
-        // ======================================
-
-        const {
-            data: mensajeCreado,
-            error: errorMensaje
-        } = await crearMensaje({
-
-            id_conversacion:
-                id,
-
-            remitente:
-                "usuario",
-
-            mensaje:
-                mensaje.trim()
-
-        });
-
-
-        if (errorMensaje) {
-
-            return res.status(400).json({
-                error:
-                    errorMensaje.message
-            });
-
-        }
-
-
-        // ======================================
-        // RESPUESTA TEMPORAL DEL BOT
-        // ======================================
-
-        const respuestaBot =
-            await procesarMensaje(mensaje, id_usuario);
-
-
-        // ======================================
-        // GUARDAR RESPUESTA DEL BOT
-        // ======================================
-
-        const {
-            data: mensajeBot,
-            error: errorBot
-        } = await crearMensaje({
-
-            id_conversacion:
-                id,
-
-            remitente:
-                "bot",
-
-            mensaje:
-                respuestaBot
-
-        });
-
-
-        if (errorBot) {
-
-            return res.status(400).json({
-                error:
-                    errorBot.message
-            });
-
-        }
-
-
-        // ======================================
-        // RESPUESTA
-        // ======================================
-
-        return res.status(201).json({
-
-            mensaje:
-                "Mensaje enviado correctamente",
-
-            usuario:
-                mensajeCreado,
-
-            bot:
-                mensajeBot
-
-        });
-
-
-    } catch (error) {
-
-        console.error(
-            "Error al enviar mensaje:",
-            error
-        );
-
-        return res.status(500).json({
-            error:
-                "Error interno del servidor"
-        });
-
-    }
-
-};

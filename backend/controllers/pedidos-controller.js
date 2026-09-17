@@ -1,3 +1,5 @@
+import { supabase } from "../config/supabase.js";
+
 import {
     crearPedido,
     obtenerPedidos,
@@ -7,12 +9,12 @@ import {
 } from "../models/pedido-model.js";
 
 import {
-    crearDetallesPedido,
+    crearDetallePedido,
     obtenerDetallesPorPedido
 } from "../models/detalle-pedido-model.js";
 
 import {
-    crearDetallesAdicionales,
+    crearDetalleAdicional,
     obtenerAdicionalesPorDetalle
 } from "../models/detalle-adicional-model.js";
 
@@ -30,17 +32,21 @@ export const crear = async (req, res) => {
 
     try {
 
-        // El usuario sale del JWT
-        const id_usuario = req.usuario.id_usuario;
+        // ======================================
+        // USUARIO AUTENTICADO
+        // ======================================
+
+        const cliente_id = req.usuario.id;
+
 
         const {
-            numero_mesa,
+            mesa_id,
             productos
         } = req.body;
 
 
         // ======================================
-        // VALIDACIONES INICIALES
+        // VALIDAR PRODUCTOS
         // ======================================
 
         if (
@@ -57,22 +63,78 @@ export const crear = async (req, res) => {
         }
 
 
+        // ======================================
+        // VALIDAR MESA
+        // ======================================
+
         if (
-            numero_mesa !== undefined &&
-            numero_mesa !== null &&
-            Number(numero_mesa) <= 0
+            mesa_id !== undefined &&
+            mesa_id !== null
         ) {
 
-            return res.status(400).json({
-                error:
-                    "El número de mesa debe ser mayor que 0"
-            });
+            if (
+                !Number.isInteger(Number(mesa_id)) ||
+                Number(mesa_id) <= 0
+            ) {
+
+                return res.status(400).json({
+                    error:
+                        "El mesa_id debe ser un número entero mayor que 0"
+                });
+
+            }
+
+
+            const {
+                data: mesa,
+                error: errorMesa
+            } = await supabase
+                .from("mesas")
+                .select("id, numero, estado")
+                .eq("id", mesa_id)
+                .maybeSingle();
+
+
+            if (errorMesa) {
+
+                return res.status(500).json({
+                    error:
+                        errorMesa.message
+                });
+
+            }
+
+
+            if (!mesa) {
+
+                return res.status(404).json({
+                    error:
+                        "La mesa indicada no existe"
+                });
+
+            }
+
+
+            // No permitimos realizar un pedido
+            // en una mesa que ya esté ocupada
+
+            if (
+                mesa.estado &&
+                mesa.estado.toLowerCase() === "ocupada"
+            ) {
+
+                return res.status(400).json({
+                    error:
+                        `La mesa número ${mesa.numero} está ocupada`
+                });
+
+            }
 
         }
 
 
         // ======================================
-        // VALIDAR PRODUCTOS
+        // VALIDAR PRODUCTOS DEL PEDIDO
         // ======================================
 
         const detalles = [];
@@ -80,44 +142,56 @@ export const crear = async (req, res) => {
         let total = 0;
 
 
-        // Evitar productos repetidos
+        // Evitar repetir el mismo elemento
+        // del menú dentro del pedido
+
         const productosAgregados = new Set();
 
 
         for (const item of productos) {
 
             const {
-                id_producto,
+                menu_id,
                 cantidad,
                 adicionales
             } = item;
 
 
             // ======================================
-            // VALIDAR PRODUCTO
+            // VALIDAR MENU_ID
             // ======================================
 
-            if (!id_producto) {
+            if (!menu_id) {
 
                 return res.status(400).json({
                     error:
-                        "Todos los productos deben tener id_producto"
+                        "Todos los productos deben tener menu_id"
                 });
 
             }
 
 
-            // Evitar productos repetidos
-            if (productosAgregados.has(id_producto)) {
+            // ======================================
+            // EVITAR PRODUCTOS REPETIDOS
+            // ======================================
+
+            if (
+                productosAgregados.has(
+                    Number(menu_id)
+                )
+            ) {
 
                 return res.status(400).json({
                     error:
-                        "No puedes agregar el mismo producto más de una vez al pedido"
+                        "No puedes agregar el mismo producto del menú más de una vez al pedido"
                 });
 
             }
 
-            productosAgregados.add(id_producto);
+
+            productosAgregados.add(
+                Number(menu_id)
+            );
 
 
             // ======================================
@@ -126,8 +200,8 @@ export const crear = async (req, res) => {
 
             if (
                 cantidad === undefined ||
-                Number(cantidad) <= 0 ||
-                !Number.isInteger(Number(cantidad))
+                !Number.isInteger(Number(cantidad)) ||
+                Number(cantidad) <= 0
             ) {
 
                 return res.status(400).json({
@@ -139,36 +213,87 @@ export const crear = async (req, res) => {
 
 
             // ======================================
-            // BUSCAR PRODUCTO
+            // BUSCAR ELEMENTO DEL MENÚ
             // ======================================
 
             const {
-                data: producto,
-                error: errorProducto
-            } = await obtenerProductoPorId(id_producto);
+                data: elementoMenu,
+                error: errorMenu
+            } = await supabase
+                .from("menu")
+                .select(`
+                    id,
+                    producto_id,
+                    categoria_id,
+                    disponible,
+                    productos (
+                        id_producto,
+                        nombre,
+                        descripcion,
+                        precio,
+                        imagen,
+                        stock,
+                        disponibilidad
+                    )
+                `)
+                .eq("id", menu_id)
+                .maybeSingle();
 
 
-            if (errorProducto) {
+            if (errorMenu) {
 
                 return res.status(500).json({
-                    error: errorProducto.message
+                    error:
+                        errorMenu.message
                 });
 
             }
+
+
+            if (!elementoMenu) {
+
+                return res.status(404).json({
+                    error:
+                        `El elemento del menú ${menu_id} no existe`
+                });
+
+            }
+
+
+            // ======================================
+            // VALIDAR DISPONIBILIDAD DEL MENÚ
+            // ======================================
+
+            if (!elementoMenu.disponible) {
+
+                return res.status(400).json({
+                    error:
+                        `El elemento del menú ${menu_id} no está disponible`
+                });
+
+            }
+
+
+            // ======================================
+            // OBTENER PRODUCTO
+            // ======================================
+
+            const producto =
+                elementoMenu.productos;
 
 
             if (!producto) {
 
                 return res.status(404).json({
                     error:
-                        `El producto ${id_producto} no existe`
+                        "El producto relacionado con el menú no existe"
                 });
 
             }
 
 
             // ======================================
-            // VALIDAR DISPONIBILIDAD
+            // VALIDAR DISPONIBILIDAD DEL PRODUCTO
             // ======================================
 
             if (!producto.disponibilidad) {
@@ -185,11 +310,14 @@ export const crear = async (req, res) => {
             // VALIDAR STOCK
             // ======================================
 
-            if (producto.stock < Number(cantidad)) {
+            if (
+                producto.stock <
+                Number(cantidad)
+            ) {
 
                 return res.status(400).json({
                     error:
-                        `Stock insuficiente para "${producto.nombre}"`
+                        `Stock insuficiente para "${producto.nombre}". Stock disponible: ${producto.stock}`
                 });
 
             }
@@ -204,7 +332,8 @@ export const crear = async (req, res) => {
 
 
             const subtotal =
-                precioUnitario * Number(cantidad);
+                precioUnitario *
+                Number(cantidad);
 
 
             // ======================================
@@ -231,57 +360,93 @@ export const crear = async (req, res) => {
                 for (const adicional of adicionales) {
 
                     const {
-                        nombre_adicional,
-                        precio,
+                        adicional_id,
                         cantidad: cantidadAdicional
                     } = adicional;
 
 
-                    // Validar nombre
-                    if (!nombre_adicional) {
+                    // ==================================
+                    // VALIDAR ID DEL ADICIONAL
+                    // ==================================
+
+                    if (!adicional_id) {
 
                         return res.status(400).json({
                             error:
-                                "Cada adicional debe tener un nombre"
+                                "Cada adicional debe tener adicional_id"
                         });
 
                     }
 
 
-                    // Validar precio
-                    if (
-                        precio === undefined ||
-                        Number(precio) < 0
-                    ) {
+                    // ==================================
+                    // VALIDAR CANTIDAD
+                    // ==================================
 
-                        return res.status(400).json({
-                            error:
-                                `El precio del adicional "${nombre_adicional}" no es válido`
-                        });
-
-                    }
-
-
-                    // Validar cantidad
                     if (
                         cantidadAdicional === undefined ||
-                        Number(cantidadAdicional) <= 0 ||
                         !Number.isInteger(
                             Number(cantidadAdicional)
-                        )
+                        ) ||
+                        Number(cantidadAdicional) <= 0
                     ) {
 
                         return res.status(400).json({
                             error:
-                                `La cantidad del adicional "${nombre_adicional}" no es válida`
+                                "La cantidad del adicional debe ser un número entero mayor que 0"
                         });
 
                     }
 
 
-                    // Calcular subtotal del adicional
+                    // ==================================
+                    // BUSCAR ADICIONAL
+                    // ==================================
+
+                    const {
+                        data: adicionalBD,
+                        error: errorAdicional
+                    } = await supabase
+                        .from("adicionales")
+                        .select(`
+                            id,
+                            nombre,
+                            precio
+                        `)
+                        .eq("id", adicional_id)
+                        .maybeSingle();
+
+
+                    if (errorAdicional) {
+
+                        return res.status(500).json({
+                            error:
+                                errorAdicional.message
+                        });
+
+                    }
+
+
+                    if (!adicionalBD) {
+
+                        return res.status(404).json({
+                            error:
+                                `El adicional ${adicional_id} no existe`
+                        });
+
+                    }
+
+
+                    // ==================================
+                    // CALCULAR PRECIO DEL ADICIONAL
+                    // ==================================
+
+                    const precioAdicional =
+                        Number(adicionalBD.precio);
+
+
                     const subtotalAdicional =
-                        Number(precio) *
+                        precioAdicional *
                         Number(cantidadAdicional);
 
 
@@ -289,13 +454,20 @@ export const crear = async (req, res) => {
                         subtotalAdicional;
 
 
-                    // Guardar adicional validado
+                    // ==================================
+                    // GUARDAR ADICIONAL VALIDADO
+                    // ==================================
+
                     adicionalesValidados.push({
 
-                        nombre_adicional,
+                        adicional_id:
+                            Number(adicional_id),
+
+                        nombre:
+                            adicionalBD.nombre,
 
                         precio:
-                            Number(precio),
+                            precioAdicional,
 
                         cantidad:
                             Number(cantidadAdicional)
@@ -308,7 +480,7 @@ export const crear = async (req, res) => {
 
 
             // ======================================
-            // SUMAR AL TOTAL DEL PEDIDO
+            // SUMAR AL TOTAL
             // ======================================
 
             total +=
@@ -317,17 +489,24 @@ export const crear = async (req, res) => {
 
 
             // ======================================
-            // GUARDAR DETALLE TEMPORALMENTE
+            // GUARDAR DETALLE TEMPORAL
             // ======================================
 
             detalles.push({
 
-                id_producto,
+                menu_id:
+                    Number(menu_id),
+
+                producto_id:
+                    producto.id_producto,
+
+                nombre:
+                    producto.nombre,
 
                 cantidad:
                     Number(cantidad),
 
-                precio_unitario:
+                precio:
                     precioUnitario,
 
                 subtotal,
@@ -349,14 +528,15 @@ export const crear = async (req, res) => {
             error: errorPedido
         } = await crearPedido({
 
-            id_usuario,
+            cliente_id,
 
-            numero_mesa:
-                numero_mesa || null,
+            mesa_id:
+                mesa_id || null,
 
             total,
 
-            estado: "preparando"
+            estado:
+                "Preparando"
 
         });
 
@@ -372,131 +552,132 @@ export const crear = async (req, res) => {
 
 
         // ======================================
-        // PREPARAR DETALLES
+        // CREAR DETALLES Y ADICIONALES
         // ======================================
 
-        const detallesParaGuardar =
-            detalles.map((detalle) => ({
+        const detallesCreados = [];
 
-                id_pedido:
-                    pedido.id_pedido,
+        const adicionalesCreados = [];
 
-                id_producto:
-                    detalle.id_producto,
+
+        for (const detalle of detalles) {
+
+            // ==================================
+            // CREAR DETALLE
+            // ==================================
+
+            const {
+                data: detalleCreado,
+                error: errorDetalle
+            } = await crearDetallePedido({
+
+                pedido_id:
+                    pedido.id,
+
+                menu_id:
+                    detalle.menu_id,
 
                 cantidad:
                     detalle.cantidad,
 
-                precio_unitario:
-                    detalle.precio_unitario,
-
                 subtotal:
                     detalle.subtotal
 
-            }));
-
-
-        // ======================================
-        // CREAR DETALLES DEL PEDIDO
-        // ======================================
-
-        const {
-            data: detallesCreados,
-            error: errorDetalles
-        } = await crearDetallesPedido(
-            detallesParaGuardar
-        );
-
-
-        if (errorDetalles) {
-
-            return res.status(400).json({
-                error:
-                    errorDetalles.message
             });
 
-        }
+
+            if (errorDetalle) {
+
+                console.error(
+                    "Error al crear detalle:",
+                    errorDetalle
+                );
+
+                return res.status(400).json({
+                    error:
+                        errorDetalle.message
+                });
+
+            }
 
 
-        // ======================================
-        // PREPARAR ADICIONALES
-        // ======================================
+            detallesCreados.push({
 
-        const adicionalesParaGuardar = [];
+                ...detalleCreado,
+
+                producto_id:
+                    detalle.producto_id,
+
+                nombre:
+                    detalle.nombre,
+
+                precio:
+                    detalle.precio
+
+            });
 
 
-        for (let i = 0; i < detalles.length; i++) {
-
-            const detalleOriginal =
-                detalles[i];
-
-            const detalleCreado =
-                detallesCreados[i];
-
+            // ==================================
+            // CREAR ADICIONALES DEL DETALLE
+            // ==================================
 
             if (
-                detalleOriginal.adicionales &&
-                detalleOriginal.adicionales.length > 0
+                detalle.adicionales &&
+                detalle.adicionales.length > 0
             ) {
 
                 for (
                     const adicional
-                    of detalleOriginal.adicionales
+                    of detalle.adicionales
                 ) {
 
-                    adicionalesParaGuardar.push({
+                    const {
+                        data: adicionalCreado,
+                        error: errorAdicional
+                    } = await crearDetalleAdicional({
 
-                        id_detalle:
-                            detalleCreado.id_detalle,
+                        detalle_pedido_id:
+                            detalleCreado.id,
 
-                        nombre_adicional:
-                            adicional.nombre_adicional,
-
-                        precio:
-                            adicional.precio,
+                        adicional_id:
+                            adicional.adicional_id,
 
                         cantidad:
                             adicional.cantidad
 
                     });
 
+
+                    if (errorAdicional) {
+
+                        console.error(
+                            "Error al crear adicional:",
+                            errorAdicional
+                        );
+
+                        return res.status(400).json({
+                            error:
+                                errorAdicional.message
+                        });
+
+                    }
+
+
+                    adicionalesCreados.push({
+
+                        ...adicionalCreado,
+
+                        nombre:
+                            adicional.nombre,
+
+                        precio:
+                            adicional.precio
+
+                    });
+
                 }
 
             }
-
-        }
-
-
-        // ======================================
-        // CREAR ADICIONALES
-        // ======================================
-
-        let adicionalesCreados = [];
-
-
-        if (
-            adicionalesParaGuardar.length > 0
-        ) {
-
-            const {
-                data,
-                error
-            } = await crearDetallesAdicionales(
-                adicionalesParaGuardar
-            );
-
-
-            if (error) {
-
-                return res.status(400).json({
-                    error:
-                        error.message
-                });
-
-            }
-
-
-            adicionalesCreados = data;
 
         }
 
@@ -511,7 +692,7 @@ export const crear = async (req, res) => {
                 data: productoActual,
                 error: errorProductoActual
             } = await obtenerProductoPorId(
-                detalle.id_producto
+                detalle.producto_id
             );
 
 
@@ -541,7 +722,7 @@ export const crear = async (req, res) => {
             const {
                 error: errorActualizarStock
             } = await actualizarStock(
-                detalle.id_producto,
+                detalle.producto_id,
                 nuevoStock
             );
 
@@ -549,7 +730,7 @@ export const crear = async (req, res) => {
             if (errorActualizarStock) {
 
                 console.error(
-                    "Error al actualizar el stock:",
+                    "Error al actualizar stock:",
                     errorActualizarStock
                 );
 
@@ -603,6 +784,7 @@ export const crear = async (req, res) => {
 
 };
 
+
 // ==========================================
 // LISTAR TODOS LOS PEDIDOS
 // ==========================================
@@ -620,7 +802,8 @@ export const listarPedidos = async (req, res) => {
         if (error) {
 
             return res.status(500).json({
-                error: error.message
+                error:
+                    error.message
             });
 
         }
@@ -674,7 +857,8 @@ export const obtenerPedido = async (req, res) => {
         if (error) {
 
             return res.status(500).json({
-                error: error.message
+                error:
+                    error.message
             });
 
         }
@@ -701,12 +885,9 @@ export const obtenerPedido = async (req, res) => {
         ];
 
 
-        // Si es cliente, solamente puede
-        // consultar sus propios pedidos
-
         if (
             usuario.rol === "cliente" &&
-            pedido.id_usuario !== usuario.id_usuario
+            pedido.cliente_id !== usuario.id
         ) {
 
             return res.status(403).json({
@@ -716,9 +897,6 @@ export const obtenerPedido = async (req, res) => {
 
         }
 
-
-        // Si el rol no es administrativo
-        // y tampoco es cliente autorizado
 
         if (
             !rolesAdministrativos.includes(usuario.rol) &&
@@ -734,7 +912,7 @@ export const obtenerPedido = async (req, res) => {
 
 
         // ======================================
-        // OBTENER DETALLES DEL PEDIDO
+        // OBTENER DETALLES
         // ======================================
 
         const {
@@ -754,7 +932,7 @@ export const obtenerPedido = async (req, res) => {
 
 
         // ======================================
-        // AGREGAR ADICIONALES A CADA DETALLE
+        // AGREGAR ADICIONALES
         // ======================================
 
         const detallesConAdicionales = [];
@@ -766,7 +944,7 @@ export const obtenerPedido = async (req, res) => {
                 data: adicionales,
                 error: errorAdicionales
             } = await obtenerAdicionalesPorDetalle(
-                detalle.id_detalle
+                detalle.id
             );
 
 
@@ -835,22 +1013,23 @@ export const misPedidos = async (req, res) => {
 
     try {
 
-        const id_usuario =
-            req.usuario.id_usuario;
+        const cliente_id =
+            req.usuario.id;
 
 
         const {
             data,
             error
         } = await obtenerPedidosPorUsuario(
-            id_usuario
+            cliente_id
         );
 
 
         if (error) {
 
             return res.status(500).json({
-                error: error.message
+                error:
+                    error.message
             });
 
         }
@@ -896,21 +1075,24 @@ export const cambiarEstado = async (req, res) => {
         // ======================================
 
         const estadosPermitidos = [
-            "preparando",
-            "en_camino",
-            "entregado",
-            "cancelado"
+            "Preparando",
+            "En camino",
+            "Entregado",
+            "Cancelado"
         ];
 
 
-        // Validar estado
+        // ======================================
+        // VALIDAR ESTADO
+        // ======================================
+
         if (
             !estadosPermitidos.includes(estado)
         ) {
 
             return res.status(400).json({
                 error:
-                    "Estado de pedido no válido"
+                    "Estado de pedido no válido. Estados permitidos: Preparando, En camino, Entregado, Cancelado"
             });
 
         }
@@ -954,7 +1136,8 @@ export const cambiarEstado = async (req, res) => {
             mensaje:
                 "Estado del pedido actualizado correctamente",
 
-            pedido: data
+            pedido:
+                data
 
         });
 

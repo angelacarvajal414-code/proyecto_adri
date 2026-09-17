@@ -12,3 +12,32 @@ router.post("/forgot-password", forgotPassword);
 router.post("/verify-code", verifyCode);
 
 export default router;
+
+// ============================================================
+// RECUPERACIÓN DE CONTRASEÑA
+// ============================================================
+
+
+// POST - Solicitar código de recuperación
+// URL: http://localhost:3000/api/recuperar/forgot-password
+// Body: JSON
+//
+// {
+//     "correo": "angela@gmail.com"
+// }
+//
+// No requiere autenticación.
+// Envía un código de recuperación al correo.
+
+
+ // POST - Verificar código y cambiar contraseña
+// URL: http://localhost:3000/api/recuperar/verify-code
+// Body: JSON
+//
+// {
+//     "correo": "angela@gmail.com",
+//     "codigo": "123456",
+//     "nuevaContrasena": "Nueva123"
+// }
+//
+// No requiere autenticación.

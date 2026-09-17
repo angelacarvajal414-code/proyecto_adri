@@ -377,7 +377,7 @@ export const login = async (
         // VERIFICAR CUENTA
         // ======================================
 
-        if (!usuario.isVerified) {
+        if (!usuario.isverified) {
 
             return res.status(403).json({
 
@@ -526,8 +526,8 @@ export const verificarCuenta = async (
 
                 id,
                 correo,
-                "isVerified",
-                "codigoVerificacion",
+                "isverified",
+                "codigoverificacion",
                 "codigoVerificacionExpiracion"
 
             `)
@@ -559,7 +559,7 @@ export const verificarCuenta = async (
         // 2. REVISAR SI YA ESTÁ VERIFICADO
         // ======================================
 
-        if (usuario.isVerified) {
+        if (usuario.isverified) {
 
             return res.status(400).json({
 
@@ -578,7 +578,7 @@ export const verificarCuenta = async (
         if (
 
             String(
-                usuario.codigoVerificacion
+                usuario.codigoverificacion
             ).trim()
 
             !==
@@ -641,10 +641,10 @@ export const verificarCuenta = async (
 
             .update({
 
-                isVerified:
+                isverified:
                     true,
 
-                codigoVerificacion:
+                codigoverificacion:
                     null,
 
                 codigoVerificacionExpiracion:

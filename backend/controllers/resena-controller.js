@@ -1,5 +1,16 @@
-import {crearResena, obtenerResenas, obtenerResenaPorId, obtenerResenasPorProducto, obtenerResenasPorUsuario, actualizarResena, eliminarResena} from "../models/resena-model.js";
-import {obtenerProductoPorId} from "../models/producto-model.js";
+import {
+    crearResena,
+    obtenerResenas,
+    obtenerResenaPorId,
+    obtenerResenasPorProducto,
+    obtenerResenasPorUsuario,
+    actualizarResena,
+    eliminarResena
+} from "../models/resena-model.js";
+
+import {
+    obtenerProductoPorId
+} from "../models/producto-model.js";
 
 
 // ==========================================
@@ -11,9 +22,7 @@ export const crear = async (req, res) => {
     try {
 
         // El usuario sale del JWT
-        const id_usuario =
-            req.usuario.id_usuario;
-
+        const cliente_id = req.usuario.id;
 
         const {
             id_producto,
@@ -29,8 +38,7 @@ export const crear = async (req, res) => {
         if (!id_producto) {
 
             return res.status(400).json({
-                error:
-                    "El producto es obligatorio"
+                error: "El producto es obligatorio"
             });
 
         }
@@ -54,6 +62,7 @@ export const crear = async (req, res) => {
 
         }
 
+
         // ======================================
         // VALIDAR COMENTARIO
         // ======================================
@@ -65,8 +74,7 @@ export const crear = async (req, res) => {
         ) {
 
             return res.status(400).json({
-                error:
-                    "El comentario debe ser texto"
+                error: "El comentario debe ser texto"
             });
 
         }
@@ -79,16 +87,13 @@ export const crear = async (req, res) => {
         const {
             data: producto,
             error: errorProducto
-        } = await obtenerProductoPorId(
-            id_producto
-        );
+        } = await obtenerProductoPorId(id_producto);
 
 
         if (errorProducto) {
 
             return res.status(500).json({
-                error:
-                    errorProducto.message
+                error: errorProducto.message
             });
 
         }
@@ -97,8 +102,7 @@ export const crear = async (req, res) => {
         if (!producto) {
 
             return res.status(404).json({
-                error:
-                    "El producto no existe"
+                error: "El producto no existe"
             });
 
         }
@@ -113,7 +117,7 @@ export const crear = async (req, res) => {
             error
         } = await crearResena({
 
-            id_usuario,
+            cliente_id,
 
             id_producto,
 
@@ -129,8 +133,7 @@ export const crear = async (req, res) => {
         if (error) {
 
             return res.status(400).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -142,11 +145,9 @@ export const crear = async (req, res) => {
 
         return res.status(201).json({
 
-            mensaje:
-                "Reseña creada correctamente",
+            mensaje: "Reseña creada correctamente",
 
-            resena:
-                data
+            resena: data
 
         });
 
@@ -159,8 +160,7 @@ export const crear = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }
@@ -185,8 +185,7 @@ export const listarResenas = async (req, res) => {
         if (error) {
 
             return res.status(500).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -194,8 +193,7 @@ export const listarResenas = async (req, res) => {
 
         return res.status(200).json({
 
-            resenas:
-                data
+            resenas: data
 
         });
 
@@ -208,8 +206,7 @@ export const listarResenas = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }
@@ -237,8 +234,7 @@ export const obtenerPorId = async (req, res) => {
         if (error) {
 
             return res.status(500).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -247,8 +243,7 @@ export const obtenerPorId = async (req, res) => {
         if (!data) {
 
             return res.status(404).json({
-                error:
-                    "Reseña no encontrada"
+                error: "Reseña no encontrada"
             });
 
         }
@@ -256,8 +251,7 @@ export const obtenerPorId = async (req, res) => {
 
         return res.status(200).json({
 
-            resena:
-                data
+            resena: data
 
         });
 
@@ -270,8 +264,7 @@ export const obtenerPorId = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }
@@ -295,16 +288,13 @@ export const listarPorProducto = async (req, res) => {
         const {
             data: producto,
             error: errorProducto
-        } = await obtenerProductoPorId(
-            id_producto
-        );
+        } = await obtenerProductoPorId(id_producto);
 
 
         if (errorProducto) {
 
             return res.status(500).json({
-                error:
-                    errorProducto.message
+                error: errorProducto.message
             });
 
         }
@@ -313,8 +303,7 @@ export const listarPorProducto = async (req, res) => {
         if (!producto) {
 
             return res.status(404).json({
-                error:
-                    "El producto no existe"
+                error: "El producto no existe"
             });
 
         }
@@ -323,16 +312,13 @@ export const listarPorProducto = async (req, res) => {
         const {
             data,
             error
-        } = await obtenerResenasPorProducto(
-            id_producto
-        );
+        } = await obtenerResenasPorProducto(id_producto);
 
 
         if (error) {
 
             return res.status(500).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -350,8 +336,7 @@ export const listarPorProducto = async (req, res) => {
 
             },
 
-            resenas:
-                data
+            resenas: data
 
         });
 
@@ -364,8 +349,7 @@ export const listarPorProducto = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }
@@ -381,23 +365,20 @@ export const misResenas = async (req, res) => {
 
     try {
 
-        const id_usuario =
-            req.usuario.id_usuario;
+        // ID del usuario obtenido del JWT
+        const cliente_id = req.usuario.id;
 
 
         const {
             data,
             error
-        } = await obtenerResenasPorUsuario(
-            id_usuario
-        );
+        } = await obtenerResenasPorUsuario(cliente_id);
 
 
         if (error) {
 
             return res.status(500).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -405,8 +386,7 @@ export const misResenas = async (req, res) => {
 
         return res.status(200).json({
 
-            resenas:
-                data
+            resenas: data
 
         });
 
@@ -419,8 +399,7 @@ export const misResenas = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }
@@ -438,8 +417,7 @@ export const actualizar = async (req, res) => {
 
         const { id } = req.params;
 
-        const id_usuario =
-            req.usuario.id_usuario;
+        const cliente_id = req.usuario.id;
 
 
         const {
@@ -461,8 +439,7 @@ export const actualizar = async (req, res) => {
         if (errorBusqueda) {
 
             return res.status(500).json({
-                error:
-                    errorBusqueda.message
+                error: errorBusqueda.message
             });
 
         }
@@ -471,8 +448,7 @@ export const actualizar = async (req, res) => {
         if (!resena) {
 
             return res.status(404).json({
-                error:
-                    "Reseña no encontrada"
+                error: "Reseña no encontrada"
             });
 
         }
@@ -482,9 +458,7 @@ export const actualizar = async (req, res) => {
         // VERIFICAR PROPIETARIO
         // ======================================
 
-        if (
-            resena.id_usuario !== id_usuario
-        ) {
+        if (resena.cliente_id !== cliente_id) {
 
             return res.status(403).json({
                 error:
@@ -501,9 +475,7 @@ export const actualizar = async (req, res) => {
         if (
             calificacion !== undefined &&
             (
-                !Number.isInteger(
-                    Number(calificacion)
-                ) ||
+                !Number.isInteger(Number(calificacion)) ||
                 Number(calificacion) < 1 ||
                 Number(calificacion) > 5
             )
@@ -516,6 +488,7 @@ export const actualizar = async (req, res) => {
 
         }
 
+
         // ======================================
         // VALIDAR COMENTARIO
         // ======================================
@@ -527,8 +500,7 @@ export const actualizar = async (req, res) => {
         ) {
 
             return res.status(400).json({
-                error:
-                    "El comentario debe ser texto"
+                error: "El comentario debe ser texto"
             });
 
         }
@@ -557,14 +529,12 @@ export const actualizar = async (req, res) => {
         }
 
 
-        // Evitar actualización vacía
         if (
             Object.keys(camposActualizar).length === 0
         ) {
 
             return res.status(400).json({
-                error:
-                    "No hay datos para actualizar"
+                error: "No hay datos para actualizar"
             });
 
         }
@@ -586,8 +556,7 @@ export const actualizar = async (req, res) => {
         if (error) {
 
             return res.status(400).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -598,8 +567,7 @@ export const actualizar = async (req, res) => {
             mensaje:
                 "Reseña actualizada correctamente",
 
-            resena:
-                data
+            resena: data
 
         });
 
@@ -612,8 +580,7 @@ export const actualizar = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }
@@ -631,8 +598,9 @@ export const eliminar = async (req, res) => {
 
         const { id } = req.params;
 
-        const id_usuario =
-            req.usuario.id_usuario;
+        const cliente_id = req.usuario.id;
+
+        const rol = req.usuario.rol;
 
 
         // ======================================
@@ -648,8 +616,7 @@ export const eliminar = async (req, res) => {
         if (errorBusqueda) {
 
             return res.status(500).json({
-                error:
-                    errorBusqueda.message
+                error: errorBusqueda.message
             });
 
         }
@@ -658,19 +625,22 @@ export const eliminar = async (req, res) => {
         if (!resena) {
 
             return res.status(404).json({
-                error:
-                    "Reseña no encontrada"
+                error: "Reseña no encontrada"
             });
 
         }
 
 
         // ======================================
-        // VERIFICAR PROPIETARIO
+        // VERIFICAR PERMISOS
         // ======================================
 
+        // El administrador puede eliminar cualquier reseña
+        // El cliente solamente puede eliminar su propia reseña
+
         if (
-            resena.id_usuario !== id_usuario
+            rol !== "administrador" &&
+            resena.cliente_id !== cliente_id
         ) {
 
             return res.status(403).json({
@@ -694,8 +664,7 @@ export const eliminar = async (req, res) => {
         if (error) {
 
             return res.status(400).json({
-                error:
-                    error.message
+                error: error.message
             });
 
         }
@@ -706,8 +675,7 @@ export const eliminar = async (req, res) => {
             mensaje:
                 "Reseña eliminada correctamente",
 
-            resena:
-                data
+            resena: data
 
         });
 
@@ -720,8 +688,7 @@ export const eliminar = async (req, res) => {
         );
 
         return res.status(500).json({
-            error:
-                "Error interno del servidor"
+            error: "Error interno del servidor"
         });
 
     }

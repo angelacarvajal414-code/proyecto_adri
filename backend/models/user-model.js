@@ -10,7 +10,7 @@ export const crearUsuario = async (
     telefono,
     contrasena,
     rol,
-    codigoVerificacion,
+    codigoverificacion,
     codigoVerificacionExpiracion
 ) => {
     const {
@@ -25,9 +25,9 @@ export const crearUsuario = async (
             contraseña:
                 contrasena,
             rol,
-            isVerified:
+            isverified:
                 false,
-            codigoVerificacion,
+            codigoverificacion,
             codigoVerificacionExpiracion
         })
         .select("*")
@@ -142,6 +142,42 @@ export const obtenerUsuarioPorCorreo = async (
 
 };
 
+// ==========================================
+// CREAR USUARIO AUTENTICADO CON GOOGLE
+// ==========================================
+
+export const crearUsuarioGoogle = async ({
+    nombre,
+    correo,
+    googleId,
+    avatar = null,
+    rol = "cliente"
+}) => {
+    const {
+        data,
+        error
+    } = await supabase
+        .from("usuarios")
+        .insert({
+            nombre,
+            correo,
+            contraseña: null,
+            rol,
+            isverified: true,
+            googleId,
+            avatar,
+            codigoverificacion: null,
+            codigoVerificacionExpiracion: null
+        })
+        .select("id, nombre, correo, rol, avatar")
+        .single();
+
+    return {
+        data,
+        error
+    };
+};
+
 
 // ==========================================
 // ACTUALIZAR USUARIO
@@ -188,16 +224,16 @@ export const actualizarUsuario = async (
 };
 
 // ==========================================
-// DESACTIVAR USUARIO
+// ELIMINAR USUARIO
 // ==========================================
 
-export const desactivarUsuario = async (id) => {
+export const eliminarUsuario = async (id) => {
     const {
         data,
         error
     } = await supabase
         .from("usuarios")
-        .update({ estado: false })
+        .delete()
         .eq("id", id)
         .select("*")
         .maybeSingle();

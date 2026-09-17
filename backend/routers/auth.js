@@ -6,6 +6,10 @@ import {
 } from "../controllers/auth-controller.js";
 
 import {
+    autenticarConGoogle
+} from "../controllers/googleauth-controller.js";
+
+import {
     verificarToken
 } from "../middlewares/auth.js";
 
@@ -25,14 +29,14 @@ router.post(
 );
 
 //metodo: post
-//ruta: http://localhost:3000/api/usuarios/register
+//ruta: http://localhost:3000/api/auth/register
 
-// {
-//     "nombre": "Angela",
-//     "correo": "angela@gmail.com",
-//     "telefono": "3001234567",
-//     "password": "12345678"
-// }
+// // // {
+// // //     "nombre": "Angela",
+// // //     "correo": "angela@gmail.com",
+// // //     "telefono": "3001234567",
+// // //     "password": "12345678"
+// // // }
 
 
 
@@ -43,7 +47,7 @@ router.post(
 );
 
 //metodo: post
-//ruta: http://localhost:3000/api/usuarios/verificar-cuenta
+//ruta: http://localhost:3000/api/auth/verificar-cuenta
 
 // {
 //     "correo": "angela@gmail.com",
@@ -59,16 +63,28 @@ router.post(
     "/login",
     login
 );
-
-
 //metodo: post
-//ruta: http://localhost:3000/api/usuarios/login
+//ruta: http://localhost:3000/api/auth/login
 
 
 // {
 //     "correo": "angela@gmail.com",
 //     "password": "12345678"
 // }
+
+// INICIAR SESIÓN O REGISTRARSE CON GOOGLE
+router.post(
+    "/google",
+    autenticarConGoogle
+);
+//metodo: post
+//ruta: http://localhost:3000/api/auth/google
+// {
+//     "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjY0YjQ1YzE3M2Q4ZDIyYjA5N2I0ZWI3YjQ1ZDI3YjE0YzQ5Y2M4ZGIiLCJ0eXAiOiJKV1QifQ.eyJhenAiOiIxMDk5NzA3NjM4OTAtcG9mZ2FvNnRrZ2VtZ3BqM2V0aG9mM3FvNnR1cG9hLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwiYXVkIjoiMTA5OTcwNzYzODkwLXBob2dhbzZ0a2dlbWdwanNldGhvZjNxbzZ0dXBvYS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsImVtYWlsIjoiYW5nZWxhQGdtYWlsLmNvbSIsImVtYWxzX3ZlcmlmaWVkIjp0cnVlLCJpYXQiOjE3MTI4MjU1MzksIm5iZiI6MTcxMjgyNTUzOSwiZXhwIjoxNzEyODI5MTM5LCJzdWIiOiIxMDk5NzA3NjM4OTAiLCJnaXZlbl9uYW1lIjoiQW5nZWxhIiwiZmFtaWx5X25hbWUiOiJEaWF6In0.7g8y7f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s8f8s"
+// }
+
+
+
 
 
 
@@ -88,7 +104,7 @@ router.get(
 );
 
 // metodo: get
-//ruta: http://localhost:3000/api/usuarios/perfil
+//ruta: http://localhost:3000/api/auth/perfil
 
 //requiera autenticacion 
 

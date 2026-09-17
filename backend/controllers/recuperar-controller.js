@@ -109,21 +109,6 @@ export const forgotPassword = async (
         }
 
 
-        // ======================================
-        // VERIFICAR ESTADO DEL USUARIO
-        // ======================================
-
-        if (!usuario.estado) {
-
-            return res.status(403).json({
-
-                error:
-                    "El usuario se encuentra inactivo"
-
-            });
-
-        }
-
 
         // ======================================
         // GENERAR CÓDIGO
@@ -144,7 +129,7 @@ export const forgotPassword = async (
             error: errorCodigo
         } = await crearCodigoRecuperacion(
 
-            usuario.id_usuario,
+            usuario.id,
 
             codigo
 
@@ -403,7 +388,7 @@ export const verifyCode = async (
             error: errorCodigo
         } = await obtenerCodigoValido(
 
-            usuario.id_usuario,
+            usuario.id,
 
             codigo
 
@@ -453,11 +438,11 @@ export const verifyCode = async (
             error: errorActualizacion
         } = await actualizarUsuario(
 
-            usuario.id_usuario,
+            usuario.id,
 
             {
 
-                password:
+                contraseña:
                     hashedPassword
 
             }

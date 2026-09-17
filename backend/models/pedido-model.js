@@ -1,118 +1,163 @@
 import { supabase } from "../config/supabase.js";
 
+// ==========================================
 // CREAR PEDIDO
-
+// ==========================================
 export const crearPedido = async (pedido) => {
     const { data, error } = await supabase
         .from("pedidos")
         .insert(pedido)
         .select("*")
         .single();
+
     return { data, error };
 };
 
+// ==========================================
 // OBTENER TODOS LOS PEDIDOS
-
+// ==========================================
 export const obtenerPedidos = async () => {
     const { data, error } = await supabase
         .from("pedidos")
-        .select("*")
-        .order("fecha_pedido", {
+        .select(`
+            id,
+            cliente_id,
+            mesero_id,
+            mesa_id,
+            estado,
+            total,
+            fecha,
+            mesas (
+                id,
+                numero,
+                estado
+            )
+        `)
+        .order("fecha", {
             ascending: false
         });
+
     return { data, error };
 };
 
+// ==========================================
 // OBTENER PEDIDO POR ID
-
-export const obtenerPedidoPorId = async (id_pedido) => {
+// ==========================================
+export const obtenerPedidoPorId = async (id) => {
     const { data, error } = await supabase
         .from("pedidos")
-        .select("*")
-        .eq("id_pedido", id_pedido)
+        .select(`
+            id,
+            cliente_id,
+            mesero_id,
+            mesa_id,
+            estado,
+            total,
+            fecha,
+            mesas (
+                id,
+                numero,
+                estado
+            )
+        `)
+        .eq("id", id)
         .maybeSingle();
+
     return { data, error };
 };
 
+// ==========================================
 // OBTENER PEDIDOS DE UN USUARIO
-
-export const obtenerPedidosPorUsuario = async (id_usuario) => {
+// ==========================================
+export const obtenerPedidosPorUsuario = async (cliente_id) => {
     const { data, error } = await supabase
         .from("pedidos")
-        .select("*")
-        .eq("id_usuario", id_usuario)
-        .order("fecha_pedido", {
+        .select(`
+            id,
+            cliente_id,
+            mesero_id,
+            mesa_id,
+            estado,
+            total,
+            fecha,
+            mesas (
+                id,
+                numero,
+                estado
+            )
+        `)
+        .eq("cliente_id", cliente_id)
+        .order("fecha", {
             ascending: false
         });
+
     return { data, error };
 };
 
+// ==========================================
 // ACTUALIZAR ESTADO DEL PEDIDO
-
+// ==========================================
 export const actualizarEstadoPedido = async (
-    id_pedido,
+    id,
     estado
 ) => {
     const { data, error } = await supabase
         .from("pedidos")
-        .update({
-            estado
-        })
-        .eq("id_pedido", id_pedido)
+        .update({ estado })
+        .eq("id", id)
         .select("*")
         .maybeSingle();
+
     return { data, error };
 };
 
+// ==========================================
 // ACTUALIZAR TOTAL DEL PEDIDO
-
+// ==========================================
 export const actualizarTotalPedido = async (
-    id_pedido,
+    id,
     total
 ) => {
     const { data, error } = await supabase
         .from("pedidos")
-        .update({
-            total
-        })
-        .eq("id_pedido", id_pedido)
+        .update({ total })
+        .eq("id", id)
         .select("*")
         .maybeSingle();
+
     return { data, error };
 };
 
 // ==========================================
 // OBTENER PEDIDO ACTIVO DEL USUARIO
 // ==========================================
-
-export const obtenerPedidoActivoPorUsuario = async (id_usuario) => {
-
-    const {
-        data,
-        error
-    } = await supabase
+export const obtenerPedidoActivoPorUsuario = async (cliente_id) => {
+    const { data, error } = await supabase
         .from("pedidos")
         .select(`
-            id_pedido,
-            numero_mesa,
-            fecha_pedido,
+            id,
+            cliente_id,
+            mesero_id,
+            mesa_id,
+            estado,
             total,
-            estado
+            fecha,
+            mesas (
+                id,
+                numero,
+                estado
+            )
         `)
-        .eq("id_usuario", id_usuario)
+        .eq("cliente_id", cliente_id)
         .in("estado", [
-            "preparando",
-            "en_camino"
+            "Preparando",
+            "En camino"
         ])
-        .order("fecha_pedido", {
+        .order("fecha", {
             ascending: false
         })
         .limit(1)
         .maybeSingle();
 
-    return {
-        data,
-        error
-    };
-
+    return { data, error };
 };

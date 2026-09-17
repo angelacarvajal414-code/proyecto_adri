@@ -14,7 +14,7 @@ api_secret: process.env.CLOUDINARY_API_SECRET
 const storage = new CloudinaryStorage({
 cloudinary: cloudinary,
 params: {
-    folder: 'distribuidora_anita/productos', // Carpeta específica del proyecto
+    folder: 'rincon_de_adri/productos', // Carpeta específica del proyecto
     resource_type: 'auto',
     allowed_formats: ['jpg', 'png', 'jpeg', 'avif', 'webp']
 }

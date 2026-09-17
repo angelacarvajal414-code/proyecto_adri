@@ -1,10 +1,49 @@
 import express from "express";
-import {crear, listarPedidos, obtenerPedido, misPedidos, cambiarEstado} from "../controllers/pedidos-controller.js";
-import {verificarToken, verificarRol} from "../middlewares/auth.js";
+
+import {
+    crear,
+    listarPedidos,
+    obtenerPedido,
+    misPedidos,
+    cambiarEstado
+} from "../controllers/pedidos-controller.js";
+
+import {
+    verificarToken,
+    verificarRol
+} from "../middlewares/auth.js";
+
 
 const router = express.Router();
 
-// CREAR PEDIDO
+
+// ============================================================
+// PEDIDOS
+// ============================================================
+
+
+// ============================================================
+// POST - Crear un pedido
+// URL: http://localhost:3000/api/pedidos/
+// Autenticación: Bearer Token
+//
+// Body:
+// {
+//     "mesa_id": 1,
+//     "productos": [
+//         {
+//             "menu_id": 1,
+//             "cantidad": 2,
+//             "adicionales": [
+//                 {
+//                     "adicional_id": 1,
+//                     "cantidad": 1
+//                 }
+//             ]
+//         }
+//     ]
+// }
+// ============================================================
 
 router.post(
     "/",
@@ -12,7 +51,14 @@ router.post(
     crear
 );
 
-// MIS PEDIDOS
+
+// ============================================================
+// GET - Obtener los pedidos del usuario autenticado
+// URL: http://localhost:3000/api/pedidos/mis-pedidos
+// Autenticación: Bearer Token
+//
+// Body: No requiere
+// ============================================================
 
 router.get(
     "/mis-pedidos",
@@ -20,8 +66,15 @@ router.get(
     misPedidos
 );
 
-// LISTAR TODOS LOS PEDIDOS
-// Solo administrador, mesero y cocina
+
+// ============================================================
+// GET - Obtener todos los pedidos
+// URL: http://localhost:3000/api/pedidos/
+// Autenticación: Bearer Token
+// Roles permitidos: administrador, mesero, cocina
+//
+// Body: No requiere
+// ============================================================
 
 router.get(
     "/",
@@ -34,7 +87,17 @@ router.get(
     listarPedidos
 );
 
-// OBTENER PEDIDO POR ID
+
+// ============================================================
+// GET - Obtener un pedido por ID
+// URL: http://localhost:3000/api/pedidos/:id
+// Autenticación: Bearer Token
+//
+// Ejemplo:
+// http://localhost:3000/api/pedidos/1
+//
+// Body: No requiere
+// ============================================================
 
 router.get(
     "/:id",
@@ -42,10 +105,29 @@ router.get(
     obtenerPedido
 );
 
-// CAMBIAR ESTADO
-// Administrador, mesero y cocina
 
-router.patch(
+// ============================================================
+// PUT - Actualizar estado de un pedido
+// URL: http://localhost:3000/api/pedidos/:id/estado
+// Autenticación: Bearer Token
+// Roles permitidos: administrador, mesero, cocina
+//
+// Ejemplo:
+// http://localhost:3000/api/pedidos/1/estado
+//
+// Body:
+// {
+//     "estado": "En camino"
+// }
+//
+// Estados permitidos:
+// - Preparando
+// - En camino
+// - Entregado
+// - Cancelado
+// ============================================================
+
+router.put(
     "/:id/estado",
     verificarToken,
     verificarRol(
@@ -55,5 +137,6 @@ router.patch(
     ),
     cambiarEstado
 );
+
 
 export default router;
