@@ -159,29 +159,9 @@ cd frontend
 flutter pub get
 ```
 
-### Configurar el archivo `.env`
 
-Crear un archivo `.env` dentro de la carpeta `backend`. Este archivo debe mantenerse privado y no debe publicarse en GitHub.
 
-Usar las variables requeridas por el proyecto:
-
-```env
-PORT=3000
-SUPABASE_URL=tu_url_de_supabase
-SUPABASE_KEY=tu_clave_de_supabase
-CLOUDINARY_CLOUD_NAME=tu_cloud_name
-CLOUDINARY_API_KEY=tu_api_key
-CLOUDINARY_API_SECRET=tu_api_secret
-JWT_SECRET=tu_secreto_jwt
-GOOGLE_CLIENT_ID=tu_client_id_de_google
-GROQ_API_KEY=tu_clave_de_groq
-```
-
-Reemplazar cada valor de ejemplo por las credenciales reales de Supabase, Cloudinary, JWT, Google y Groq. Si los servicios de correo requieren variables adicionales, agregarlas con los nombres utilizados en los servicios de correo del proyecto.
-
-Las variables `SUPABASE_URL` y `SUPABASE_KEY` son necesarias para iniciar la conexión con Supabase. La variable `PORT` es opcional, ya que el backend utiliza el puerto `3000` por defecto.
-
-## 5. Comando para ejecutar el proyecto
+## . Comando para ejecutar el proyecto
 
 Desde la carpeta `backend`, ejecutar:
 
