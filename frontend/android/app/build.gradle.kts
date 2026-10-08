@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.example.rincon_de_adri"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/pantallas/iniciosesion.dart';
 
-class Login extends StatefulWidget {
-  const Login({super.key});
+
+class Bienvenida extends StatefulWidget {
+  const Bienvenida({super.key});
 
   @override
-  State<Login> createState() => _LoginState();
+  State<Bienvenida> createState() => _BienvenidaState();
 }
 
-class _LoginState extends State<Login> {
+class _BienvenidaState extends State<Bienvenida> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 30.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -32,7 +34,7 @@ class _LoginState extends State<Login> {
                   ),
                   const SizedBox(height: 40),
                   const Text(
-                    'Explora tu comida\nfavorita desde cualquier\nlugar.',
+                    'El Rincón de Adri, ahora en tu pantalla.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
@@ -50,10 +52,13 @@ class _LoginState extends State<Login> {
                 height: 50,
                 child: ElevatedButton(
                   onPressed: () {
-                    // Acción al presionar el botón
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const Iniciosesion()),
+                      );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFB81418), // Rojo oscuro
+                    backgroundColor: const Color(0xFFFF2A2A),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
