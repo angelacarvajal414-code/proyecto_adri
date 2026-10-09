@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../components/mensaje_app.dart';
 import '../services/api_service.dart';
 import 'iniciosesion.dart';
 
@@ -60,10 +61,9 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
         'codigo': codigo,
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(response['mensaje'] as String? ?? 'Cuenta verificada.'),
-        ),
+      mostrarMensajeApp(
+        context,
+        response['mensaje'] as String? ?? 'Cuenta verificada.',
       );
       Navigator.pushAndRemoveUntil(
         context,
@@ -105,9 +105,7 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
 
   void _mostrarMensaje(String mensaje) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(mensaje)));
+    mostrarMensajeApp(context, mensaje);
   }
 
   @override

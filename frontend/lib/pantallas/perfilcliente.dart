@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 
+import '../components/mensaje_app.dart';
 import '../services/api_service.dart';
 import 'iniciosesion.dart';
 import 'recuperarcuenta.dart';
@@ -78,9 +79,7 @@ class _PerfilclienteState extends State<Perfilcliente> {
 
   void _mostrarMensaje(String mensaje) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(mensaje)));
+    mostrarMensajeApp(context, mensaje);
   }
 
   @override

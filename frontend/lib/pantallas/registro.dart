@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../components/mensaje_app.dart';
 import '../services/api_service.dart';
 import 'verificarcuenta.dart';
 
@@ -51,9 +52,7 @@ class _RegistroState extends State<Registro> {
           builder: (_) => Verificarcuenta(correo: _correo.text.trim()),
         ),
       );
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(mensaje)));
+      mostrarMensajeApp(context, mensaje);
     } on ApiException catch (error) {
       _mostrarMensaje(error.message);
     } catch (_) {
@@ -65,9 +64,7 @@ class _RegistroState extends State<Registro> {
 
   void _mostrarMensaje(String mensaje) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(mensaje)));
+    mostrarMensajeApp(context, mensaje);
   }
 
   @override

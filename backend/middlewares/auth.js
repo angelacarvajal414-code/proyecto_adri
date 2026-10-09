@@ -70,13 +70,20 @@ export const verificarRol = (...rolesPermitidos) => {
 export const verificarPropietarioOAdministrador = (req, res, next) => {
     try {
         const { id } = req.params;
+        const idUsuarioAutenticado =
+            req.usuario.id ?? req.usuario.id_usuario;
+
         // El administrador puede modificar cualquier usuario
         if (req.usuario.rol === "administrador") {
             return next();
         }
 
         // Los demás usuarios solo pueden modificar su propia información
-        if (req.usuario.id_usuario !== id) {
+        if (
+            idUsuarioAutenticado === undefined ||
+            idUsuarioAutenticado === null ||
+            String(idUsuarioAutenticado) !== String(id)
+        ) {
             return res.status(403).json({
                 error: "No tienes permisos para modificar este usuario"
             });

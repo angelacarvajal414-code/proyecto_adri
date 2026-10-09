@@ -175,11 +175,12 @@ export const forgotPassword = async (
                     max-width: 600px;
                     margin: auto;
                     padding: 25px;
-                    border: 1px solid #ddd;
+                    border: 1px solid #f0e6e6;
                     border-radius: 10px;
+                    background-color: #ffffff;
                 ">
 
-                    <h2>
+                    <h2 style="color: #B81418; text-align: center;">
                         Recuperación de contraseña
                     </h2>
 
@@ -195,7 +196,7 @@ export const forgotPassword = async (
                         recuperar tu contraseña.
                     </p>
 
-                    <p>
+                    <p style="color: #B81418;">
                         Tu código de verificación es:
                     </p>
 
@@ -208,6 +209,12 @@ export const forgotPassword = async (
                             font-size: 36px;
                             font-weight: bold;
                             letter-spacing: 8px;
+                            color: #B81418;
+                            background: #FDF2F4;
+                            padding: 12px 24px;
+                            border: 1px dashed #B81418;
+                            border-radius: 8px;
+                            display: inline-block;
                         ">
 
                             ${codigo}
@@ -218,7 +225,7 @@ export const forgotPassword = async (
 
                     <p>
                         Este código es válido durante
-                        <strong>
+                        <strong style="color: #B81418;">
                             15 minutos
                         </strong>.
                     </p>
