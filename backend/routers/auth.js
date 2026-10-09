@@ -2,7 +2,8 @@ import express from "express";
 import {
     registro,
     login,
-    verificarCuenta
+    verificarCuenta,
+    reenviarCodigoVerificacion
 } from "../controllers/auth-controller.js";
 
 import {
@@ -44,6 +45,11 @@ router.post(
 router.post(
     "/verificar-cuenta",
     verificarCuenta
+);
+
+router.post(
+    "/reenviar-codigo",
+    reenviarCodigoVerificacion
 );
 
 //metodo: post

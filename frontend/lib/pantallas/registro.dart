@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
-import 'iniciosesion.dart';
+import 'verificarcuenta.dart';
 
 class Registro extends StatefulWidget {
   const Registro({super.key});
@@ -15,8 +15,6 @@ class _RegistroState extends State<Registro> {
   final _correo = TextEditingController();
   final _telefono = TextEditingController();
   final _contrasena = TextEditingController();
-  final _codigo = TextEditingController();
-  bool _esperandoCodigo = false;
   bool _cargando = false;
 
   @override
@@ -25,7 +23,6 @@ class _RegistroState extends State<Registro> {
     _correo.dispose();
     _telefono.dispose();
     _contrasena.dispose();
-    _codigo.dispose();
     super.dispose();
   }
 
@@ -45,40 +42,18 @@ class _RegistroState extends State<Registro> {
         'password': _contrasena.text,
       });
       if (!mounted) return;
-      setState(() => _esperandoCodigo = true);
-      _mostrarMensaje(
-        response['mensaje'] as String? ??
-            'Ingresa el código enviado a tu correo.',
-      );
-    } on ApiException catch (error) {
-      _mostrarMensaje(error.message);
-    } catch (_) {
-      _mostrarMensaje('No se pudo conectar con el servidor.');
-    } finally {
-      if (mounted) setState(() => _cargando = false);
-    }
-  }
-
-  Future<void> _verificarCuenta() async {
-    if (_codigo.text.trim().isEmpty) {
-      _mostrarMensaje('Ingresa el código enviado a tu correo.');
-      return;
-    }
-    setState(() => _cargando = true);
-    try {
-      await ApiService.post('/api/auth/verificar-cuenta', {
-        'correo': _correo.text.trim(),
-        'codigo': _codigo.text.trim(),
-      });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cuenta verificada. Inicia sesión.')),
-      );
-      Navigator.pushAndRemoveUntil(
+      final mensaje =
+          response['mensaje'] as String? ??
+          'Ingresa el código enviado a tu correo.';
+      Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const Iniciosesion()),
-        (route) => false,
+        MaterialPageRoute(
+          builder: (_) => Verificarcuenta(correo: _correo.text.trim()),
+        ),
       );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(mensaje)));
     } on ApiException catch (error) {
       _mostrarMensaje(error.message);
     } catch (_) {
@@ -108,42 +83,20 @@ class _RegistroState extends State<Registro> {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           children: [
-            if (!_esperandoCodigo) ...[
-              _campo('Nombre', _nombre),
-              _campo('Correo', _correo, tipo: TextInputType.emailAddress),
-              _campo('Teléfono', _telefono, tipo: TextInputType.phone),
-              _campo('Contraseña', _contrasena, oculto: true),
-            ] else ...[
-              Text(
-                'Escribe el código enviado a ${_correo.text.trim()}.',
-                style: const TextStyle(color: Colors.white70),
-              ),
-              _campo(
-                'Código de verificación',
-                _codigo,
-                tipo: TextInputType.number,
-              ),
-            ],
+            _campo('Nombre', _nombre),
+            _campo('Correo', _correo, tipo: TextInputType.emailAddress),
+            _campo('Teléfono', _telefono, tipo: TextInputType.phone),
+            _campo('Contraseña', _contrasena, oculto: true),
             const SizedBox(height: 12),
             SizedBox(
               height: 48,
               child: ElevatedButton(
-                onPressed: _cargando
-                    ? null
-                    : _esperandoCodigo
-                    ? _verificarCuenta
-                    : _registrar,
+                onPressed: _cargando ? null : _registrar,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFB71C1C),
                   foregroundColor: Colors.white,
                 ),
-                child: Text(
-                  _cargando
-                      ? 'PROCESANDO...'
-                      : _esperandoCodigo
-                      ? 'VERIFICAR CUENTA'
-                      : 'REGISTRARME',
-                ),
+                child: Text(_cargando ? 'PROCESANDO...' : 'REGISTRARME'),
               ),
             ),
             TextButton(

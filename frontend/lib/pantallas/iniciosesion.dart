@@ -4,15 +4,12 @@ import '../services/api_service.dart';
 import 'perfilcliente.dart';
 import 'recuperarcuenta.dart';
 import 'registro.dart';
-
+import 'verificarcuenta.dart';
 class Iniciosesion extends StatefulWidget {
   const Iniciosesion({super.key});
-
   @override
   State<Iniciosesion> createState() => _IniciosesionState();
-}
-
-class _IniciosesionState extends State<Iniciosesion> {
+}class _IniciosesionState extends State<Iniciosesion> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _ocultarPassword = true;
@@ -53,7 +50,20 @@ class _IniciosesionState extends State<Iniciosesion> {
       );
     } on ApiException catch (error) {
       if (mounted) {
-        setState(() => _errorMensaje = error.message);
+        // Si el backend responde que la cuenta no está verificada
+        if (error.message.toLowerCase().contains('no ha sido verificada') ||
+            error.message.toLowerCase().contains('código enviado')) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Verificarcuenta(
+                correo: _emailController.text.trim(),
+              ),
+            ),
+          );
+        } else {
+          setState(() => _errorMensaje = error.message);
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -170,14 +180,14 @@ class _IniciosesionState extends State<Iniciosesion> {
                   onPressed: _cargando ? null : _iniciarSesion,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFB81418),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 21),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                   child: Text(
-                    _cargando ? 'CONECTANDO...' : 'INICIAR SESIÓN',
-                    style: TextStyle(
+                    'INICIAR SESIÓN',
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -186,19 +196,42 @@ class _IniciosesionState extends State<Iniciosesion> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const Registro()),
-                  ),
-                  child: const Text(
-                    'Crear cuenta',
-                    style: TextStyle(
-                      color: Colors.white,
-                      decoration: TextDecoration.underline,
-                      fontWeight: FontWeight.bold,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const Registro()),
+                      ),
+                      child: const Text(
+                        'Crear cuenta',
+                        style: TextStyle(
+                          color: Colors.white,
+                          decoration: TextDecoration.underline,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Verificarcuenta(
+                            correo: _emailController.text.trim(),
+                          ),
+                        ),
+                      ),
+                      child: const Text(
+                        'Verificar cuenta',
+                        style: TextStyle(
+                          color: Colors.white,
+                          decoration: TextDecoration.underline,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (_errorMensaje != null) ...[
                   const SizedBox(height: 20),
@@ -224,10 +257,13 @@ class _IniciosesionState extends State<Iniciosesion> {
                             letterSpacing: 0.8,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           _errorMensaje!,
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
@@ -245,7 +281,8 @@ class _IniciosesionState extends State<Iniciosesion> {
     return InputDecoration(
       filled: true,
       fillColor: const Color(0xFFB81418),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),

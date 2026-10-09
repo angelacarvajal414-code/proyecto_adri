@@ -61,7 +61,7 @@ class _BienvenidaState extends State<Bienvenida> {
                     backgroundColor: const Color(0xFFFF2A2A),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     elevation: 0,
                   ),

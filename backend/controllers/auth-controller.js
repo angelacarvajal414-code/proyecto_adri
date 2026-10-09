@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { randomInt } from "node:crypto";
 
 import { supabase } from "../config/supabase.js";
 
@@ -116,10 +117,7 @@ export const registro = async (
         // ======================================
 
         const codigoVerificacion =
-            Math.floor(
-                100000 +
-                Math.random() * 900000
-            ).toString();
+            randomInt(100000, 1000000).toString();
 
 
         const codigoVerificacionExpiracion =
@@ -698,5 +696,91 @@ export const verificarCuenta = async (
 
         });
 
+    }
+};
+
+export const reenviarCodigoVerificacion = async (
+    req,
+    res
+) => {
+    try {
+        const correo = typeof req.body?.correo === "string"
+            ? req.body.correo.trim()
+            : "";
+
+        if (!correo) {
+            return res.status(400).json({
+                error: "El correo es requerido"
+            });
+        }
+
+        const {
+            data: usuario,
+            error: errorUsuario
+        } = await supabase
+            .from("usuarios")
+            .select('id, nombre, correo, "isverified"')
+            .eq("correo", correo)
+            .maybeSingle();
+
+        if (errorUsuario) {
+            console.error("Error al buscar usuario para reenviar código:", errorUsuario);
+            return res.status(500).json({
+                error: "No se pudo consultar la cuenta"
+            });
+        }
+
+        if (!usuario) {
+            return res.status(404).json({
+                error: "No existe una cuenta registrada con ese correo"
+            });
+        }
+
+        if (usuario.isverified) {
+            return res.status(400).json({
+                error: "La cuenta ya se encuentra verificada"
+            });
+        }
+
+        const codigoVerificacion =
+            randomInt(100000, 1000000).toString();
+        const codigoVerificacionExpiracion =
+            new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+        const { error: errorUpdate } = await supabase
+            .from("usuarios")
+            .update({
+                codigoverificacion: codigoVerificacion,
+                codigoVerificacionExpiracion
+            })
+            .eq("id", usuario.id);
+
+        if (errorUpdate) {
+            console.error("Error al actualizar el código de verificación:", errorUpdate);
+            return res.status(500).json({
+                error: "No se pudo generar un nuevo código de verificación"
+            });
+        }
+
+        const resultadoEnvio = await enviarCodigoVerificacion(
+            usuario.correo,
+            usuario.nombre,
+            codigoVerificacion
+        );
+
+        if (!resultadoEnvio.exito) {
+            return res.status(502).json({
+                error: "No se pudo enviar el código. Inténtalo de nuevo."
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Enviamos un nuevo código de verificación a tu correo."
+        });
+    } catch (error) {
+        console.error("Error en reenviarCodigoVerificacion:", error);
+        return res.status(500).json({
+            error: "Error interno al reenviar el código de verificación"
+        });
     }
 };
