@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
-import 'perfilcliente.dart';
+import 'menu.dart';
 import 'recuperarcuenta.dart';
 import 'registro.dart';
 import 'verificarcuenta.dart';
@@ -39,14 +39,15 @@ class Iniciosesion extends StatefulWidget {
         'password': _passwordController.text,
       });
       if (!mounted) return;
-      Navigator.pushReplacement(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (_) => Perfilcliente(
+          builder: (_) => Menu(
             usuario: Map<String, dynamic>.from(response['usuario'] as Map),
             token: response['token'] as String,
           ),
         ),
+        (route) => false,
       );
     } on ApiException catch (error) {
       if (mounted) {
@@ -180,9 +181,9 @@ class Iniciosesion extends StatefulWidget {
                   onPressed: _cargando ? null : _iniciarSesion,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFB81418),
-                    padding: const EdgeInsets.symmetric(vertical: 21),
+                    padding: const EdgeInsets.symmetric(vertical: 20),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
                   child: Text(
@@ -282,10 +283,10 @@ class Iniciosesion extends StatefulWidget {
       filled: true,
       fillColor: const Color(0xFFB81418),
       contentPadding:
-          const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          const EdgeInsets.symmetric(horizontal: 21, vertical: 15),
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(15),
         borderSide: BorderSide.none,
       ),
     );

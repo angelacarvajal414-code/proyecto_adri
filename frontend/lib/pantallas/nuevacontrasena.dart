@@ -124,12 +124,12 @@ class _NuevacontrasenaState extends State<Nuevacontrasena> {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 48,
+                height: 60,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFB71C1C),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                   ),
                   onPressed: _cargando ? null : _guardarContrasena,
@@ -170,12 +170,12 @@ class _NuevacontrasenaState extends State<Nuevacontrasena> {
                     padding: const EdgeInsets.only(top: 12.0),
                     child: SizedBox(
                       width: double.infinity,
-                      height: 44,
+                      height: 60,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFB71C1C),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                         ),
                         onPressed: () => Navigator.pushAndRemoveUntil(

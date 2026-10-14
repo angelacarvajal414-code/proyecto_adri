@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/pantallas/iniciosesion.dart';
 
+import 'menu.dart';
 
 class Bienvenida extends StatefulWidget {
   const Bienvenida({super.key});
@@ -16,7 +16,7 @@ class _BienvenidaState extends State<Bienvenida> {
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -49,19 +49,21 @@ class _BienvenidaState extends State<Bienvenida> {
               // Botón redondear de acción abajo
               SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: 60,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.push(
+                    Navigator.pushReplacement(
                       context,
-                      MaterialPageRoute(builder: (context) => const Iniciosesion()),
-                      );
+                      MaterialPageRoute(
+                        builder: (context) => const Menu(),
+                      ),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFFF2A2A),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                     elevation: 0,
                   ),

@@ -225,7 +225,7 @@ class _PerfilclienteState extends State<Perfilcliente> {
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -253,7 +253,7 @@ class _PerfilclienteState extends State<Perfilcliente> {
                 vertical: 14,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(20),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -265,12 +265,12 @@ class _PerfilclienteState extends State<Perfilcliente> {
 
   Widget _buildBoton(String texto, VoidCallback? onPressed) {
     return SizedBox(
-      height: 48,
+      height: 60,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFB71C1C),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(20),
           ),
         ),
         onPressed: onPressed,

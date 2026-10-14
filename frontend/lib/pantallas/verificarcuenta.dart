@@ -281,11 +281,12 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
   Widget _btn(String text, VoidCallback? onPressed) {
     return SizedBox(
       width: double.infinity,
+      height: 60,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFC81D1D),
-          padding: const EdgeInsets.symmetric(vertical: 13),
+          padding: const EdgeInsets.symmetric(vertical: 21),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../components/mensaje_app.dart';
 import '../services/api_service.dart';
+import 'iniciosesion.dart';
 import 'verificarcuenta.dart';
 
 class Registro extends StatefulWidget {
@@ -86,19 +87,27 @@ class _RegistroState extends State<Registro> {
             _campo('Contraseña', _contrasena, oculto: true),
             const SizedBox(height: 12),
             SizedBox(
-              height: 48,
+              height: 60,
               child: ElevatedButton(
                 onPressed: _cargando ? null : _registrar,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFB71C1C),
                   foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
                 child: Text(_cargando ? 'PROCESANDO...' : 'REGISTRARME'),
               ),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Volver a iniciar sesión'),
+              onPressed: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const Iniciosesion()),
+                );
+              },
+              child: const Text('Ya tengo cuenta · Iniciar sesión'),
             ),
           ],
         ),

@@ -131,12 +131,12 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
                 ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 48,
+                height: 60,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFB71C1C),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                   ),
                   onPressed: _cargando ? null : _validar,

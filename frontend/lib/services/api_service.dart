@@ -41,6 +41,16 @@ class ApiService {
     return _decode(response);
   }
 
+  static Future<Map<String, dynamic>> get(
+    String path, {
+    String? token,
+  }) async {
+    final response = await http
+        .get(Uri.parse('$_baseUrl$path'), headers: _headers(token))
+        .timeout(const Duration(seconds: 15));
+    return _decode(response);
+  }
+
   static Map<String, String> _headers(String? token) => {
     'Content-Type': 'application/json',
     if (token != null) 'Authorization': 'Bearer $token',

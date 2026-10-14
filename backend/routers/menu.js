@@ -26,7 +26,7 @@ const router = express.Router();
 // ============================================================
 // POST - Agregar un producto al menú
 // URL: http://localhost:3000/api/menu/
-// Autenticación: Bearer Token
+// No requiere autenticación para permitir consultar el menú antes de registrarse.
 // Rol permitido: administrador
 //
 // Body:
@@ -70,7 +70,6 @@ router.get(
 
 router.get(
     "/disponibles",
-    verificarToken,
     listarDisponibles
 );
 
