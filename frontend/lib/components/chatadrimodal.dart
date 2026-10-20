@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/chatadri.dart';
-import 'package:frontend/components/chatborbuja.dart';
-import 'package:frontend/components/ChatInputField.dart';
-import 'package:frontend/components/chathearden.dart';
+import 'chatborbuja.dart';
+import 'chatinputfield.dart';
+import 'chathearden.dart';
 
 class ChatAdriModal extends StatefulWidget {
   const ChatAdriModal({super.key});

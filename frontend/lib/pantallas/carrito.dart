@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../components/bottom_nav_cliente.dart';
+import '../components/carrito_item_card.dart';
+import '../components/carrito_resumen.dart';
+import '../components/empty_view.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/carrito_service.dart';
+import '../theme/app_theme.dart';
+import 'menu.dart';
+import 'pedido_confirmado.dart';
+import 'pedidos.dart';
+import 'perfilcliente.dart';
 import 'registro.dart';
 
 class Carrito extends StatefulWidget {
-  const Carrito({super.key, required this.token});
+  const Carrito({super.key, required this.token, this.usuario});
 
   final String? token;
+  final Map<String, dynamic>? usuario;
 
   @override
   State<Carrito> createState() => _CarritoState();
@@ -15,20 +26,26 @@ class Carrito extends StatefulWidget {
 
 class _CarritoState extends State<Carrito> {
   bool _enviando = false;
+  String? _errorStock;
+  String _mesaSeleccionada = 'Mesa 4';
+
+  final List<String> _mesas = const [
+    'Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6',
+  ];
 
   Future<void> _confirmarPedido() async {
     final token = widget.token;
     final carrito = CarritoService.instancia;
     if (token == null) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const Registro()),
-      );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const Registro()));
       return;
     }
     if (carrito.items.isEmpty || _enviando) return;
 
-    setState(() => _enviando = true);
+    setState(() {
+      _enviando = true;
+      _errorStock = null;
+    });
     try {
       final respuesta = await ApiService.post(
         '/api/pedidos/',
@@ -38,165 +55,141 @@ class _CarritoState extends State<Carrito> {
                 (item) => {
                   'menu_id': item.menuId,
                   'cantidad': item.cantidad,
-                  'adicionales': <Map<String, dynamic>>[],
+                  'adicionales':
+                      item.adicionales.map((a) => a.toJson()).toList(),
                 },
               )
               .toList(),
+          'mesa': _mesaSeleccionada,
         },
         token: token,
       );
       if (!mounted) return;
-
       carrito.limpiar();
-      final pedido = respuesta['pedido'];
-      final pedidoId = pedido is Map ? pedido['id']?.toString() : null;
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          backgroundColor: const Color(0xFF211111),
-          title: const Text(
-            'Pedido confirmado',
-            style: TextStyle(color: Colors.white),
+      final pedidoRaw = respuesta['pedido'];
+      final pedido = pedidoRaw is Map
+          ? Map<String, dynamic>.from(pedidoRaw)
+          : <String, dynamic>{
+              'id': respuesta['id'] ?? '—',
+              'estado': 'Preparando',
+              'total': 0,
+              'mesa': _mesaSeleccionada,
+              'fecha': DateTime.now().toIso8601String(),
+            };
+      if (!pedido.containsKey('mesa')) {
+        pedido['mesa'] = _mesaSeleccionada.replaceAll('Mesa ', '');
+      }
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PedidoConfirmado(
+            pedido: pedido,
+            token: widget.token,
+            usuario: widget.usuario,
           ),
-          content: Text(
-            pedidoId == null
-                ? 'Tu pedido se registró correctamente.'
-                : 'Tu pedido #$pedidoId se registró correctamente.',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('ACEPTAR'),
-            ),
-          ],
         ),
+        (route) => false,
       );
-      if (mounted) Navigator.pop(context);
     } on ApiException catch (error) {
-      _mostrarMensaje(error.message);
+      if (!mounted) return;
+      final msg = error.message.toLowerCase();
+      if (msg.contains('stock') || msg.contains('insuficiente')) {
+        setState(() => _errorStock = error.message);
+      } else {
+        _msg(error.message);
+      }
     } catch (_) {
-      _mostrarMensaje('No se pudo enviar el pedido. Inténtalo de nuevo.');
+      _msg('No se pudo enviar el pedido. Inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
   }
 
-  void _mostrarMensaje(String mensaje) {
+  void _msg(String m) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(mensaje)));
+      ..showSnackBar(SnackBar(content: Text(m)));
   }
 
-  String _precio(double precio) =>
-      '\$${precio.toStringAsFixed(0)} COP';
+  void _onNav(int index) {
+    switch (index) {
+      case 0:
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                Menu(usuario: widget.usuario, token: widget.token),
+          ),
+        );
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => Pedidos(token: widget.token)),
+        );
+        break;
+      case 4:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => Perfilcliente(
+              usuario: widget.usuario,
+              token: widget.token,
+            ),
+          ),
+        );
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text('MI CARRITO'),
-      ),
-      body: AnimatedBuilder(
-        animation: CarritoService.instancia,
-        builder: (context, _) {
-          final carrito = CarritoService.instancia;
-          if (carrito.items.isEmpty) {
-            return const Center(
-              child: Text(
-                'Aún no agregas productos.',
-                style: TextStyle(color: Colors.white70),
-              ),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: CarritoService.instancia,
+          builder: (context, _) {
+            final carrito = CarritoService.instancia;
+            return Column(
+              children: [
+                const ScreenHeader(title: 'CARRITO'),
+                Expanded(
+                  child: carrito.items.isEmpty
+                      ? const EmptyView(message: 'Aún no agregas productos.')
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          children: [
+                            for (final item in carrito.items)
+                              CarritoItemCard(
+                                item: item,
+                                onIncrement: () =>
+                                    carrito.cambiarCantidad(item.menuId, item.cantidad + 1),
+                                onDecrement: () =>
+                                    carrito.cambiarCantidad(item.menuId, item.cantidad - 1),
+                                onRemove: () => carrito.eliminar(item.menuId),
+                              ),
+                          ],
+                        ),
+                ),
+                if (carrito.items.isNotEmpty)
+                  CarritoResumen(
+                    total: carrito.total,
+                    mesaSeleccionada: _mesaSeleccionada,
+                    mesas: _mesas,
+                    onMesaChanged: (v) => setState(() => _mesaSeleccionada = v),
+                    onConfirmar: _confirmarPedido,
+                    enviando: _enviando,
+                    errorStock: _errorStock,
+                  ),
+              ],
             );
-          }
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              for (final item in carrito.items)
-                Card(
-                  color: const Color(0xFF211111),
-                  child: ListTile(
-                    title: Text(
-                      item.nombre,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    subtitle: Text(
-                      '${_precio(item.precio)} · ${_precio(item.precio * item.cantidad)}',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    leading: IconButton(
-                      tooltip: 'Quitar una unidad',
-                      onPressed: () => carrito.quitar(item.menuId),
-                      icon: const Icon(Icons.remove_circle_outline),
-                      color: Colors.white,
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${item.cantidad}',
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                        IconButton(
-                          tooltip: 'Agregar una unidad',
-                          onPressed: () {
-                            final menuItem = <String, dynamic>{
-                              'id': item.menuId,
-                              'productos': {
-                                'nombre': item.nombre,
-                                'precio': item.precio,
-                                'imagen': item.imagen,
-                              },
-                            };
-                            carrito.agregar(menuItem);
-                          },
-                          icon: const Icon(Icons.add_circle_outline),
-                          color: Colors.white,
-                        ),
-                        IconButton(
-                          tooltip: 'Eliminar producto',
-                          onPressed: () => carrito.eliminar(item.menuId),
-                          icon: const Icon(Icons.delete_outline),
-                          color: Colors.redAccent,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Text(
-                'Total: ${_precio(carrito.total)}',
-                textAlign: TextAlign.end,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _enviando ? null : _confirmarPedido,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFB71C1C),
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text(
-                    _enviando ? 'ENVIANDO...' : 'CONFIRMAR PEDIDO',
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+          },
+        ),
       ),
+      bottomNavigationBar: BottomNavCliente(currentIndex: 2, onTap: _onNav),
     );
   }
 }

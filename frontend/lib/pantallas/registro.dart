@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../components/mensaje_app.dart';
+import '../components/auth_text_field.dart';
+import '../components/primary_button.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 import 'verificarcuenta.dart';
 
@@ -17,7 +20,11 @@ class _RegistroState extends State<Registro> {
   final _correo = TextEditingController();
   final _telefono = TextEditingController();
   final _contrasena = TextEditingController();
+  final _confirmar = TextEditingController();
+  bool _ocultarPass = true;
+  bool _ocultarConfirm = true;
   bool _cargando = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -25,115 +32,145 @@ class _RegistroState extends State<Registro> {
     _correo.dispose();
     _telefono.dispose();
     _contrasena.dispose();
+    _confirmar.dispose();
     super.dispose();
   }
 
   Future<void> _registrar() async {
-    if (_nombre.text.trim().isEmpty ||
-        _correo.text.trim().isEmpty ||
-        _contrasena.text.isEmpty) {
-      _mostrarMensaje('Completa nombre, correo y contraseña.');
+    final nombre = _nombre.text.trim();
+    final correo = _correo.text.trim().toLowerCase();
+    final password = _contrasena.text;
+    if (nombre.isEmpty) {
+      setState(() => _error = 'Ingresa tu nombre.');
       return;
     }
-    setState(() => _cargando = true);
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
+      setState(() => _error = 'Ingresa un correo válido.');
+      return;
+    }
+    if (password.length < 6) {
+      setState(() => _error = 'La contraseña debe tener mínimo 6 caracteres.');
+      return;
+    }
+    if (password != _confirmar.text) {
+      setState(() => _error = 'Las contraseñas no coinciden.');
+      return;
+    }
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
     try {
-      final response = await ApiService.post('/api/auth/register', {
-        'nombre': _nombre.text.trim(),
-        'correo': _correo.text.trim(),
+      final response = await ApiService.post(ApiRoutes.register, {
+        'nombre': nombre,
+        'correo': correo,
         'telefono': _telefono.text.trim(),
-        'password': _contrasena.text,
+        'password': password,
       });
       if (!mounted) return;
-      final mensaje =
-          response['mensaje'] as String? ??
-          'Ingresa el código enviado a tu correo.';
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => Verificarcuenta(correo: _correo.text.trim()),
+          builder: (_) => Verificarcuenta(
+            correo: correo,
+            mensajeInicial: response['emailEnviado'] == false
+                ? 'La cuenta se creó, pero no se pudo enviar el código. Usa “Reenviar código” para solicitar otro.'
+                : 'Enviamos un código de verificación a tu correo.',
+          ),
         ),
       );
-      mostrarMensajeApp(context, mensaje);
-    } on ApiException catch (error) {
-      _mostrarMensaje(error.message);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      _mostrarMensaje('No se pudo conectar con el servidor.');
+      if (mounted) {
+        setState(() => _error = 'No se pudo registrar. Intenta de nuevo.');
+      }
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
   }
 
-  void _mostrarMensaje(String mensaje) {
-    if (!mounted) return;
-    mostrarMensajeApp(context, mensaje);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text('CREAR CUENTA'),
-      ),
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          children: [
-            _campo('Nombre', _nombre),
-            _campo('Correo', _correo, tipo: TextInputType.emailAddress),
-            _campo('Teléfono', _telefono, tipo: TextInputType.phone),
-            _campo('Contraseña', _contrasena, oculto: true),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 60,
-              child: ElevatedButton(
-                onPressed: _cargando ? null : _registrar,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFB71C1C),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const ScreenHeader(title: 'REGISTRO', showBack: true),
+              const SizedBox(height: 12),
+              AppTheme.logo(height: 80),
+              const SizedBox(height: 20),
+              AuthTextField(controller: _nombre, hint: 'Nombre'),
+              const SizedBox(height: 10),
+              AuthTextField(
+                controller: _correo,
+                hint: 'Correo',
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 10),
+              AuthTextField(
+                controller: _telefono,
+                hint: 'Teléfono',
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 10),
+              AuthTextField(
+                controller: _contrasena,
+                hint: 'Contraseña',
+                obscure: _ocultarPass,
+                suffix: IconButton(
+                  icon: Icon(
+                    _ocultarPass ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white70,
+                  ),
+                  onPressed: () => setState(() => _ocultarPass = !_ocultarPass),
+                ),
+              ),
+              const SizedBox(height: 10),
+              AuthTextField(
+                controller: _confirmar,
+                hint: 'Confirmar contraseña',
+                obscure: _ocultarConfirm,
+                suffix: IconButton(
+                  icon: Icon(
+                    _ocultarConfirm ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white70,
+                  ),
+                  onPressed: () =>
+                      setState(() => _ocultarConfirm = !_ocultarConfirm),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+              ],
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'REGISTRARSE',
+                loading: _cargando,
+                onPressed: _registrar,
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const Iniciosesion()),
+                  );
+                },
+                child: const Text(
+                  '¿Ya tienes cuenta? Inicia sesión',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    decoration: TextDecoration.underline,
                   ),
                 ),
-                child: Text(_cargando ? 'PROCESANDO...' : 'REGISTRARME'),
               ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const Iniciosesion()),
-                );
-              },
-              child: const Text('Ya tengo cuenta · Iniciar sesión'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _campo(
-    String etiqueta,
-    TextEditingController controller, {
-    TextInputType tipo = TextInputType.text,
-    bool oculto = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
-        controller: controller,
-        keyboardType: tipo,
-        obscureText: oculto,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          labelText: etiqueta,
-          labelStyle: const TextStyle(color: Colors.white70),
-          filled: true,
-          fillColor: const Color(0xFFB81418),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            ],
+          ),
         ),
       ),
     );

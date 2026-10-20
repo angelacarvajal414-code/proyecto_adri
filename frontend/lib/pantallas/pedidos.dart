@@ -1,201 +1,129 @@
 import 'package:flutter/material.dart';
 
+import '../components/bottom_nav_cliente.dart';
+import '../components/empty_view.dart';
+import '../components/error_view.dart';
+import '../components/loading_view.dart';
+import '../components/nav_cliente_actions.dart';
+import '../components/pedido_card.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
-import 'registro.dart';
+import '../theme/app_theme.dart';
+import 'estado_pedido.dart';
 
 class Pedidos extends StatefulWidget {
-  const Pedidos({super.key, required this.token});
+  const Pedidos({super.key, this.token, this.usuario});
 
   final String? token;
+  final Map<String, dynamic>? usuario;
 
   @override
   State<Pedidos> createState() => _PedidosState();
 }
 
 class _PedidosState extends State<Pedidos> {
+  static const int _currentIndex = 3;
   late Future<List<Map<String, dynamic>>> _pedidos;
 
   @override
   void initState() {
     super.initState();
-    _pedidos = _cargarPedidos();
+    _pedidos = _cargar();
   }
 
-  Future<List<Map<String, dynamic>>> _cargarPedidos() async {
-    final token = widget.token;
-    if (token == null) return [];
-
-    final respuesta = await ApiService.get(
-      '/api/pedidos/mis-pedidos',
-      token: token,
-    );
-    final datos = respuesta['pedidos'];
-    if (datos is! List) {
-      throw const FormatException('La respuesta de pedidos no es válida.');
-    }
+  Future<List<Map<String, dynamic>>> _cargar() async {
+    final r = await ApiService.get('/api/pedidos/mis-pedidos', token: widget.token);
+    final datos = r['pedidos'] ?? r['data'];
+    if (datos is! List) return [];
     return datos
         .whereType<Map>()
-        .map((pedido) => Map<String, dynamic>.from(pedido))
+        .map((e) => Map<String, dynamic>.from(e))
         .toList();
   }
 
-  Future<void> _recargar() async {
-    final future = _cargarPedidos();
-    setState(() => _pedidos = future);
-    try {
-      await future;
-    } catch (_) {
-      // El FutureBuilder muestra el error y permite reintentar.
-    }
-  }
-
-  String _dinero(dynamic valor) {
-    final numero = double.tryParse(valor?.toString() ?? '');
-    if (numero == null) return 'Total no disponible';
-    return '\$${numero.toStringAsFixed(0)} COP';
-  }
-
-  String _fecha(dynamic valor) {
-    final fecha = DateTime.tryParse(valor?.toString() ?? '');
-    if (fecha == null) return 'Fecha no disponible';
-    final local = fecha.toLocal();
-    return '${local.day.toString().padLeft(2, '0')}/'
-        '${local.month.toString().padLeft(2, '0')}/${local.year} '
-        '${local.hour.toString().padLeft(2, '0')}:'
-        '${local.minute.toString().padLeft(2, '0')}';
+  String _fecha(dynamic v) {
+    final s = v?.toString() ?? '';
+    return s.length >= 10 ? s.substring(0, 10) : s;
   }
 
   @override
   Widget build(BuildContext context) {
-    final token = widget.token;
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text('MIS PEDIDOS'),
-        actions: [
-          if (token != null)
-            IconButton(
-              tooltip: 'Actualizar pedidos',
-              onPressed: _recargar,
-              icon: const Icon(Icons.refresh),
-            ),
-        ],
-      ),
-      body: token == null
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Inicia sesión para consultar tus pedidos.',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const Registro(),
-                      ),
-                    ),
-                    child: const Text('CREAR CUENTA'),
-                  ),
-                ],
-              ),
-            )
-          : FutureBuilder<List<Map<String, dynamic>>>(
-              future: _pedidos,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'No se pudieron cargar tus pedidos.',
-                            style: TextStyle(color: Colors.white),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            '${snapshot.error}',
-                            style: const TextStyle(color: Colors.white70),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          ElevatedButton(
-                            onPressed: _recargar,
-                            child: const Text('REINTENTAR'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                final pedidos = snapshot.data ?? [];
-                if (pedidos.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'Todavía no tienes pedidos.',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: _recargar,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: pedidos.length,
-                    itemBuilder: (context, index) {
-                      final pedido = pedidos[index];
-                      final mesa = pedido['mesas'];
-                      final numeroMesa =
-                          mesa is Map ? mesa['numero']?.toString() : null;
-                      return Card(
-                        color: const Color(0xFF211111),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          leading: const Icon(
-                            Icons.receipt_long,
-                            color: Colors.redAccent,
-                          ),
-                          title: Text(
-                            'Pedido #${pedido['id'] ?? ''}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '${_fecha(pedido['fecha'])}'
-                            '${numeroMesa == null ? '' : ' · Mesa $numeroMesa'}\n'
-                            'Estado: ${pedido['estado'] ?? 'Pendiente'}',
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                          trailing: Text(
-                            _dinero(pedido['total']),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          isThreeLine: true,
-                        ),
-                      );
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const ScreenHeader(title: 'MIS PEDIDOS'),
+            Expanded(
+              child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: _pedidos,
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const LoadingView();
+                  }
+                  if (snap.hasError) {
+                    return ErrorView(
+                      message: 'No se pudieron cargar los pedidos.',
+                      detail: '${snap.error}',
+                      onRetry: () => setState(() => _pedidos = _cargar()),
+                    );
+                  }
+                  final list = snap.data ?? [];
+                  if (list.isEmpty) {
+                    return const EmptyView(message: 'Aún no tienes pedidos.');
+                  }
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: () async {
+                      setState(() => _pedidos = _cargar());
+                      await _pedidos;
                     },
-                  ),
-                );
-              },
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: list.length,
+                      itemBuilder: (_, i) {
+                        final p = list[i];
+                        final mesa = p['mesas'] is Map
+                            ? (p['mesas'] as Map)['numero']
+                            : p['mesa'];
+                        return PedidoCard(
+                          id: p['id'],
+                          estado: p['estado']?.toString() ?? '—',
+                          total: p['total'],
+                          mesa: mesa,
+                          fecha: _fecha(p['fecha'] ?? p['created_at']),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => EstadoPedido(
+                                  pedido: p,
+                                  token: widget.token,
+                                  usuario: widget.usuario,
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
             ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomNavCliente(
+        currentIndex: _currentIndex,
+        onTap: (i) => navegarCliente(
+          context,
+          index: i,
+          currentIndex: _currentIndex,
+          token: widget.token,
+          usuario: widget.usuario,
+        ),
+      ),
     );
   }
 }

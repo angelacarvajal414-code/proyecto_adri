@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
-import 'menu.dart';
+import '../services/session_service.dart';
+import '../services/nav_helper.dart';
+import '../theme/app_theme.dart';
 import 'recuperarcuenta.dart';
 import 'registro.dart';
 import 'verificarcuenta.dart';
+
 class Iniciosesion extends StatefulWidget {
   const Iniciosesion({super.key});
+
   @override
   State<Iniciosesion> createState() => _IniciosesionState();
-}class _IniciosesionState extends State<Iniciosesion> {
+}
+
+class _IniciosesionState extends State<Iniciosesion> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _ocultarPassword = true;
@@ -24,9 +30,13 @@ class Iniciosesion extends StatefulWidget {
   }
 
   Future<void> _iniciarSesion() async {
-    if (_emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
-      setState(() => _errorMensaje = 'Ingresa tu correo y contraseña.');
+    final correo = _emailController.text.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
+      setState(() => _errorMensaje = 'Ingresa un correo válido.');
+      return;
+    }
+    if (_passwordController.text.isEmpty) {
+      setState(() => _errorMensaje = 'Ingresa tu contraseña.');
       return;
     }
     setState(() {
@@ -34,31 +44,29 @@ class Iniciosesion extends StatefulWidget {
       _errorMensaje = null;
     });
     try {
-      final response = await ApiService.post('/api/auth/login', {
-        'correo': _emailController.text.trim(),
+      final response = await ApiService.post(ApiRoutes.login, {
+        'correo': correo,
         'password': _passwordController.text,
       });
       if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(
-          builder: (_) => Menu(
-            usuario: Map<String, dynamic>.from(response['usuario'] as Map),
-            token: response['token'] as String,
-          ),
-        ),
-        (route) => false,
-      );
+      final token = response['token'];
+      final usuarioResponse = response['usuario'];
+      if (token is! String || usuarioResponse is! Map) {
+        throw const ApiException(
+          'El servidor devolvió una respuesta de inicio de sesión inválida.',
+        );
+      }
+      final usuario = Map<String, dynamic>.from(usuarioResponse);
+      SessionService.instancia.setSession(token: token, usuario: usuario);
+      irHomePorRol(context);
     } on ApiException catch (error) {
       if (mounted) {
-        // Si el backend responde que la cuenta no está verificada
-        if (error.message.toLowerCase().contains('no ha sido verificada') ||
-            error.message.toLowerCase().contains('código enviado')) {
+        if (error.message.toLowerCase().contains('no ha sido verificada')) {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => Verificarcuenta(
-                correo: _emailController.text.trim(),
+                correo: _emailController.text.trim().toLowerCase(),
               ),
             ),
           );
@@ -78,40 +86,18 @@ class Iniciosesion extends StatefulWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 16.0,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'INICIAR SESIÓN',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
+                AppTheme.screenTitle('INICIAR SESIÓN'),
                 const SizedBox(height: 16),
-                Center(
-                  child: Image.asset(
-                    'assets/imagenes/logo.png',
-                    height: 110,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.restaurant_menu,
-                      size: 70,
-                      color: Color(0xFFB81418),
-                    ),
-                  ),
-                ),
+                Center(child: AppTheme.logo(height: 110)),
                 const SizedBox(height: 20),
                 const Text(
                   'Bienvenido a El Rincón de Adri.',
@@ -129,7 +115,8 @@ class Iniciosesion extends StatefulWidget {
                 TextField(
                   controller: _emailController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: _inputDecoration(),
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: AppTheme.redInput(hint: 'ana.perez@correo.com'),
                 ),
                 const SizedBox(height: 14),
                 const Text(
@@ -144,7 +131,8 @@ class Iniciosesion extends StatefulWidget {
                   controller: _passwordController,
                   obscureText: _ocultarPassword,
                   style: const TextStyle(color: Colors.white),
-                  decoration: _inputDecoration(
+                  decoration: AppTheme.redInput(
+                    hint: '••••••••',
                     suffixIcon: IconButton(
                       icon: Icon(
                         _ocultarPassword
@@ -163,7 +151,9 @@ class Iniciosesion extends StatefulWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const RecuperarCuenta(),
+                        builder: (_) => RecuperarCuenta(
+                          correoInicial: _emailController.text.trim(),
+                        ),
                       ),
                     );
                   },
@@ -176,118 +166,38 @@ class Iniciosesion extends StatefulWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 ElevatedButton(
                   onPressed: _cargando ? null : _iniciarSesion,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFB81418),
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: Text(
-                    'INICIAR SESIÓN',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
+                  style: AppTheme.primaryButtonStyle(height: 54),
+                  child: Text(_cargando ? 'INGRESANDO...' : 'INICIAR SESIÓN'),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const Registro()),
-                      ),
-                      child: const Text(
-                        'Crear cuenta',
-                        style: TextStyle(
-                          color: Colors.white,
-                          decoration: TextDecoration.underline,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const Registro()),
+                  ),
+                  child: const Text(
+                    'Crear cuenta',
+                    style: TextStyle(
+                      color: Colors.white,
+                      decoration: TextDecoration.underline,
+                      fontWeight: FontWeight.bold,
                     ),
-                    TextButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => Verificarcuenta(
-                            correo: _emailController.text.trim(),
-                          ),
-                        ),
-                      ),
-                      child: const Text(
-                        'Verificar cuenta',
-                        style: TextStyle(
-                          color: Colors.white,
-                          decoration: TextDecoration.underline,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 if (_errorMensaje != null) ...[
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFFB81418),
-                        width: 1,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'NO SE PUDO INICIAR SESIÓN',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _errorMensaje!,
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 16),
+                  AppTheme.errorBox(
+                    title: 'VARIANTE · ACCESO INVÁLIDO',
+                    message: _errorMensaje!,
                   ),
                 ],
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration({Widget? suffixIcon}) {
-    return InputDecoration(
-      filled: true,
-      fillColor: const Color(0xFFB81418),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 21, vertical: 15),
-      suffixIcon: suffixIcon,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide.none,
       ),
     );
   }

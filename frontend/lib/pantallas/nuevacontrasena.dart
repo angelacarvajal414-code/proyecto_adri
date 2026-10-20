@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../components/auth_text_field.dart';
+import '../components/primary_button.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 
 class Nuevacontrasena extends StatefulWidget {
-  const Nuevacontrasena({super.key, this.correo = '', this.codigo = ''});
+  const Nuevacontrasena({
+    super.key,
+    required this.correo,
+    required this.codigo,
+  });
 
   final String correo;
   final String codigo;
@@ -14,67 +22,51 @@ class Nuevacontrasena extends StatefulWidget {
 }
 
 class _NuevacontrasenaState extends State<Nuevacontrasena> {
-  final _pass1Controller = TextEditingController();
-  final _pass2Controller = TextEditingController();
+  final _pass1 = TextEditingController();
+  final _pass2 = TextEditingController();
   bool _obscure1 = true;
   bool _obscure2 = true;
-  String? _errorText;
-  bool _exito = false;
   bool _cargando = false;
+  String? _error;
 
-  Future<void> _guardarContrasena() async {
-    FocusScope.of(context).unfocus();
-    final p1 = _pass1Controller.text.trim();
-    final p2 = _pass2Controller.text.trim();
+  @override
+  void dispose() {
+    _pass1.dispose();
+    _pass2.dispose();
+    super.dispose();
+  }
 
-    if (p1.isEmpty || p2.isEmpty) {
-      setState(() {
-        _errorText = 'Por favor ingresa y confirma la contraseña.';
-        _exito = false;
-      });
+  Future<void> _guardar() async {
+    if (_pass1.text.length < 6) {
+      setState(() => _error = 'La contraseña debe tener mínimo 6 caracteres.');
       return;
     }
-
-    if (p1 != p2) {
-      setState(() {
-        _errorText = 'Las contraseñas no coinciden. Revisa la confirmación.';
-        _exito = false;
-      });
+    if (_pass1.text != _pass2.text) {
+      setState(() => _error = 'Las contraseñas no coinciden.');
       return;
     }
-
-    if (p1.length < 6) {
-      setState(() {
-        _errorText = 'La contraseña debe tener al menos 6 caracteres.';
-        _exito = false;
-      });
-      return;
-    }
-
-    setState(() => _cargando = true);
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
     try {
-      await ApiService.post('/api/recuperar/verify-code', {
-        'correo': widget.correo,
+      await ApiService.post(ApiRoutes.verifyCode, {
+        'correo': widget.correo.trim().toLowerCase(),
         'codigo': widget.codigo,
-        'nuevaContrasena': p1,
+        'nuevaContrasena': _pass1.text,
       });
       if (!mounted) return;
-      setState(() {
-        _errorText = null;
-        _exito = true;
-      });
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _errorText = error.message;
-        _exito = false;
-      });
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const Iniciosesion()),
+        (r) => false,
+      );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _errorText = 'No se pudo conectar con el servidor.';
-        _exito = false;
-      });
+      if (mounted) {
+        setState(() => _error = 'No se pudo cambiar la contraseña.');
+      }
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -83,207 +75,55 @@ class _NuevacontrasenaState extends State<Nuevacontrasena> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'NUEVA CONTRASEÑA',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
-              ),
+              const ScreenHeader(title: 'NUEVA CONTRASEÑA', showBack: true),
               const SizedBox(height: 16),
-              Center(
-                child: Image.asset(
-                  'assets/imagenes/logo.png',
-                  height: 100,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.restaurant, size: 80, color: Colors.red),
-                ),
-              ),
+              AppTheme.logo(height: 80),
               const SizedBox(height: 20),
-              _campoPass(
-                'Nueva contraseña',
-                _pass1Controller,
-                _obscure1,
-                () => setState(() => _obscure1 = !_obscure1),
-              ),
-              _campoPass(
-                'Confirmar contraseña',
-                _pass2Controller,
-                _obscure2,
-                () => setState(() => _obscure2 = !_obscure2),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 60,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFB71C1C),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+              AuthTextField(
+                controller: _pass1,
+                hint: 'Nueva contraseña',
+                obscure: _obscure1,
+                suffix: IconButton(
+                  icon: Icon(
+                    _obscure1 ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white70,
                   ),
-                  onPressed: _cargando ? null : _guardarContrasena,
-                  child: Text(
-                    _cargando ? 'GUARDANDO...' : 'GUARDAR CONTRASEÑA',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
+                  onPressed: () => setState(() => _obscure1 = !_obscure1),
                 ),
               ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'Volver al acceso',
-                  style: TextStyle(
-                    color: Colors.white,
-                    decoration: TextDecoration.underline,
+              const SizedBox(height: 10),
+              AuthTextField(
+                controller: _pass2,
+                hint: 'Confirmar contraseña',
+                obscure: _obscure2,
+                suffix: IconButton(
+                  icon: Icon(
+                    _obscure2 ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white70,
                   ),
+                  onPressed: () => setState(() => _obscure2 = !_obscure2),
                 ),
               ),
-              if (_errorText != null) ...[
-                const SizedBox(height: 16),
-                _cajaEstado(
-                  titulo: 'VARIANTE · NO COINCIDEN',
-                  mensaje: _errorText!,
-                ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: const TextStyle(color: Colors.redAccent)),
               ],
-              if (_exito) ...[
-                const SizedBox(height: 16),
-                _cajaEstado(
-                  titulo: 'VARIANTE · ACTUALIZACIÓN CORRECTA',
-                  mensaje: 'Tu contraseña fue actualizada.',
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12.0),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFB71C1C),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                        onPressed: () => Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const Iniciosesion(),
-                          ),
-                          (route) => false,
-                        ),
-                        child: const Text(
-                          'IR AL ACCESO',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'GUARDAR',
+                loading: _cargando,
+                onPressed: _guardar,
+              ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _campoPass(
-    String title,
-    TextEditingController controller,
-    bool obscure,
-    VoidCallback toggle,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: controller,
-            obscureText: obscure,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: const Color(0xFFB71C1C),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(30),
-                borderSide: BorderSide.none,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  obscure
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: Colors.white,
-                ),
-                onPressed: toggle,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cajaEstado({
-    required String titulo,
-    required String mensaje,
-    Widget? child,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFB71C1C)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            titulo,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 11,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            mensaje,
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-          ?child,
-        ],
       ),
     );
   }

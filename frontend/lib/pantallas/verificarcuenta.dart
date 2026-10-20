@@ -1,303 +1,159 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../components/mensaje_app.dart';
+import '../components/auth_text_field.dart';
+import '../components/primary_button.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 
 class Verificarcuenta extends StatefulWidget {
-  const Verificarcuenta({super.key, this.correo = ''});
+  const Verificarcuenta({super.key, required this.correo, this.mensajeInicial});
 
   final String correo;
+  final String? mensajeInicial;
 
   @override
   State<Verificarcuenta> createState() => _VerificarcuentaState();
 }
 
 class _VerificarcuentaState extends State<Verificarcuenta> {
-  final TextEditingController _correoController = TextEditingController();
-  final TextEditingController _codigoController = TextEditingController();
+  late final TextEditingController _correo;
+  final _codigo = TextEditingController();
   bool _cargando = false;
+  bool _reenviando = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _correoController.text = widget.correo;
+    _correo = TextEditingController(text: widget.correo);
   }
 
   @override
   void dispose() {
-    _correoController.dispose();
-    _codigoController.dispose();
+    _correo.dispose();
+    _codigo.dispose();
     super.dispose();
   }
 
-  String? get _correoValido {
-    final correo = _correoController.text.trim();
-    if (correo.isEmpty ||
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
-      return 'Ingresa un correo válido.';
-    }
-    return null;
-  }
-
-  Future<void> _verificarCuenta() async {
-    final errorCorreo = _correoValido;
-    if (errorCorreo != null) {
-      _mostrarMensaje(errorCorreo);
+  Future<void> _verificar() async {
+    final correo = _correo.text.trim().toLowerCase();
+    final codigo = _codigo.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
+      setState(() => _error = 'Ingresa un correo válido.');
       return;
     }
-
-    final codigo = _codigoController.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(codigo)) {
-      _mostrarMensaje('Ingresa el código de 6 dígitos enviado a tu correo.');
+      setState(() => _error = 'Ingresa el código de 6 dígitos.');
       return;
     }
-
-    setState(() => _cargando = true);
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
     try {
-      final response = await ApiService.post('/api/auth/verificar-cuenta', {
-        'correo': _correoController.text.trim(),
+      await ApiService.post(ApiRoutes.verificarCuenta, {
+        'correo': correo,
         'codigo': codigo,
       });
       if (!mounted) return;
-      mostrarMensajeApp(
-        context,
-        response['mensaje'] as String? ?? 'Cuenta verificada.',
-      );
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const Iniciosesion()),
-        (route) => false,
+        (r) => false,
       );
-    } on ApiException catch (error) {
-      _mostrarMensaje(error.message);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      _mostrarMensaje('No se pudo conectar con el servidor.');
+      if (mounted) setState(() => _error = 'No se pudo verificar la cuenta.');
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
   }
 
-  Future<void> _reenviarCodigo() async {
-    final errorCorreo = _correoValido;
-    if (errorCorreo != null) {
-      _mostrarMensaje(errorCorreo);
+  Future<void> _reenviar() async {
+    final correo = _correo.text.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
+      setState(() => _error = 'Ingresa un correo válido.');
       return;
     }
-
-    setState(() => _cargando = true);
+    setState(() {
+      _reenviando = true;
+      _error = null;
+    });
     try {
-      final response = await ApiService.post('/api/auth/reenviar-codigo', {
-        'correo': _correoController.text.trim(),
+      await ApiService.post(ApiRoutes.reenviarCodigoVerificacion, {
+        'correo': correo,
       });
-      _mostrarMensaje(
-        response['mensaje'] as String? ?? 'Código enviado a tu correo.',
-      );
-    } on ApiException catch (error) {
-      _mostrarMensaje(error.message);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Código reenviado.')));
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      _mostrarMensaje('No se pudo conectar con el servidor.');
+      if (mounted) {
+        setState(() => _error = 'No se pudo reenviar el código.');
+      }
     } finally {
-      if (mounted) setState(() => _cargando = false);
+      if (mounted) setState(() => _reenviando = false);
     }
-  }
-
-  void _mostrarMensaje(String mensaje) {
-    if (!mounted) return;
-    mostrarMensajeApp(context, mensaje);
   }
 
   @override
   Widget build(BuildContext context) {
-    const redColor = Color(0xFFC81D1D);
-
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 10),
-              const Text(
-                'VERIFICACIÓN',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                  fontFamily: 'serif',
+              const ScreenHeader(title: 'VERIFICAR CUENTA', showBack: true),
+              const SizedBox(height: 16),
+              AppTheme.logo(height: 80),
+              const SizedBox(height: 20),
+              if (widget.mensajeInicial != null) ...[
+                Text(
+                  widget.mensajeInicial!,
+                  style: const TextStyle(color: Colors.white70),
                 ),
-              ),
-              const SizedBox(height: 25),
-              Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: redColor, width: 2),
-                ),
-                child: const Icon(
-                  Icons.mark_email_read_outlined,
-                  color: redColor,
-                  size: 45,
-                ),
-              ),
-              const SizedBox(height: 25),
-              const Text(
-                'Ingresa el código de verificación enviado a tu correo para activar tu cuenta.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _correoController,
+                const SizedBox(height: 10),
+              ],
+              AuthTextField(
+                controller: _correo,
+                hint: 'Correo',
                 keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Correo de la cuenta',
-                  labelStyle: const TextStyle(color: Colors.white70),
-                  filled: true,
-                  fillColor: const Color(0xFF121212),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: const BorderSide(color: redColor),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: const BorderSide(color: redColor, width: 2),
-                  ),
-                ),
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'Código de verificación',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _codigoController,
-                obscureText: true,
-                obscuringCharacter: '•',
+              const SizedBox(height: 10),
+              AuthTextField(
+                controller: _codigo,
+                hint: 'Código de 6 dígitos',
                 keyboardType: TextInputType.number,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  letterSpacing: 6,
-                ),
-                decoration: InputDecoration(
-                  hintText: '••••••',
-                  hintStyle: const TextStyle(
-                    color: Colors.white60,
-                    letterSpacing: 6,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+              ],
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'VERIFICAR',
+                loading: _cargando,
+                onPressed: _verificar,
+              ),
+              TextButton(
+                onPressed: _reenviando ? null : _reenviar,
+                child: Text(
+                  _reenviando ? 'REENVIANDO...' : 'Reenviar código',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    decoration: TextDecoration.underline,
                   ),
-                  counterText: '',
-                  fillColor: const Color(0xFF121212),
-                  filled: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: const BorderSide(color: redColor),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: const BorderSide(color: redColor, width: 2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              _btn(
-                _cargando ? 'VERIFICANDO...' : 'VERIFICAR CUENTA',
-                _cargando ? null : _verificarCuenta,
-              ),
-              const SizedBox(height: 10),
-              _btn(
-                _cargando ? 'PROCESANDO...' : 'REENVIAR CÓDIGO',
-                _cargando ? null : _reenviarCodigo,
-              ),
-              const SizedBox(height: 10),
-              _btn(
-                'VOLVER AL ACCESO',
-                _cargando ? null : () => Navigator.pop(context),
-              ),
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 20,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF121212),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: redColor),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.pending_outlined, color: redColor, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Tu cuenta está pendiente de verificación.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 25),
-              const Text(
-                '¡Gracias por confiar en nosotros!',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _btn(String text, VoidCallback? onPressed) {
-    return SizedBox(
-      width: double.infinity,
-      height: 60,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFC81D1D),
-          padding: const EdgeInsets.symmetric(vertical: 21),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.1,
           ),
         ),
       ),

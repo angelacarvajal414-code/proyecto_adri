@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import 'iniciosesion.dart';
 import 'menu.dart';
 
 class Bienvenida extends StatefulWidget {
@@ -13,26 +15,20 @@ class _BienvenidaState extends State<Bienvenida> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 20),
-
-              // Logo e Imagen centrada
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    'assets/imagenes/logo.png',
-                    height: 250,
-                    fit: BoxFit.contain,
-                  ),
-                  const SizedBox(height: 40),
+                  AppTheme.logo(height: 250),
+                  const SizedBox(height: 36),
                   const Text(
                     'El Rincón de Adri, ahora en tu pantalla.',
                     textAlign: TextAlign.center,
@@ -45,37 +41,43 @@ class _BienvenidaState extends State<Bienvenida> {
                   ),
                 ],
               ),
-
-              // Botón redondear de acción abajo
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const Menu(),
+              Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Iniciosesion(),
+                          ),
+                        );
+                      },
+                      style: AppTheme.primaryButtonStyle(height: 56),
+                      child: const Text('INICIAR'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const Menu(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Continuar como invitado',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        decoration: TextDecoration.underline,
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF2A2A),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    'INICIAR',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
                     ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

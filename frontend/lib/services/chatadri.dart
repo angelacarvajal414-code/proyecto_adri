@@ -1,33 +1,20 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'api_service.dart';
 
 class Chatadri {
-  // URL base apuntando a tu backend local
-  static const String _baseUrl = 'http://localhost:3000';
-  
-  static String get _chatUrl => '$_baseUrl/api/chat';
-
-  static Future<String> enviarMensaje(String mensaje, {String? sesionId}) async {
+  static Future<String> enviarMensaje(String texto, {String? sesionId}) async {
     try {
-      final response = await http.post(
-        Uri.parse(_chatUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'mensaje': mensaje,
-          'sesionId': sesionId ?? 'adri_cliente_${DateTime.now().millisecondsSinceEpoch}',
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        return data['respuesta'] ?? data['mensaje'] ?? 'No se recibió respuesta.';
-      } else {
-        return 'En este momento no pudimos procesar tu solicitud.';
-      }
-    } catch (e) {
-      return 'Error de conexión con el restaurante. Revisa tu servidor.';
+      final response = await ApiService.post(ApiRoutes.chat, {
+        'mensaje': texto,
+        if (sesionId != null) 'sesionId': sesionId,
+      });
+      return response['respuesta']?.toString() ??
+          response['mensaje']?.toString() ??
+          response['reply']?.toString() ??
+          'No pude procesar tu mensaje.';
+    } on ApiException catch (e) {
+      return 'Error: ${e.message}';
+    } catch (_) {
+      return 'Ocurrió un problema de conexión al procesar tu solicitud.';
     }
   }
 }
