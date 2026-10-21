@@ -55,15 +55,6 @@ class _AdicionalesState extends State<Adicionales> {
     ];
   }
 
-  void _confirmar() {
-    final ads = <AdicionalItem>[];
-    for (final e in _cantidades.entries) {
-      if (e.value <= 0) continue;
-      // precio se rellena al confirmar con datos de la lista en build
-    }
-    // Se arma desde el snapshot en el botón con closure
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -136,15 +127,16 @@ class _AdicionalesState extends State<Adicionales> {
                       cantidad: widget.cantidad,
                       adicionales: ads,
                     );
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Agregado al carrito.')),
                     );
                     Navigator.pop(context);
                   } on FormatException catch (e) {
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(e.message)));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(e.message)));
                   }
                 },
               ),

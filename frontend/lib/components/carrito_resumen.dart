@@ -7,6 +7,9 @@ class CarritoResumen extends StatelessWidget {
     required this.total,
     required this.mesaSeleccionada,
     required this.mesas,
+    required this.cargandoMesas,
+    this.errorMesas,
+    this.onReintentarMesas,
     required this.onMesaChanged,
     required this.onConfirmar,
     required this.enviando,
@@ -14,9 +17,12 @@ class CarritoResumen extends StatelessWidget {
   });
 
   final double total;
-  final String mesaSeleccionada;
-  final List<String> mesas;
-  final ValueChanged<String> onMesaChanged;
+  final int? mesaSeleccionada;
+  final List<Map<String, dynamic>> mesas;
+  final bool cargandoMesas;
+  final String? errorMesas;
+  final VoidCallback? onReintentarMesas;
+  final ValueChanged<int> onMesaChanged;
   final VoidCallback onConfirmar;
   final bool enviando;
   final String? errorStock;
@@ -44,27 +50,61 @@ class CarritoResumen extends StatelessWidget {
               const Text('Mesa:', style: TextStyle(color: Colors.white70)),
               const SizedBox(width: 12),
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: mesaSeleccionada,
-                      isExpanded: true,
-                      dropdownColor: AppColors.primaryDark,
-                      style: const TextStyle(color: Colors.white),
-                      items: mesas
-                          .map((m) => DropdownMenuItem(value: m, child: Text(m)))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) onMesaChanged(v);
-                      },
-                    ),
-                  ),
-                ),
+                child: cargandoMesas
+                    ? const LinearProgressIndicator()
+                    : errorMesas != null
+                    ? Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              errorMesas!,
+                              style: const TextStyle(
+                                color: Colors.orangeAccent,
+                              ),
+                            ),
+                          ),
+                          if (onReintentarMesas != null)
+                            IconButton(
+                              onPressed: onReintentarMesas,
+                              icon: const Icon(
+                                Icons.refresh,
+                                color: Colors.white,
+                              ),
+                            ),
+                        ],
+                      )
+                    : mesas.isEmpty
+                    ? const Text(
+                        'No hay mesas disponibles.',
+                        style: TextStyle(color: Colors.orangeAccent),
+                      )
+                    : Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusPill,
+                          ),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<int>(
+                            value: mesaSeleccionada,
+                            isExpanded: true,
+                            dropdownColor: AppColors.primaryDark,
+                            style: const TextStyle(color: Colors.white),
+                            items: mesas.map((mesa) {
+                              final id = int.parse(mesa['id'].toString());
+                              return DropdownMenuItem(
+                                value: id,
+                                child: Text('Mesa ${mesa['numero']}'),
+                              );
+                            }).toList(),
+                            onChanged: (id) {
+                              if (id != null) onMesaChanged(id);
+                            },
+                          ),
+                        ),
+                      ),
               ),
             ],
           ),
@@ -91,7 +131,13 @@ class CarritoResumen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: enviando ? null : onConfirmar,
+            onPressed: enviando ||
+                    cargandoMesas ||
+                    errorMesas != null ||
+                    mesaSeleccionada == null ||
+                    mesas.isEmpty
+                ? null
+                : onConfirmar,
             style: AppTheme.primaryButtonStyle(height: 52),
             child: Text(enviando ? 'ENVIANDO...' : 'CONFIRMAR PEDIDO'),
           ),

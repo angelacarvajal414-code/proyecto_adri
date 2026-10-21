@@ -58,6 +58,8 @@ El backend contiene los siguientes módulos y rutas:
 - `GET /api/pedidos/`: listar todos los pedidos.
 - `GET /api/pedidos/:id`: obtener un pedido por ID.
 - `PUT /api/pedidos/:id/estado`: actualizar el estado de un pedido.
+- Para crear un pedido, `mesa_id` es obligatorio y debe ser el ID numérico de una mesa disponible.
+- Los pedidos avanzan un estado por solicitud: `Pendiente` → `Preparando` → `Listo` → `En camino` → `Entregado`.
 
 ### Reseñas: `/api/resenas`
 

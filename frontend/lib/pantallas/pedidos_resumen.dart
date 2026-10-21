@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../components/error_view.dart';
 import '../services/api_service.dart';
+import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 import '../components/mensaje_app.dart';
 
@@ -21,14 +23,17 @@ class _PedidosResumenState extends State<PedidosResumen> {
   }
 
   Future<List<Map<String, dynamic>>> _cargar() async {
-    try {
-      final r = await ApiService.get(ApiRoutes.pedidos);
-      final datos = r['pedidos'] ?? r['data'];
-      if (datos is List) {
-        return datos.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      }
-    } catch (_) {}
-    return [];
+    final respuesta = await ApiService.get(ApiRoutes.pedidos);
+    final datos = respuesta['pedidos'] ?? respuesta['data'];
+    if (datos is! List) {
+      throw const FormatException(
+        'El servidor devolvió una lista de pedidos inválida.',
+      );
+    }
+    return datos
+        .whereType<Map>()
+        .map((pedido) => Map<String, dynamic>.from(pedido))
+        .toList();
   }
 
   Future<void> _cambiarEstado(Map p, String estado) async {
@@ -38,8 +43,16 @@ class _PedidosResumenState extends State<PedidosResumen> {
         mostrarMensajeApp(context, 'Estado → $estado');
         setState(() => _pedidos = _cargar());
       }
+    } on ApiException catch (error) {
+      if (mounted) {
+        mostrarMensajeApp(context, error.message);
+        setState(() => _pedidos = _cargar());
+      }
     } catch (_) {
-      if (mounted) mostrarMensajeApp(context, 'No se pudo actualizar.');
+      if (mounted) {
+        mostrarMensajeApp(context, 'No se pudo actualizar el pedido.');
+        setState(() => _pedidos = _cargar());
+      }
     }
   }
 
@@ -78,6 +91,13 @@ class _PedidosResumenState extends State<PedidosResumen> {
                     return const Center(
                         child: CircularProgressIndicator(color: AppColors.primary));
                   }
+                  if (snap.hasError) {
+                    return ErrorView(
+                      message: 'No se pudieron cargar los pedidos.',
+                      detail: '${snap.error}',
+                      onRetry: () => setState(() => _pedidos = _cargar()),
+                    );
+                  }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
                     return const Center(
@@ -95,6 +115,9 @@ class _PedidosResumenState extends State<PedidosResumen> {
                       itemCount: list.length,
                       itemBuilder: (_, i) {
                         final p = list[i];
+                        final siguiente = PedidoEstados.siguiente(
+                          p['estado']?.toString() ?? '',
+                        );
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(14),
@@ -125,12 +148,16 @@ class _PedidosResumenState extends State<PedidosResumen> {
                               Wrap(
                                 spacing: 8,
                                 children: [
-                                  for (final e in ['Preparando', 'Listo', 'Entregado', 'Cancelado'])
+                                  if (siguiente != null)
                                     ActionChip(
-                                      label: Text(e, style: const TextStyle(fontSize: 11)),
+                                      label: Text(
+                                        siguiente,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
                                       backgroundColor: AppColors.primary,
                                       labelStyle: const TextStyle(color: Colors.white),
-                                      onPressed: () => _cambiarEstado(p, e),
+                                      onPressed: () =>
+                                          _cambiarEstado(p, siguiente),
                                     ),
                                 ],
                               ),

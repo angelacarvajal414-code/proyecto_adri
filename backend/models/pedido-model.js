@@ -99,12 +99,17 @@ export const obtenerPedidosPorUsuario = async (cliente_id) => {
 // ==========================================
 export const actualizarEstadoPedido = async (
     id,
-    estado
+    estado,
+    estadoActual
 ) => {
-    const { data, error } = await supabase
+    let consulta = supabase
         .from("pedidos")
         .update({ estado })
-        .eq("id", id)
+        .eq("id", id);
+    if (estadoActual !== undefined) {
+        consulta = consulta.eq("estado", estadoActual);
+    }
+    const { data, error } = await consulta
         .select("*")
         .maybeSingle();
 
@@ -150,7 +155,9 @@ export const obtenerPedidoActivoPorUsuario = async (cliente_id) => {
         `)
         .eq("cliente_id", cliente_id)
         .in("estado", [
+            "Pendiente",
             "Preparando",
+            "Listo",
             "En camino"
         ])
         .order("fecha", {

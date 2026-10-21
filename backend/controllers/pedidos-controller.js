@@ -68,68 +68,51 @@ export const crear = async (req, res) => {
         // ======================================
 
         if (
-            mesa_id !== undefined &&
-            mesa_id !== null
+            mesa_id === undefined ||
+            mesa_id === null ||
+            mesa_id === "" ||
+            !Number.isInteger(Number(mesa_id)) ||
+            Number(mesa_id) <= 0
         ) {
+            return res.status(400).json({
+                error:
+                    "El mesa_id es obligatorio y debe ser un número entero mayor que 0"
+            });
+        }
 
-            if (
-                !Number.isInteger(Number(mesa_id)) ||
-                Number(mesa_id) <= 0
-            ) {
+        const mesaId = Number(mesa_id);
+        const {
+            data: mesa,
+            error: errorMesa
+        } = await supabase
+            .from("mesas")
+            .select("id, numero, estado")
+            .eq("id", mesaId)
+            .maybeSingle();
 
-                return res.status(400).json({
-                    error:
-                        "El mesa_id debe ser un número entero mayor que 0"
-                });
+        if (errorMesa) {
+            return res.status(500).json({
+                error:
+                    errorMesa.message
+            });
+        }
 
-            }
+        if (!mesa) {
+            return res.status(404).json({
+                error:
+                    "La mesa indicada no existe"
+            });
+        }
 
-
-            const {
-                data: mesa,
-                error: errorMesa
-            } = await supabase
-                .from("mesas")
-                .select("id, numero, estado")
-                .eq("id", mesa_id)
-                .maybeSingle();
-
-
-            if (errorMesa) {
-
-                return res.status(500).json({
-                    error:
-                        errorMesa.message
-                });
-
-            }
-
-
-            if (!mesa) {
-
-                return res.status(404).json({
-                    error:
-                        "La mesa indicada no existe"
-                });
-
-            }
-
-
-            // No permitimos realizar un pedido
-            // en una mesa que ya esté ocupada
-
-            if (
-                mesa.estado &&
-                mesa.estado.toLowerCase() === "ocupada"
-            ) {
-
-                return res.status(400).json({
-                    error:
-                        `La mesa número ${mesa.numero} está ocupada`
-                });
-
-            }
-
+        // No permitimos realizar un pedido en una mesa que ya esté ocupada.
+        if (
+            mesa.estado &&
+            mesa.estado.toLowerCase() === "ocupada"
+        ) {
+            return res.status(400).json({
+                error:
+                    `La mesa número ${mesa.numero} está ocupada`
+            });
         }
 
 
@@ -531,12 +514,12 @@ export const crear = async (req, res) => {
             cliente_id,
 
             mesa_id:
-                mesa_id || null,
+                mesaId,
 
             total,
 
             estado:
-                "Preparando"
+                "Pendiente"
 
         });
 
@@ -1074,29 +1057,50 @@ export const cambiarEstado = async (req, res) => {
         // ESTADOS PERMITIDOS
         // ======================================
 
-        const estadosPermitidos = [
-            "Preparando",
-            "En camino",
-            "Entregado",
-            "Cancelado"
-        ];
+        const siguienteEstado = {
+            "Pendiente": "Preparando",
+            "Preparando": "Listo",
+            "Listo": "En camino",
+            "En camino": "Entregado"
+        };
 
 
         // ======================================
         // VALIDAR ESTADO
         // ======================================
 
-        if (
-            !estadosPermitidos.includes(estado)
-        ) {
-
+        if (!Object.values(siguienteEstado).includes(estado)) {
             return res.status(400).json({
                 error:
-                    "Estado de pedido no válido. Estados permitidos: Preparando, En camino, Entregado, Cancelado"
+                    "Estado no válido. El flujo es Pendiente, Preparando, Listo, En camino y Entregado."
             });
-
         }
 
+        const {
+            data: pedidoActual,
+            error: errorPedido
+        } = await obtenerPedidoPorId(id);
+
+        if (errorPedido) {
+            return res.status(500).json({
+                error:
+                    errorPedido.message
+            });
+        }
+
+        if (!pedidoActual) {
+            return res.status(404).json({
+                error:
+                    "Pedido no encontrado"
+            });
+        }
+
+        if (siguienteEstado[pedidoActual.estado] !== estado) {
+            return res.status(409).json({
+                error:
+                    `Transición no permitida: ${pedidoActual.estado} → ${estado}.`
+            });
+        }
 
         // ======================================
         // ACTUALIZAR ESTADO
@@ -1107,7 +1111,8 @@ export const cambiarEstado = async (req, res) => {
             error
         } = await actualizarEstadoPedido(
             id,
-            estado
+            estado,
+            pedidoActual.estado
         );
 
 
@@ -1123,9 +1128,9 @@ export const cambiarEstado = async (req, res) => {
 
         if (!data) {
 
-            return res.status(404).json({
+            return res.status(409).json({
                 error:
-                    "Pedido no encontrado"
+                    "El estado del pedido cambió. Actualiza la pantalla e inténtalo de nuevo."
             });
 
         }

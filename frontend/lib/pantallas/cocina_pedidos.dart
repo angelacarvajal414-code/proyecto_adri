@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../components/empty_view.dart';
+import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/pedido_card.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../services/pedido_estados.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
@@ -22,6 +24,7 @@ class CocinaPedidos extends StatefulWidget {
 
 class _CocinaPedidosState extends State<CocinaPedidos> {
   late Future<List<Map<String, dynamic>>> _pedidos;
+  final Set<String> _actualizando = {};
 
   @override
   void initState() {
@@ -30,37 +33,57 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
   }
 
   Future<List<Map<String, dynamic>>> _cargar() async {
-    try {
-      final r = await ApiService.get(ApiRoutes.pedidos);
-      final datos = r['pedidos'] ?? r['data'];
-      if (datos is List) {
-        return datos
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .where((p) {
-              final e = (p['estado']?.toString() ?? '').toLowerCase();
-              return !e.contains('entreg') && !e.contains('cancel');
-            })
-            .toList();
-      }
-    } catch (_) {}
-    return [];
+    final respuesta = await ApiService.get(ApiRoutes.pedidos);
+    final datos = respuesta['pedidos'] ?? respuesta['data'];
+    if (datos is! List) {
+      throw const FormatException(
+        'El servidor devolvió una lista de pedidos inválida.',
+      );
+    }
+    return datos
+        .whereType<Map>()
+        .map((pedido) => Map<String, dynamic>.from(pedido))
+        .where((pedido) {
+          final estado = (pedido['estado']?.toString() ?? '').toLowerCase();
+          return estado != 'entregado' && estado != 'cancelado';
+        })
+        .toList();
   }
 
-  Future<void> _cambiarEstado(Map pedido, String nuevo) async {
+  Future<void> _cambiarEstado(Map<String, dynamic> pedido) async {
+    final id = pedido['id']?.toString();
+    final siguiente = PedidoEstados.siguiente(
+      pedido['estado']?.toString() ?? 'Pendiente',
+    );
+    if (id == null || siguiente == null || _actualizando.contains(id)) return;
+    setState(() => _actualizando.add(id));
     try {
       await ApiService.put(
-        ApiRoutes.pedidoEstado(pedido['id']),
-        {'estado': nuevo},
+        ApiRoutes.pedidoEstado(id),
+        {'estado': siguiente},
       );
-      if (mounted) setState(() => _pedidos = _cargar());
+      if (mounted) {
+        setState(() => _pedidos = _cargar());
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Pedido actualizado a $siguiente.')),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _pedidos = _cargar());
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
     } catch (_) {
       if (mounted) {
+        setState(() => _pedidos = _cargar());
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Estado → $nuevo (local)')),
+          const SnackBar(content: Text('No se pudo actualizar el pedido.')),
         );
-        setState(() => pedido['estado'] = nuevo);
       }
+    } finally {
+      if (mounted) setState(() => _actualizando.remove(id));
     }
   }
 
@@ -95,6 +118,13 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                   if (snap.connectionState == ConnectionState.waiting) {
                     return const LoadingView();
                   }
+                  if (snap.hasError) {
+                    return ErrorView(
+                      message: 'No se pudieron cargar los pedidos de cocina.',
+                      detail: '${snap.error}',
+                      onRetry: () => setState(() => _pedidos = _cargar()),
+                    );
+                  }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
                     return const EmptyView(message: 'No hay pedidos pendientes.');
@@ -118,28 +148,32 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                           estado: p['estado']?.toString() ?? 'Pendiente',
                           total: p['total'],
                           mesa: mesa,
-                          actions: Row(
-                            children: [
-                              Expanded(
+                          actions: Builder(
+                            builder: (context) {
+                              final siguiente = PedidoEstados.siguiente(
+                                p['estado']?.toString() ?? 'Pendiente',
+                              );
+                              if (siguiente == null) {
+                                return const SizedBox.shrink();
+                              }
+                              final id = p['id']?.toString() ?? '';
+                              final actualizando = _actualizando.contains(id);
+                              return SizedBox(
+                                width: double.infinity,
                                 child: ElevatedButton(
-                                  onPressed: () =>
-                                      _cambiarEstado(p, 'Preparando'),
+                                  onPressed: actualizando
+                                      ? null
+                                      : () => _cambiarEstado(p),
                                   style: AppTheme.primaryButtonStyle(height: 40),
-                                  child: const Text('PREPARANDO',
-                                      style: TextStyle(fontSize: 11)),
+                                  child: Text(
+                                    actualizando
+                                        ? 'ACTUALIZANDO...'
+                                        : siguiente.toUpperCase(),
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: () =>
-                                      _cambiarEstado(p, 'En camino'),
-                                  style: AppTheme.primaryButtonStyle(height: 40),
-                                  child: const Text('EN CAMINO',
-                                      style: TextStyle(fontSize: 11)),
-                                ),
-                              ),
-                            ],
+                              );
+                            },
                           ),
                         );
                       },

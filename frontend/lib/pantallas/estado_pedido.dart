@@ -6,7 +6,6 @@ import '../components/timeline_estado.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'menu.dart';
-import 'producto_resenas.dart';
 
 class EstadoPedido extends StatefulWidget {
   const EstadoPedido({
@@ -51,7 +50,7 @@ class _EstadoPedidoState extends State<EstadoPedido> {
 
   @override
   Widget build(BuildContext context) {
-    final estado = _pedido['estado']?.toString() ?? 'Preparando';
+    final estado = _pedido['estado']?.toString() ?? 'Pendiente';
     final mesa = _pedido['mesas'] is Map
         ? (_pedido['mesas'] as Map)['numero']
         : _pedido['mesa'];

@@ -29,7 +29,7 @@ const router = express.Router();
 //
 // Body:
 // {
-//     "mesa_id": 1,
+//     "mesa_id": 1, // Obligatorio: ID numérico real de una mesa disponible.
 //     "productos": [
 //         {
 //             "menu_id": 1,
@@ -120,11 +120,8 @@ router.get(
 //     "estado": "En camino"
 // }
 //
-// Estados permitidos:
-// - Preparando
-// - En camino
-// - Entregado
-// - Cancelado
+// Transiciones permitidas (una por solicitud):
+// - Pendiente → Preparando → Listo → En camino → Entregado
 // ============================================================
 
 router.put(

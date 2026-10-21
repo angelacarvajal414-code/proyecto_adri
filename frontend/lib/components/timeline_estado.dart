@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 
 class TimelineEstado extends StatelessWidget {
@@ -6,13 +8,12 @@ class TimelineEstado extends StatelessWidget {
 
   final String estadoActual;
 
-  static const pasos = ['Preparando', 'En camino', 'Entregado'];
+  static const pasos = PedidoEstados.flujo;
 
   int get _index {
-    final e = estadoActual.toLowerCase();
-    if (e.contains('entreg')) return 2;
-    if (e.contains('camino') || e.contains('listo')) return 1;
-    return 0;
+    final e = estadoActual.trim().toLowerCase();
+    final index = pasos.indexWhere((paso) => paso.toLowerCase() == e);
+    return index < 0 ? 0 : index;
   }
 
   @override

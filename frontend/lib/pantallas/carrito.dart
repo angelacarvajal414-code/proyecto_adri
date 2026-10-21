@@ -27,11 +27,63 @@ class Carrito extends StatefulWidget {
 class _CarritoState extends State<Carrito> {
   bool _enviando = false;
   String? _errorStock;
-  String _mesaSeleccionada = 'Mesa 4';
+  bool _cargandoMesas = true;
+  String? _errorMesas;
+  List<Map<String, dynamic>> _mesas = [];
+  int? _mesaSeleccionada;
 
-  final List<String> _mesas = const [
-    'Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Mesa 5', 'Mesa 6',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _cargarMesas();
+  }
+
+  Future<void> _cargarMesas() async {
+    setState(() {
+      _cargandoMesas = true;
+      _errorMesas = null;
+    });
+    try {
+      final respuesta = await ApiService.get(ApiRoutes.mesas);
+      final datos = respuesta['mesas'] ?? respuesta['data'];
+      if (datos is! List) {
+        throw const FormatException(
+          'El servidor devolvió una lista de mesas inválida.',
+        );
+      }
+      final mesas = datos
+          .whereType<Map>()
+          .map((mesa) => Map<String, dynamic>.from(mesa))
+          .where((mesa) {
+            final estado = mesa['estado']?.toString().toLowerCase() ?? '';
+            return estado.contains('libre') || estado.contains('disponible');
+          })
+          .where((mesa) => int.tryParse(mesa['id']?.toString() ?? '') != null)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _mesas = mesas;
+        if (!_mesas.any(
+          (mesa) =>
+              int.tryParse(mesa['id']?.toString() ?? '') == _mesaSeleccionada,
+        )) {
+          _mesaSeleccionada = _mesas.isEmpty
+              ? null
+              : int.parse(_mesas.first['id'].toString());
+        }
+      });
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _errorMesas = error.message);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _errorMesas = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMesas = 'No se pudieron cargar las mesas.');
+      }
+    } finally {
+      if (mounted) setState(() => _cargandoMesas = false);
+    }
+  }
 
   Future<void> _confirmarPedido() async {
     final token = widget.token;
@@ -41,6 +93,11 @@ class _CarritoState extends State<Carrito> {
       return;
     }
     if (carrito.items.isEmpty || _enviando) return;
+    final mesaId = _mesaSeleccionada;
+    if (mesaId == null) {
+      _msg('Selecciona una mesa disponible.');
+      return;
+    }
 
     setState(() {
       _enviando = true;
@@ -60,7 +117,7 @@ class _CarritoState extends State<Carrito> {
                 },
               )
               .toList(),
-          'mesa': _mesaSeleccionada,
+          'mesa_id': mesaId,
         },
         token: token,
       );
@@ -71,13 +128,13 @@ class _CarritoState extends State<Carrito> {
           ? Map<String, dynamic>.from(pedidoRaw)
           : <String, dynamic>{
               'id': respuesta['id'] ?? '—',
-              'estado': 'Preparando',
+              'estado': 'Pendiente',
               'total': 0,
-              'mesa': _mesaSeleccionada,
+              'mesa': _mesaSeleccionadaNumero,
               'fecha': DateTime.now().toIso8601String(),
             };
       if (!pedido.containsKey('mesa')) {
-        pedido['mesa'] = _mesaSeleccionada.replaceAll('Mesa ', '');
+        pedido['mesa'] = _mesaSeleccionadaNumero;
       }
       Navigator.pushAndRemoveUntil(
         context,
@@ -103,6 +160,15 @@ class _CarritoState extends State<Carrito> {
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
+  }
+
+  int? get _mesaSeleccionadaNumero {
+    for (final mesa in _mesas) {
+      if (int.tryParse(mesa['id']?.toString() ?? '') == _mesaSeleccionada) {
+        return int.tryParse(mesa['numero']?.toString() ?? '');
+      }
+    }
+    return null;
   }
 
   void _msg(String m) {
@@ -179,7 +245,11 @@ class _CarritoState extends State<Carrito> {
                     total: carrito.total,
                     mesaSeleccionada: _mesaSeleccionada,
                     mesas: _mesas,
-                    onMesaChanged: (v) => setState(() => _mesaSeleccionada = v),
+                    cargandoMesas: _cargandoMesas,
+                    errorMesas: _errorMesas,
+                    onReintentarMesas: _cargarMesas,
+                    onMesaChanged: (id) =>
+                        setState(() => _mesaSeleccionada = id),
                     onConfirmar: _confirmarPedido,
                     enviando: _enviando,
                     errorStock: _errorStock,
