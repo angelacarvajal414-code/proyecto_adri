@@ -82,7 +82,7 @@ class _PanelAdminState extends State<PanelAdmin> {
             children: [
               const ScreenHeader(title: 'PANEL ADMINISTRADOR'),
               Text(
-                'Hola, $nombre',
+                '¡Hola, $nombre!',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white70),
               ),

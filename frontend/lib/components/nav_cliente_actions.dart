@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../pantallas/carrito.dart';
+import '../pantallas/home.dart';
 import '../pantallas/menu.dart';
 import '../pantallas/pedidos.dart';
 import '../pantallas/perfilcliente.dart';
@@ -16,8 +17,17 @@ void navegarCliente(
 }) {
   if (index == currentIndex) return;
 
-  if (index == 0 || index == 1) {
-    if (currentIndex == 1) return;
+  if (index == 0) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Home(usuario: usuario, token: token),
+      ),
+    );
+    return;
+  }
+
+  if (index == 1) {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

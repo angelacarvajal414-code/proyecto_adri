@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pantallas/carrito.dart';
 import 'pantallas/bienvenida.dart';
+import 'pantallas/home.dart';
 import 'pantallas/menu.dart';
 import 'pantallas/pedidos.dart';
 import 'pantallas/perfilcliente.dart';
@@ -19,7 +20,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       home: const Bienvenida(),
       routes: {
-        '/home': (_) => const Menu(),
+        '/home': (_) => const Home(),
         '/menu': (_) => const Menu(),
         '/carrito': (_) => const Carrito(token: null),
         '/pedidos': (_) => const Pedidos(token: null),
