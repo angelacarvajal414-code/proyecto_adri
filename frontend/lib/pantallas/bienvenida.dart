@@ -30,7 +30,7 @@ class _BienvenidaState extends State<Bienvenida> {
                   AppTheme.logo(height: 250),
                   const SizedBox(height: 36),
                   const Text(
-                    'El Rincón de Adri, ahora en tu pantalla.',
+                    'Donde el sabor se encuentra con la rapidez',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,

@@ -47,7 +47,7 @@ class MenuProductCard extends StatelessWidget {
             Expanded(
               flex: 4,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -63,7 +63,10 @@ class MenuProductCard extends StatelessWidget {
                     ),
                     Text(
                       precio,
-                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
                     ),
                     Text(
                       disponible ? 'Disponible' : 'Agotado',
@@ -78,7 +81,7 @@ class MenuProductCard extends StatelessWidget {
                     const Spacer(),
                     SizedBox(
                       width: double.infinity,
-                      height: 32,
+                      height: 28,
                       child: ElevatedButton(
                         onPressed: disponible ? onPedir : null,
                         style: AppTheme.primaryButtonStyle(height: 32),

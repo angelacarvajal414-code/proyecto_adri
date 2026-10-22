@@ -34,7 +34,7 @@ class _MenuState extends State<Menu> {
   }
 
   Future<List<Map<String, dynamic>>> _cargarMenu() async {
-    final respuesta = await ApiService.get('/api/menu/disponibles');
+    final respuesta = await ApiService.get(ApiRoutes.menuDisponibles);
     final datos = respuesta['menu'];
     if (datos is! List) {
       throw const FormatException('La respuesta del menú no es válida.');
@@ -43,6 +43,12 @@ class _MenuState extends State<Menu> {
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
+  }
+
+  Future<void> _recargarMenu() async {
+    final menuActualizado = _cargarMenu();
+    setState(() => _menu = menuActualizado);
+    await menuActualizado;
   }
 
   String _nombre(Map<String, dynamic> item) {
@@ -81,15 +87,22 @@ class _MenuState extends State<Menu> {
           SnackBar(content: Text('${_nombre(item)} agregado al carrito.')),
         );
     } on FormatException catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final cols = w > 1200 ? 5 : w > 900 ? 4 : w > 600 ? 3 : 2;
+    final cols = w > 1200
+        ? 5
+        : w > 900
+        ? 4
+        : w > 600
+        ? 3
+        : 2;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -117,37 +130,42 @@ class _MenuState extends State<Menu> {
                       message: 'No hay productos disponibles por ahora.',
                     );
                   }
-                  return GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.72,
-                    ),
-                    itemCount: platos.length,
-                    itemBuilder: (_, i) {
-                      final item = platos[i];
-                      return MenuProductCard(
-                        nombre: _nombre(item),
-                        precio: _precio(item),
-                        disponible: _disponible(item),
-                        imagen: _imagen(item),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ProductoDetalle(
-                                item: item,
-                                token: widget.token,
-                                usuario: widget.usuario,
+                  return RefreshIndicator(
+                    onRefresh: _recargarMenu,
+                    color: AppColors.primary,
+                    child: GridView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.72,
+                      ),
+                      itemCount: platos.length,
+                      itemBuilder: (_, i) {
+                        final item = platos[i];
+                        return MenuProductCard(
+                          nombre: _nombre(item),
+                          precio: _precio(item),
+                          disponible: _disponible(item),
+                          imagen: _imagen(item),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ProductoDetalle(
+                                  item: item,
+                                  token: widget.token,
+                                  usuario: widget.usuario,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                        onPedir: () => _agregar(item),
-                      );
-                    },
+                            );
+                          },
+                          onPedir: () => _agregar(item),
+                        );
+                      },
+                    ),
                   );
                 },
               ),

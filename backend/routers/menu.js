@@ -40,7 +40,7 @@ const router = express.Router();
 router.post(
     "/",
     verificarToken,
-    verificarRol("administrador"),
+    verificarRol("administrador", "admin"),
     crear
 );
 
@@ -111,7 +111,7 @@ router.get(
 router.put(
     "/:id",
     verificarToken,
-    verificarRol("administrador"),
+    verificarRol("administrador", "admin"),
     editar
 );
 
@@ -131,7 +131,7 @@ router.put(
 router.delete(
     "/:id",
     verificarToken,
-    verificarRol("administrador"),
+    verificarRol("administrador", "admin"),
     eliminar
 );
 
