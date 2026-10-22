@@ -371,6 +371,30 @@ export const eliminar = async (req, res) => {
 
 
         if (error) {
+            if (error.code === "23503") {
+                const {
+                    data: menuDesactivado,
+                    error: errorDesactivacion
+                } = await actualizarMenu(id, { disponible: false });
+
+                if (errorDesactivacion) {
+                    return res.status(400).json({
+                        error: errorDesactivacion.message
+                    });
+                }
+
+                if (!menuDesactivado) {
+                    return res.status(404).json({
+                        error: "Elemento del menú no encontrado"
+                    });
+                }
+
+                return res.status(200).json({
+                    mensaje:
+                        "El producto tiene pedidos anteriores. Se quitó del menú y se conservaron esos pedidos.",
+                    menu: menuDesactivado
+                });
+            }
 
             return res.status(400).json({
                 error: error.message

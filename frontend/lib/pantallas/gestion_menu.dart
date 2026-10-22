@@ -39,6 +39,74 @@ class _GestionMenuState extends State<GestionMenu> {
     setState(() => _items = _cargar());
   }
 
+  Future<void> _eliminarDelMenu(Map<String, dynamic> item) async {
+    final menuId = int.tryParse(item['id']?.toString() ?? '');
+    if (menuId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se encontró el ID del elemento del menú.'),
+        ),
+      );
+      return;
+    }
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.cardDark,
+        title: const Text(
+          'Quitar del menú',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          '¿Quieres quitar ${_nombre(item)} del menú? '
+          'El producto y su inventario no se eliminarán.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CANCELAR'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'QUITAR',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    try {
+      final respuesta = await ApiService.delete(ApiRoutes.menuItem(menuId));
+      if (!mounted) return;
+      setState(() => _items = _cargar());
+      final mensaje =
+          respuesta['mensaje']?.toString() ??
+          '${_nombre(item)} se quitó del menú.';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(mensaje)));
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo quitar del menú: ${error.message}'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo quitar del menú: $error')),
+        );
+      }
+    }
+  }
+
   int? _productoId(Map item) {
     final producto = item['productos'];
     final id = producto is Map
@@ -335,6 +403,15 @@ class _GestionMenuState extends State<GestionMenu> {
                                 ),
                               ),
                               IconButton(
+                                tooltip: 'Quitar del menú',
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.redAccent,
+                                ),
+                                onPressed: () => _eliminarDelMenu(item),
+                              ),
+                              IconButton(
+                                tooltip: 'Editar producto',
                                 icon: const Icon(
                                   Icons.edit,
                                   color: Colors.white70,

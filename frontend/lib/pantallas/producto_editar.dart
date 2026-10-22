@@ -22,18 +22,52 @@ class _ProductoEditarState extends State<ProductoEditar> {
 
   bool get _esNuevo => widget.item == null;
 
+  Map<String, dynamic> get _producto {
+    final producto = widget.item?['productos'];
+    if (producto is Map) return Map<String, dynamic>.from(producto);
+    return widget.item ?? {};
+  }
+
+  double? _parsePrecio(String valor) {
+    var normalizado = valor.trim().replaceAll(RegExp(r'[\s$]'), '');
+    if (normalizado.isEmpty) return null;
+
+    final separadores = RegExp(r'[.,]').allMatches(normalizado).toList();
+    if (separadores.isEmpty) return double.tryParse(normalizado);
+
+    if (RegExp(r'^\d{1,3}(?:[.,]\d{3})+$').hasMatch(normalizado)) {
+      return double.tryParse(normalizado.replaceAll(RegExp(r'[.,]'), ''));
+    }
+
+    if (normalizado.contains(',') && normalizado.contains('.')) {
+      final ultimaComa = normalizado.lastIndexOf(',');
+      final ultimoPunto = normalizado.lastIndexOf('.');
+      final separadorDecimal = ultimaComa > ultimoPunto ? ',' : '.';
+      final separadorMiles = separadorDecimal == ',' ? '.' : ',';
+      normalizado = normalizado
+          .replaceAll(separadorMiles, '')
+          .replaceFirst(separadorDecimal, '.');
+    } else if (normalizado.contains(',')) {
+      normalizado = normalizado.replaceFirst(',', '.');
+    }
+
+    return double.tryParse(normalizado);
+  }
+
   @override
   void initState() {
     super.initState();
-    final p = widget.item?['productos'] is Map
-        ? Map<String, dynamic>.from(widget.item!['productos'] as Map)
-        : widget.item ?? {};
+    final p = _producto;
     _nombre = TextEditingController(text: p['nombre']?.toString() ?? '');
     _precio = TextEditingController(text: p['precio']?.toString() ?? '');
-    _descripcion = TextEditingController(text: p['descripcion']?.toString() ?? '');
+    _descripcion = TextEditingController(
+      text: p['descripcion']?.toString() ?? '',
+    );
     _stock = TextEditingController(
-        text: (widget.item?['stock'] ?? p['stock'] ?? '10').toString());
-    final d = widget.item?['disponible'] ?? p['disponible'];
+      text: (widget.item?['stock'] ?? p['stock'] ?? '10').toString(),
+    );
+    final d =
+        widget.item?['disponible'] ?? p['disponibilidad'] ?? p['disponible'];
     _disponible = d is bool ? d : true;
   }
 
@@ -47,36 +81,70 @@ class _ProductoEditarState extends State<ProductoEditar> {
   }
 
   Future<void> _guardar() async {
-    if (_nombre.text.trim().isEmpty || _precio.text.trim().isEmpty) {
+    final precio = _parsePrecio(_precio.text);
+    final stock = int.tryParse(_stock.text.trim());
+    if (_nombre.text.trim().isEmpty || precio == null || precio < 0) {
       mostrarMensajeApp(context, 'Nombre y precio son obligatorios.');
       return;
     }
+    if (stock == null || stock < 0) {
+      mostrarMensajeApp(
+        context,
+        'El stock debe ser un número entero igual o mayor que cero.',
+      );
+      return;
+    }
+
     setState(() => _guardando = true);
     try {
       final body = {
         'nombre': _nombre.text.trim(),
-        'precio': double.tryParse(_precio.text.trim()) ?? 0,
+        'precio': precio,
         'descripcion': _descripcion.text.trim(),
-        'stock': int.tryParse(_stock.text.trim()) ?? 0,
-        'disponible': _disponible,
+        'disponibilidad': _disponible,
       };
       if (_esNuevo) {
+        body['stock'] = stock;
         await ApiService.post(ApiRoutes.productos, body);
       } else {
-        final id = widget.item?['productos'] is Map
-            ? (widget.item!['productos'] as Map)['id']
-            : widget.item?['id'];
+        final id = int.tryParse(
+          (_producto['id_producto'] ??
+                      _producto['id'] ??
+                      widget.item?['id_producto'] ??
+                      widget.item?['id'])
+                  ?.toString() ??
+              '',
+        );
+        if (id == null) {
+          throw const FormatException(
+            'No se encontró un ID válido para actualizar el producto.',
+          );
+        }
         await ApiService.put(ApiRoutes.producto(id), body);
+        await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
+
+        final menuId = int.tryParse(widget.item?['id']?.toString() ?? '');
+        if (menuId != null) {
+          await ApiService.put(ApiRoutes.menuItem(menuId), {
+            'disponible': _disponible,
+          });
+        }
       }
       if (!mounted) return;
-      mostrarMensajeApp(context, _esNuevo ? 'Producto creado.' : 'Producto actualizado.');
+      mostrarMensajeApp(
+        context,
+        _esNuevo ? 'Producto creado.' : 'Producto actualizado.',
+      );
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
-    } catch (_) {
+    } on FormatException catch (e) {
       if (mounted) {
-        mostrarMensajeApp(context, 'Guardado local (sin backend).');
-        Navigator.pop(context, true);
+        mostrarMensajeApp(context, e.message);
+      }
+    } catch (e) {
+      if (mounted) {
+        mostrarMensajeApp(context, 'No se pudo guardar el producto: $e');
       }
     } finally {
       if (mounted) setState(() => _guardando = false);
@@ -121,8 +189,11 @@ class _ProductoEditarState extends State<ProductoEditar> {
               SwitchListTile(
                 value: _disponible,
                 onChanged: (v) => setState(() => _disponible = v),
-                activeColor: AppColors.primary,
-                title: const Text('Disponible', style: TextStyle(color: Colors.white)),
+                activeThumbColor: AppColors.primary,
+                title: const Text(
+                  'Disponible',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -137,16 +208,24 @@ class _ProductoEditarState extends State<ProductoEditar> {
     );
   }
 
-  Widget _campo(String label, TextEditingController c,
-      {TextInputType tipo = TextInputType.text, int maxLines = 1}) {
+  Widget _campo(
+    String label,
+    TextEditingController c, {
+    TextInputType tipo = TextInputType.text,
+    int maxLines = 1,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: c,

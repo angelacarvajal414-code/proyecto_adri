@@ -87,22 +87,15 @@ class _MenuState extends State<Menu> {
           SnackBar(content: Text('${_nombre(item)} agregado al carrito.')),
         );
     } on FormatException catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final cols = w > 1200
-        ? 5
-        : w > 900
-        ? 4
-        : w > 600
-        ? 3
-        : 2;
+    final cols = w > 1200 ? 5 : w > 900 ? 4 : w > 600 ? 3 : 2;
 
     return Scaffold(
       backgroundColor: AppColors.background,
