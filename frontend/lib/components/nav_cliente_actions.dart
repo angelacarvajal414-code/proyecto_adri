@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../pantallas/carrito.dart';
-import '../pantallas/home.dart';
+import '../pantallas/inicio.dart';
 import '../pantallas/menu.dart';
 import '../pantallas/pedidos.dart';
 import '../pantallas/perfilcliente.dart';

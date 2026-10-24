@@ -23,9 +23,11 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  // Referencia de nombres visibles en la captura: Bandeja paisa, Ajiaco,
+  // Arroz con Pollo, Lentejas y Pasta Bolognesa (aparece dos veces).
   static const _platosDestacados = [
     ('Ajiaco', 'assets/imagenes/ajiaco.jpg'),
-    ('Bandeja paisa', 'assets/imagenes/paisita.jpg'),
+    ('Bandeja  Paisa', 'assets/imagenes/paisita.jpg'),
     ('Arroz con pollo', 'assets/imagenes/arrozpollo.jpg'),
     ('Pescado frito', 'assets/imagenes/pescadofrito.jpg'),
     ('Pasta', 'assets/imagenes/pasta.jpg'),

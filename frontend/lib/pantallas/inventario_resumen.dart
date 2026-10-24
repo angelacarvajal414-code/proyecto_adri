@@ -25,7 +25,10 @@ class _InventarioResumenState extends State<InventarioResumen> {
       final r = await ApiService.get(ApiRoutes.productos);
       final datos = r['productos'] ?? r['data'];
       if (datos is List) {
-        return datos.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        return datos
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
     } catch (_) {}
     return [];
@@ -49,12 +52,15 @@ class _InventarioResumenState extends State<InventarioResumen> {
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                   ),
                   const Expanded(
-                    child: Text('INVENTARIO',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold)),
+                    child: Text(
+                      'INVENTARIO',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 48),
                 ],
@@ -66,7 +72,10 @@ class _InventarioResumenState extends State<InventarioResumen> {
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) {
                     return const Center(
-                        child: CircularProgressIndicator(color: AppColors.primary));
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    );
                   }
                   final list = snap.data ?? [];
                   final bajos = list.where((p) => _stock(p) <= 5).length;
@@ -88,8 +97,11 @@ class _InventarioResumenState extends State<InventarioResumen> {
                       Expanded(
                         child: list.isEmpty
                             ? const Center(
-                                child: Text('Sin productos.',
-                                    style: TextStyle(color: Colors.white70)))
+                                child: Text(
+                                  'Sin productos.',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              )
                             : ListView.builder(
                                 padding: const EdgeInsets.all(16),
                                 itemCount: list.length,
@@ -118,15 +130,16 @@ class _InventarioResumenState extends State<InventarioResumen> {
                                               Text(
                                                 p['nombre']?.toString() ?? '—',
                                                 style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.bold),
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                               ),
                                               Text(
                                                 'Stock: $stock',
                                                 style: TextStyle(
                                                   color: stock <= 5
-                                                      ? Colors.orangeAccent
-                                                      : Colors.white70,
+                                                      ? Colors.white
+                                                      : Colors.green,
                                                 ),
                                               ),
                                             ],
@@ -134,24 +147,31 @@ class _InventarioResumenState extends State<InventarioResumen> {
                                         ),
                                         TextButton(
                                           onPressed: () async {
-                                            final ok = await Navigator.push<bool>(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) => StockActualizar(
-                                                  producto: p,
-                                                  token: widget.token,
-                                                ),
-                                              ),
-                                            );
+                                            final ok =
+                                                await Navigator.push<bool>(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        StockActualizar(
+                                                          producto: p,
+                                                          token: widget.token,
+                                                        ),
+                                                  ),
+                                                );
                                             if (ok == true) {
-                                              setState(() => _productos = _cargar());
+                                              setState(
+                                                () => _productos = _cargar(),
+                                              );
                                             }
                                           },
-                                          child: const Text('Actualizar',
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  decoration:
-                                                      TextDecoration.underline)),
+                                          child: const Text(
+                                            'Actualizar',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),

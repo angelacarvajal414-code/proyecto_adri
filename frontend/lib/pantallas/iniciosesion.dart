@@ -190,7 +190,7 @@ class _IniciosesionState extends State<Iniciosesion> {
                 if (_errorMensaje != null) ...[
                   const SizedBox(height: 16),
                   AppTheme.errorBox(
-                    title: 'VARIANTE · ACCESO INVÁLIDO',
+                    title: 'ACCESO INVÁLIDO',
                     message: _errorMensaje!,
                   ),
                 ],

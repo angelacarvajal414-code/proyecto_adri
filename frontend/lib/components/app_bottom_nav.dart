@@ -15,7 +15,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <_NavItem>[
-      const _NavItem(Icons.home_outlined, Icons.home, 'HOME'),
+      const _NavItem(Icons.home_outlined, Icons.home, 'INICIO'),
       const _NavItem(Icons.restaurant_menu_outlined, Icons.restaurant_menu, 'MENÚ'),
       const _NavItem(Icons.shopping_cart_outlined, Icons.shopping_cart, 'CARRITO'),
       if (showCocina)

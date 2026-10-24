@@ -72,12 +72,15 @@ class _PedidosResumenState extends State<PedidosResumen> {
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                   ),
                   const Expanded(
-                    child: Text('TODOS LOS PEDIDOS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold)),
+                    child: Text(
+                      'TODOS LOS PEDIDOS',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 48),
                 ],
@@ -89,7 +92,10 @@ class _PedidosResumenState extends State<PedidosResumen> {
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) {
                     return const Center(
-                        child: CircularProgressIndicator(color: AppColors.primary));
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    );
                   }
                   if (snap.hasError) {
                     return ErrorView(
@@ -101,8 +107,11 @@ class _PedidosResumenState extends State<PedidosResumen> {
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
                     return const Center(
-                        child: Text('Sin pedidos.',
-                            style: TextStyle(color: Colors.white70)));
+                      child: Text(
+                        'Sin pedidos.',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    );
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
@@ -129,36 +138,74 @@ class _PedidosResumenState extends State<PedidosResumen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Text('Pedido #${p['id']}',
-                                      style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold)),
-                                  const Spacer(),
-                                  Text(p['estado']?.toString() ?? '—',
-                                      style: const TextStyle(color: Colors.orangeAccent)),
-                                ],
+                              Text(
+                                'Pedido #${p['id']}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               Text(
                                 'Total: \$${p['total'] ?? 0}',
                                 style: const TextStyle(color: Colors.white70),
                               ),
                               const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  if (siguiente != null)
-                                    ActionChip(
-                                      label: Text(
-                                        siguiente,
-                                        style: const TextStyle(fontSize: 11),
+                                  SizedBox(
+                                    width: 110,
+                                    height: 40,
+                                    child: ElevatedButton(
+                                      onPressed: siguiente == null
+                                          ? null
+                                          : () => _cambiarEstado(p, siguiente),
+                                      style: ElevatedButton.styleFrom(
+                                        fixedSize: const Size(110, 40),
+                                        padding: EdgeInsets.zero,
+                                        backgroundColor: AppColors.primary,
+                                        disabledBackgroundColor:
+                                            AppColors.primary,
+                                        foregroundColor: Colors.white,
+                                        disabledForegroundColor: Colors.white,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          side: const BorderSide(
+                                            color: Colors.white70,
+                                          ),
+                                        ),
                                       ),
-                                      backgroundColor: AppColors.primary,
-                                      labelStyle: const TextStyle(color: Colors.white),
-                                      onPressed: () =>
-                                          _cambiarEstado(p, siguiente),
+                                      child: Text(
+                                        siguiente ??
+                                            p['estado']?.toString() ??
+                                            '—',
+                                        style: const TextStyle(fontSize: 11),
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ),
+                                  ),
+                                  Container(
+                                    width: 110,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: Colors.white70),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      p['estado']?.toString() ?? '—',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.orangeAccent,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],

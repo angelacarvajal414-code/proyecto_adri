@@ -40,23 +40,25 @@ class _PanelAdminState extends State<PanelAdmin> {
   }
 
   Future<void> _cargar() async {
+    if (!mounted) return;
     setState(() => _cargando = true);
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<Map<String, dynamic>>([
         ApiService.get(ApiRoutes.pedidos).catchError((_) => <String, dynamic>{}),
         ApiService.get(ApiRoutes.usuarios).catchError((_) => <String, dynamic>{}),
         ApiService.get(ApiRoutes.productos).catchError((_) => <String, dynamic>{}),
       ]);
-      List? asList(Map r, String k) {
-        final v = r[k] ?? r['data'];
-        return v is List ? v : null;
+      if (!mounted) return;
+
+      List<dynamic>? asList(Map<String, dynamic> response, String key) {
+        final value = response[key] ?? response['data'];
+        return value is List ? value : null;
       }
       setState(() {
         _pedidos = asList(results[0], 'pedidos')?.length;
         _usuarios = asList(results[1], 'usuarios')?.length;
         _productos = asList(results[2], 'productos')?.length;
       });
-    } catch (_) {
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -78,7 +80,7 @@ class _PanelAdminState extends State<PanelAdmin> {
           color: AppColors.primary,
           onRefresh: _cargar,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
               const ScreenHeader(title: 'PANEL ADMINISTRADOR'),
               Text(
@@ -93,16 +95,28 @@ class _PanelAdminState extends State<PanelAdmin> {
                 Row(
                   children: [
                     Expanded(
-                        child: AdminStatCard(
-                            label: 'Pedidos', value: '${_pedidos ?? '—'}')),
+                      child: AdminStatCard(
+                        icon: Icons.receipt_long, // Icono para Pedidos
+                        label: 'Pedidos',
+                        value: '${_pedidos ?? '—'}',
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
-                        child: AdminStatCard(
-                            label: 'Usuarios', value: '${_usuarios ?? '—'}')),
+                      child: AdminStatCard(
+                        icon: Icons.group, // Icono para Usuarios
+                        label: 'Usuarios',
+                        value: '${_usuarios ?? '—'}',
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
-                        child: AdminStatCard(
-                            label: 'Productos', value: '${_productos ?? '—'}')),
+                      child: AdminStatCard(
+                        icon: Icons.shopping_bag_outlined, // Icono para Productos
+                        label: 'Productos',
+                        value: '${_productos ?? '—'}',
+                      ),
+                    ),
                   ],
                 ),
               const SizedBox(height: 20),

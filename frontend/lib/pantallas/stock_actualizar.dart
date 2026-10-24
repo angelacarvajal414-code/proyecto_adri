@@ -29,20 +29,40 @@ class _StockActualizarState extends State<StockActualizar> {
   }
 
   Future<void> _guardar() async {
+    final id = widget.producto['id_producto'] ?? widget.producto['id'];
+    if (id == null || id.toString().trim().isEmpty) {
+      mostrarMensajeApp(context, 'No se encontró el ID del producto.');
+      return;
+    }
+
+    final stock = int.tryParse(_stock.text.trim());
+    if (stock == null || stock < 0) {
+      mostrarMensajeApp(context, 'Ingresa un stock válido (0 o mayor).');
+      return;
+    }
+
     setState(() => _guardando = true);
     try {
-      final id = widget.producto['id'];
       await ApiService.put(
         ApiRoutes.productoStock(id),
-        {'stock': int.tryParse(_stock.text.trim()) ?? 0},
+        {'stock': stock},
       );
       if (!mounted) return;
       mostrarMensajeApp(context, 'Stock actualizado.');
       Navigator.pop(context, true);
+    } on ApiException catch (error) {
+      if (mounted) {
+        mostrarMensajeApp(
+          context,
+          'No se pudo actualizar el stock: ${error.message}',
+        );
+      }
     } catch (_) {
       if (mounted) {
-        mostrarMensajeApp(context, 'Stock actualizado (local).');
-        Navigator.pop(context, true);
+        mostrarMensajeApp(
+          context,
+          'No se pudo conectar con el servidor. El stock no fue actualizado.',
+        );
       }
     } finally {
       if (mounted) setState(() => _guardando = false);

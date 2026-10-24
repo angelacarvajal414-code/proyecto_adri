@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 class AdminStatCard extends StatelessWidget {
-  const AdminStatCard({super.key, required this.label, required this.value});
+  const AdminStatCard({
+    super.key,
+    this.icon,
+    required this.label,
+    required this.value,
+  });
 
+  final IconData? icon;
   final String label;
   final String value;
 
@@ -18,6 +24,10 @@ class AdminStatCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          if (icon != null) ...[
+            Icon(icon, color: AppColors.primary, size: 20),
+            const SizedBox(height: 8),
+          ],
           Text(
             value,
             style: const TextStyle(
@@ -26,7 +36,10 @@ class AdminStatCard extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
+          ),
         ],
       ),
     );
