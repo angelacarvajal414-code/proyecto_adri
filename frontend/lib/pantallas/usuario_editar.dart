@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
-import '../theme/app_theme.dart';
+
 import '../components/mensaje_app.dart';
+import '../services/api_service.dart';
+import '../services/usuario_admin_service.dart';
+import '../theme/app_theme.dart';
 
 class UsuarioEditar extends StatefulWidget {
   const UsuarioEditar({super.key, this.usuario, this.token});
@@ -15,11 +17,9 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
   late final TextEditingController _nombre;
   late final TextEditingController _correo;
   late final TextEditingController _telefono;
-  String _rol = 'cliente';
+  late String _rol;
   bool _guardando = false;
   bool get _esNuevo => widget.usuario == null;
-
-  final _roles = ['cliente', 'mesero', 'cocina', 'admin'];
 
   @override
   void initState() {
@@ -28,8 +28,7 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
     _nombre = TextEditingController(text: u['nombre']?.toString() ?? '');
     _correo = TextEditingController(text: u['correo']?.toString() ?? '');
     _telefono = TextEditingController(text: u['telefono']?.toString() ?? '');
-    _rol = (u['rol']?.toString() ?? 'cliente').toLowerCase();
-    if (!_roles.contains(_rol)) _rol = 'cliente';
+    _rol = UsuarioAdminService.normalizarRol(u['rol']?.toString());
   }
 
   @override
@@ -41,30 +40,35 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
   }
 
   Future<void> _guardar() async {
+    if (_nombre.text.trim().isEmpty || _correo.text.trim().isEmpty) {
+      mostrarMensajeApp(context, 'Nombre y correo son obligatorios.');
+      return;
+    }
     setState(() => _guardando = true);
     try {
-      final body = {
-        'nombre': _nombre.text.trim(),
-        'correo': _correo.text.trim(),
-        'telefono': _telefono.text.trim(),
-        'rol': _rol,
-      };
       if (_esNuevo) {
-        body['password'] = '123456';
-        await ApiService.post(ApiRoutes.register, body);
+        await UsuarioAdminService.crear(
+          nombre: _nombre.text.trim(),
+          correo: _correo.text.trim(),
+          telefono: _telefono.text.trim(),
+          rol: _rol,
+        );
       } else {
-        await ApiService.put(ApiRoutes.usuario(widget.usuario!['id']), body);
+        await UsuarioAdminService.actualizar(
+          id: widget.usuario!['id'],
+          nombre: _nombre.text.trim(),
+          correo: _correo.text.trim(),
+          telefono: _telefono.text.trim(),
+          rol: _rol,
+        );
       }
       if (!mounted) return;
       mostrarMensajeApp(context, 'Usuario guardado.');
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
-    } catch (_) {
-      if (mounted) {
-        mostrarMensajeApp(context, 'Guardado (modo local).');
-        Navigator.pop(context, true);
-      }
+    } catch (e) {
+      if (mounted) mostrarMensajeApp(context, 'No se pudo guardar: $e');
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -91,9 +95,10 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
                       _esNuevo ? 'NUEVO USUARIO' : 'EDITAR USUARIO',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold),
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -130,8 +135,11 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
                     isExpanded: true,
                     dropdownColor: AppColors.primaryDark,
                     style: const TextStyle(color: Colors.white),
-                    items: _roles
-                        .map((r) => DropdownMenuItem(value: r, child: Text(r.toUpperCase())))
+                    items: UsuarioAdminService.roles
+                        .map((r) => DropdownMenuItem(
+                              value: r,
+                              child: Text(r.toUpperCase()),
+                            ))
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _rol = v);

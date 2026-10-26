@@ -17,11 +17,9 @@ class ProductoDetalle extends StatefulWidget {
     this.token,
     this.usuario,
   });
-
   final Map<String, dynamic> item;
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<ProductoDetalle> createState() => _ProductoDetalleState();
 }
@@ -40,7 +38,8 @@ class _ProductoDetalleState extends State<ProductoDetalle> {
   double get _precio =>
       double.tryParse(_producto?['precio']?.toString() ?? '') ?? 0;
   String? get _imagen => _producto?['imagen']?.toString();
-  int get _stock => int.tryParse(
+  int get _stock =>
+      int.tryParse(
         (widget.item['stock'] ?? _producto?['stock'] ?? '10').toString(),
       ) ??
       10;

@@ -13,12 +13,8 @@ class AdicionalItem {
   final double precio;
   final int cantidad;
 
-  AdicionalItem conCantidad(int c) => AdicionalItem(
-        id: id,
-        nombre: nombre,
-        precio: precio,
-        cantidad: c,
-      );
+  AdicionalItem conCantidad(int c) =>
+      AdicionalItem(id: id, nombre: nombre, precio: precio, cantidad: c);
 
   double get subtotal => precio * cantidad;
 
@@ -54,12 +50,12 @@ class CarritoItem {
       adicionales.fold(0.0, (s, a) => s + a.subtotal);
   double get subtotal => subtotalPlatos + subtotalAdicionales;
 
-  CarritoItem conCantidad(int nuevaCantidad) => CarritoItem(
+  CarritoItem conCantidad(int n) => CarritoItem(
         menuId: menuId,
         nombre: nombre,
         precio: precio,
         imagen: imagen,
-        cantidad: nuevaCantidad,
+        cantidad: n,
         descripcion: descripcion,
         adicionales: adicionales,
       );
@@ -77,24 +73,15 @@ class CarritoItem {
 
 class CarritoService extends ChangeNotifier {
   CarritoService._();
-
   static final CarritoService instancia = CarritoService._();
 
   final Map<int, CarritoItem> _items = {};
 
   List<CarritoItem> get items => List.unmodifiable(_items.values);
-
   int get cantidadTotal =>
-      _items.values.fold(0, (total, item) => total + item.cantidad);
-
+      _items.values.fold(0, (t, i) => t + i.cantidad);
   double get total =>
-      _items.values.fold(0.0, (suma, item) => suma + item.subtotal);
-
-  double get totalPlatos =>
-      _items.values.fold(0.0, (suma, item) => suma + item.subtotalPlatos);
-
-  double get totalAdicionales =>
-      _items.values.fold(0.0, (suma, item) => suma + item.subtotalAdicionales);
+      _items.values.fold(0.0, (s, i) => s + i.subtotal);
 
   void agregar(
     Map<String, dynamic> elementoMenu, {
@@ -103,23 +90,18 @@ class CarritoService extends ChangeNotifier {
   }) {
     final menuId = int.tryParse(elementoMenu['id']?.toString() ?? '');
     final productoRaw = elementoMenu['productos'];
-    final producto = productoRaw is Map
-        ? Map<String, dynamic>.from(productoRaw)
-        : null;
+    final producto =
+        productoRaw is Map ? Map<String, dynamic>.from(productoRaw) : null;
     final precio = double.tryParse(producto?['precio']?.toString() ?? '');
 
     if (menuId == null || producto == null || precio == null) {
-      throw const FormatException(
-        'El producto recibido no tiene datos válidos.',
-      );
+      throw const FormatException('El producto no tiene datos válidos.');
     }
 
     final existente = _items[menuId];
-    // Si ya existe y no hay adicionales nuevos, solo suma cantidad
     if (existente != null && adicionales.isEmpty) {
       _items[menuId] = existente.conCantidad(existente.cantidad + cantidad);
     } else if (existente != null && adicionales.isNotEmpty) {
-      // Reemplaza adicionales y suma cantidad
       _items[menuId] = existente
           .conCantidad(existente.cantidad + cantidad)
           .conAdicionales(adicionales);
@@ -140,32 +122,19 @@ class CarritoService extends ChangeNotifier {
   }
 
   void actualizarAdicionales(int menuId, List<AdicionalItem> ads) {
-    final existente = _items[menuId];
-    if (existente == null) return;
-    _items[menuId] = existente.conAdicionales(ads);
-    notifyListeners();
-  }
-
-  void quitar(int menuId) {
-    final existente = _items[menuId];
-    if (existente == null) return;
-
-    if (existente.cantidad == 1) {
-      _items.remove(menuId);
-    } else {
-      _items[menuId] = existente.conCantidad(existente.cantidad - 1);
-    }
+    final e = _items[menuId];
+    if (e == null) return;
+    _items[menuId] = e.conAdicionales(ads);
     notifyListeners();
   }
 
   void cambiarCantidad(int menuId, int cantidad) {
-    final existente = _items[menuId];
-    if (existente == null) return;
-
+    final e = _items[menuId];
+    if (e == null) return;
     if (cantidad <= 0) {
       _items.remove(menuId);
     } else {
-      _items[menuId] = existente.conCantidad(cantidad);
+      _items[menuId] = e.conCantidad(cantidad);
     }
     notifyListeners();
   }

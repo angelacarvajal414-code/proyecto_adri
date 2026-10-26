@@ -4,27 +4,26 @@ import '../components/bottom_nav_cliente.dart';
 import '../components/carrito_item_card.dart';
 import '../components/carrito_resumen.dart';
 import '../components/empty_view.dart';
+import '../components/nav_cliente_actions.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/carrito_service.dart';
+import '../services/mesa_cliente_service.dart';
+import '../services/pedido_cliente_service.dart';
 import '../theme/app_theme.dart';
-import 'menu.dart';
 import 'pedido_confirmado.dart';
-import 'pedidos.dart';
-import 'perfilcliente.dart';
 import 'registro.dart';
 
 class Carrito extends StatefulWidget {
   const Carrito({super.key, required this.token, this.usuario});
-
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<Carrito> createState() => _CarritoState();
 }
 
 class _CarritoState extends State<Carrito> {
+  static const int _idx = 2;
   bool _enviando = false;
   String? _errorStock;
   bool _cargandoMesas = true;
@@ -44,42 +43,21 @@ class _CarritoState extends State<Carrito> {
       _errorMesas = null;
     });
     try {
-      final respuesta = await ApiService.get(ApiRoutes.mesas);
-      final datos = respuesta['mesas'] ?? respuesta['data'];
-      if (datos is! List) {
-        throw const FormatException(
-          'El servidor devolvió una lista de mesas inválida.',
-        );
-      }
-      final mesas = datos
-          .whereType<Map>()
-          .map((mesa) => Map<String, dynamic>.from(mesa))
-          .where((mesa) {
-            final estado = mesa['estado']?.toString().toLowerCase() ?? '';
-            return estado.contains('libre') || estado.contains('disponible');
-          })
-          .where((mesa) => int.tryParse(mesa['id']?.toString() ?? '') != null)
-          .toList();
+      final mesas = await MesaClienteService.disponibles();
       if (!mounted) return;
       setState(() {
         _mesas = mesas;
-        if (!_mesas.any(
-          (mesa) =>
-              int.tryParse(mesa['id']?.toString() ?? '') == _mesaSeleccionada,
-        )) {
-          _mesaSeleccionada = _mesas.isEmpty
-              ? null
-              : int.parse(_mesas.first['id'].toString());
+        final ids = _mesas
+            .map((m) => int.tryParse(m['id']?.toString() ?? ''))
+            .whereType<int>();
+        if (!ids.contains(_mesaSeleccionada)) {
+          _mesaSeleccionada = ids.isEmpty ? null : ids.first;
         }
       });
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _errorMesas = error.message);
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _errorMesas = error.message);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _errorMesas = e.message);
     } catch (_) {
-      if (mounted) {
-        setState(() => _errorMesas = 'No se pudieron cargar las mesas.');
-      }
+      if (mounted) setState(() => _errorMesas = 'No se pudieron cargar mesas.');
     } finally {
       if (mounted) setState(() => _cargandoMesas = false);
     }
@@ -89,7 +67,10 @@ class _CarritoState extends State<Carrito> {
     final token = widget.token;
     final carrito = CarritoService.instancia;
     if (token == null) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const Registro()));
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const Registro()),
+      );
       return;
     }
     if (carrito.items.isEmpty || _enviando) return;
@@ -98,44 +79,21 @@ class _CarritoState extends State<Carrito> {
       _msg('Selecciona una mesa disponible.');
       return;
     }
-
     setState(() {
       _enviando = true;
       _errorStock = null;
     });
     try {
-      final respuesta = await ApiService.post(
-        '/api/pedidos/',
-        {
-          'productos': carrito.items
-              .map(
-                (item) => {
-                  'menu_id': item.menuId,
-                  'cantidad': item.cantidad,
-                  'adicionales':
-                      item.adicionales.map((a) => a.toJson()).toList(),
-                },
-              )
-              .toList(),
-          'mesa_id': mesaId,
-        },
-        token: token,
+      final pedido = await PedidoClienteService.crear(
+        items: carrito.items,
+        mesaId: mesaId,
       );
       if (!mounted) return;
       carrito.limpiar();
-      final pedidoRaw = respuesta['pedido'];
-      final pedido = pedidoRaw is Map
-          ? Map<String, dynamic>.from(pedidoRaw)
-          : <String, dynamic>{
-              'id': respuesta['id'] ?? '—',
-              'estado': 'Pendiente',
-              'total': 0,
-              'mesa': _mesaSeleccionadaNumero,
-              'fecha': DateTime.now().toIso8601String(),
-            };
-      if (!pedido.containsKey('mesa')) {
-        pedido['mesa'] = _mesaSeleccionadaNumero;
-      }
+      pedido.putIfAbsent(
+        'mesa',
+        () => MesaClienteService.numeroDe(_mesas, mesaId),
+      );
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
@@ -145,7 +103,7 @@ class _CarritoState extends State<Carrito> {
             usuario: widget.usuario,
           ),
         ),
-        (route) => false,
+        (_) => false,
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -156,19 +114,10 @@ class _CarritoState extends State<Carrito> {
         _msg(error.message);
       }
     } catch (_) {
-      _msg('No se pudo enviar el pedido. Inténtalo de nuevo.');
+      _msg('No se pudo enviar el pedido.');
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
-  }
-
-  int? get _mesaSeleccionadaNumero {
-    for (final mesa in _mesas) {
-      if (int.tryParse(mesa['id']?.toString() ?? '') == _mesaSeleccionada) {
-        return int.tryParse(mesa['numero']?.toString() ?? '');
-      }
-    }
-    return null;
   }
 
   void _msg(String m) {
@@ -176,38 +125,6 @@ class _CarritoState extends State<Carrito> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(m)));
-  }
-
-  void _onNav(int index) {
-    switch (index) {
-      case 0:
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                Menu(usuario: widget.usuario, token: widget.token),
-          ),
-        );
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => Pedidos(token: widget.token)),
-        );
-        break;
-      case 4:
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => Perfilcliente(
-              usuario: widget.usuario,
-              token: widget.token,
-            ),
-          ),
-        );
-        break;
-    }
   }
 
   @override
@@ -231,10 +148,10 @@ class _CarritoState extends State<Carrito> {
                             for (final item in carrito.items)
                               CarritoItemCard(
                                 item: item,
-                                onIncrement: () =>
-                                    carrito.cambiarCantidad(item.menuId, item.cantidad + 1),
-                                onDecrement: () =>
-                                    carrito.cambiarCantidad(item.menuId, item.cantidad - 1),
+                                onIncrement: () => carrito.cambiarCantidad(
+                                    item.menuId, item.cantidad + 1),
+                                onDecrement: () => carrito.cambiarCantidad(
+                                    item.menuId, item.cantidad - 1),
                                 onRemove: () => carrito.eliminar(item.menuId),
                               ),
                           ],
@@ -259,7 +176,16 @@ class _CarritoState extends State<Carrito> {
           },
         ),
       ),
-      bottomNavigationBar: BottomNavCliente(currentIndex: 2, onTap: _onNav),
+      bottomNavigationBar: BottomNavCliente(
+        currentIndex: _idx,
+        onTap: (i) => navegarCliente(
+          context,
+          index: i,
+          currentIndex: _idx,
+          token: widget.token,
+          usuario: widget.usuario,
+        ),
+      ),
     );
   }
 }

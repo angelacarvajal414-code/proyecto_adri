@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/loading_view.dart';
+import '../components/mensaje_app.dart';
 import '../components/pedido_card.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
-import '../services/pedido_estados.dart';
+import '../services/cocina_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
@@ -14,10 +15,8 @@ import 'perfil_cocina.dart';
 
 class CocinaPedidos extends StatefulWidget {
   const CocinaPedidos({super.key, this.token, this.usuario});
-
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<CocinaPedidos> createState() => _CocinaPedidosState();
 }
@@ -29,58 +28,32 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
   @override
   void initState() {
     super.initState();
-    _pedidos = _cargar();
+    _pedidos = CocinaService.cola();
   }
 
-  Future<List<Map<String, dynamic>>> _cargar() async {
-    final respuesta = await ApiService.get(ApiRoutes.pedidos);
-    final datos = respuesta['pedidos'] ?? respuesta['data'];
-    if (datos is! List) {
-      throw const FormatException(
-        'El servidor devolvió una lista de pedidos inválida.',
-      );
-    }
-    return datos
-        .whereType<Map>()
-        .map((pedido) => Map<String, dynamic>.from(pedido))
-        .where((pedido) {
-          final estado = (pedido['estado']?.toString() ?? '').toLowerCase();
-          return estado != 'entregado' && estado != 'cancelado';
-        })
-        .toList();
-  }
+  void _recargar() => setState(() => _pedidos = CocinaService.cola());
 
-  Future<void> _cambiarEstado(Map<String, dynamic> pedido) async {
+  Future<void> _avanzar(Map<String, dynamic> pedido) async {
     final id = pedido['id']?.toString();
-    final siguiente = PedidoEstados.siguiente(
-      pedido['estado']?.toString() ?? 'Pendiente',
+    final siguiente = CocinaService.siguiente(
+      pedido['estado']?.toString() ?? 'Preparando',
     );
     if (id == null || siguiente == null || _actualizando.contains(id)) return;
     setState(() => _actualizando.add(id));
     try {
-      await ApiService.put(
-        ApiRoutes.pedidoEstado(id),
-        {'estado': siguiente},
-      );
+      await CocinaService.avanzarEstado(id, siguiente);
+      if (!mounted) return;
+      _recargar();
+      mostrarMensajeApp(context, 'Pedido #$id → $siguiente');
+    } on ApiException catch (e) {
       if (mounted) {
-        setState(() => _pedidos = _cargar());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Pedido actualizado a $siguiente.')),
-        );
-      }
-    } on ApiException catch (error) {
-      if (mounted) {
-        setState(() => _pedidos = _cargar());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        _recargar();
+        mostrarMensajeApp(context, e.message);
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _pedidos = _cargar());
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo actualizar el pedido.')),
-        );
+        _recargar();
+        mostrarMensajeApp(context, 'No se pudo actualizar el pedido.');
       }
     } finally {
       if (mounted) setState(() => _actualizando.remove(id));
@@ -120,9 +93,9 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                   }
                   if (snap.hasError) {
                     return ErrorView(
-                      message: 'No se pudieron cargar los pedidos de cocina.',
+                      message: 'No se pudieron cargar los pedidos.',
                       detail: '${snap.error}',
-                      onRetry: () => setState(() => _pedidos = _cargar()),
+                      onRetry: _recargar,
                     );
                   }
                   final list = snap.data ?? [];
@@ -131,50 +104,39 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async {
-                      setState(() => _pedidos = _cargar());
-                      await _pedidos;
-                    },
+                    onRefresh: () async => _recargar(),
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
                       itemBuilder: (_, i) {
                         final p = list[i];
-                        final mesa = p['mesas'] is Map
-                            ? (p['mesas'] as Map)['numero']
-                            : p['mesa'];
+                        final id = p['id']?.toString() ?? '';
+                        final estado = p['estado']?.toString() ?? 'Preparando';
+                        final siguiente = CocinaService.siguiente(estado);
+                        final actualizando = _actualizando.contains(id);
                         return PedidoCard(
                           id: p['id'],
-                          estado: p['estado']?.toString() ?? 'Pendiente',
+                          estado: estado,
                           total: p['total'],
-                          mesa: mesa,
-                          actions: Builder(
-                            builder: (context) {
-                              final siguiente = PedidoEstados.siguiente(
-                                p['estado']?.toString() ?? 'Pendiente',
-                              );
-                              if (siguiente == null) {
-                                return const SizedBox.shrink();
-                              }
-                              final id = p['id']?.toString() ?? '';
-                              final actualizando = _actualizando.contains(id);
-                              return SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: actualizando
-                                      ? null
-                                      : () => _cambiarEstado(p),
-                                  style: AppTheme.primaryButtonStyle(height: 40),
-                                  child: Text(
-                                    actualizando
-                                        ? 'ACTUALIZANDO...'
-                                        : siguiente.toUpperCase(),
-                                    style: const TextStyle(fontSize: 11),
+                          mesa: CocinaService.mesaDe(p),
+                          actions: siguiente == null
+                              ? null
+                              : SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed:
+                                        actualizando ? null : () => _avanzar(p),
+                                    style: AppTheme.primaryButtonStyle(
+                                      height: 40,
+                                    ),
+                                    child: Text(
+                                      actualizando
+                                          ? 'ACTUALIZANDO...'
+                                          : siguiente.toUpperCase(),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
                         );
                       },
                     ),
@@ -188,7 +150,7 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (_) => const Iniciosesion()),
-                  (r) => false,
+                  (_) => false,
                 );
               },
               child: const Text(

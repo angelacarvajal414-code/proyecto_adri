@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../components/mensaje_app.dart';
 import '../components/primary_button.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
@@ -9,10 +10,8 @@ import 'iniciosesion.dart';
 
 class Perfilcliente extends StatefulWidget {
   const Perfilcliente({super.key, this.usuario, this.token});
-
   final Map<String, dynamic>? usuario;
   final String? token;
-
   @override
   State<Perfilcliente> createState() => _PerfilclienteState();
 }
@@ -42,26 +41,30 @@ class _PerfilclienteState extends State<Perfilcliente> {
 
   Future<void> _guardar() async {
     final id = widget.usuario?['id'] ?? SessionService.instancia.userId;
-    if (id == null) return;
+    if (id == null) {
+      mostrarMensajeApp(context, 'Sesión inválida.');
+      return;
+    }
     setState(() => _guardando = true);
     try {
       await ApiService.put(
-        '/api/usuarios/$id',
+        ApiRoutes.usuario(id),
         {
           'nombre': _nombre.text.trim(),
           'telefono': _telefono.text.trim(),
         },
-        token: widget.token,
       );
+      SessionService.instancia.updateUsuario({
+        ...?SessionService.instancia.usuario,
+        'nombre': _nombre.text.trim(),
+        'telefono': _telefono.text.trim(),
+      });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Perfil actualizado.')),
-      );
+      mostrarMensajeApp(context, 'Perfil actualizado.');
+    } on ApiException catch (e) {
+      if (mounted) mostrarMensajeApp(context, e.message);
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo actualizar.')),
-      );
+      if (mounted) mostrarMensajeApp(context, 'No se pudo actualizar.');
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -113,7 +116,7 @@ class _PerfilclienteState extends State<Perfilcliente> {
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const Iniciosesion()),
-                    (r) => false,
+                    (_) => false,
                   );
                 },
               ),

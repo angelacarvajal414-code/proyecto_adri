@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../components/primary_button.dart';
+import '../components/screen_header.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
@@ -15,10 +18,10 @@ class PerfilCocina extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              AppTheme.screenTitle('PERFIL COCINA'),
+              const ScreenHeader(title: 'PERFIL COCINA', showBack: true),
               const SizedBox(height: 16),
               AppTheme.logo(height: 90),
               const SizedBox(height: 24),
@@ -26,17 +29,16 @@ class PerfilCocina extends StatelessWidget {
               _info('Correo', u['correo']?.toString() ?? '—'),
               _info('Rol', 'COCINA'),
               const Spacer(),
-              ElevatedButton(
+              PrimaryButton(
+                label: 'CERRAR SESIÓN',
                 onPressed: () {
                   SessionService.instancia.clear();
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const Iniciosesion()),
-                    (r) => false,
+                    (_) => false,
                   );
                 },
-                style: AppTheme.primaryButtonStyle(height: 54),
-                child: const Text('CERRAR SESIÓN'),
               ),
             ],
           ),
@@ -60,7 +62,13 @@ class PerfilCocina extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: BorderRadius.circular(AppTheme.radiusInput),
             ),
-            child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

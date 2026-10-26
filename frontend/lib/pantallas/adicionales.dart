@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../components/adicional_tile.dart';
 import '../components/empty_view.dart';
+import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/primary_button.dart';
 import '../components/screen_header.dart';
+import '../services/adicional_service.dart';
 import '../services/api_service.dart';
 import '../services/carrito_service.dart';
 import '../theme/app_theme.dart';
@@ -17,12 +19,10 @@ class Adicionales extends StatefulWidget {
     this.token,
     this.usuario,
   });
-
   final Map<String, dynamic> item;
   final int cantidad;
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<Adicionales> createState() => _AdicionalesState();
 }
@@ -34,25 +34,47 @@ class _AdicionalesState extends State<Adicionales> {
   @override
   void initState() {
     super.initState();
-    _lista = _cargar();
+    _lista = AdicionalService.listar();
   }
 
-  Future<List<Map<String, dynamic>>> _cargar() async {
+  void _recargar() => setState(() => _lista = AdicionalService.listar());
+
+  Future<void> _agregarAlCarrito() async {
     try {
-      final r = await ApiService.get('/api/adicionales/');
-      final datos = r['adicionales'] ?? r['data'];
-      if (datos is List) {
-        return datos
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+      final list = await _lista;
+      final ads = <AdicionalItem>[];
+      for (final a in list) {
+        final id = int.tryParse(a['id']?.toString() ?? '') ?? 0;
+        final cant = _cantidades[id] ?? 0;
+        if (cant <= 0) continue;
+        ads.add(AdicionalItem(
+          id: id,
+          nombre: a['nombre']?.toString() ?? '',
+          precio: double.tryParse(a['precio']?.toString() ?? '') ?? 0,
+          cantidad: cant,
+        ));
       }
-    } catch (_) {}
-    return [
-      {'id': 1, 'nombre': 'Huevo', 'precio': 2000},
-      {'id': 2, 'nombre': 'Aguacate', 'precio': 3000},
-      {'id': 3, 'nombre': 'Queso', 'precio': 2500},
-    ];
+      CarritoService.instancia.agregar(
+        widget.item,
+        cantidad: widget.cantidad,
+        adicionales: ads,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Agregado al carrito.')),
+      );
+      Navigator.pop(context);
+    } on FormatException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
   }
 
   @override
@@ -69,6 +91,13 @@ class _AdicionalesState extends State<Adicionales> {
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) {
                     return const LoadingView();
+                  }
+                  if (snap.hasError) {
+                    return ErrorView(
+                      message: 'No se pudieron cargar adicionales.',
+                      detail: '${snap.error}',
+                      onRetry: _recargar,
+                    );
                   }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
@@ -104,41 +133,7 @@ class _AdicionalesState extends State<Adicionales> {
               padding: const EdgeInsets.all(16),
               child: PrimaryButton(
                 label: 'AGREGAR AL CARRITO',
-                onPressed: () async {
-                  final list = await _lista;
-                  final ads = <AdicionalItem>[];
-                  for (final a in list) {
-                    final id = int.tryParse(a['id']?.toString() ?? '') ?? 0;
-                    final cant = _cantidades[id] ?? 0;
-                    if (cant <= 0) continue;
-                    ads.add(
-                      AdicionalItem(
-                        id: id,
-                        nombre: a['nombre']?.toString() ?? '',
-                        precio:
-                            double.tryParse(a['precio']?.toString() ?? '') ?? 0,
-                        cantidad: cant,
-                      ),
-                    );
-                  }
-                  try {
-                    CarritoService.instancia.agregar(
-                      widget.item,
-                      cantidad: widget.cantidad,
-                      adicionales: ads,
-                    );
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Agregado al carrito.')),
-                    );
-                    Navigator.pop(context);
-                  } on FormatException catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(e.message)));
-                  }
-                },
+                onPressed: _agregarAlCarrito,
               ),
             ),
           ],

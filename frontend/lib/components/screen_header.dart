@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Título de pantalla centrado, opcional botón atrás y acción a la derecha.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
     super.key,
@@ -36,14 +35,11 @@ class ScreenHeader extends StatelessWidget {
                 color: Colors.white,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.5,
+                letterSpacing: 1.2,
               ),
             ),
           ),
-          if (trailing != null)
-            trailing!
-          else
-            const SizedBox(width: 48),
+          if (trailing != null) trailing! else const SizedBox(width: 48),
         ],
       ),
     );

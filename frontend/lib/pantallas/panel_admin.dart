@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../components/admin_menu_tile.dart';
 import '../components/admin_stat_card.dart';
+import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/primary_button.dart';
 import '../components/screen_header.dart';
+import '../services/admin_service.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
@@ -28,9 +30,8 @@ class PanelAdmin extends StatefulWidget {
 }
 
 class _PanelAdminState extends State<PanelAdmin> {
-  int? _pedidos;
-  int? _usuarios;
-  int? _productos;
+  AdminResumen? _resumen;
+  Object? _error;
   bool _cargando = true;
 
   @override
@@ -41,24 +42,17 @@ class _PanelAdminState extends State<PanelAdmin> {
 
   Future<void> _cargar() async {
     if (!mounted) return;
-    setState(() => _cargando = true);
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
     try {
-      final results = await Future.wait<Map<String, dynamic>>([
-        ApiService.get(ApiRoutes.pedidos).catchError((_) => <String, dynamic>{}),
-        ApiService.get(ApiRoutes.usuarios).catchError((_) => <String, dynamic>{}),
-        ApiService.get(ApiRoutes.productos).catchError((_) => <String, dynamic>{}),
-      ]);
+      final r = await AdminService.cargarResumen();
       if (!mounted) return;
-
-      List<dynamic>? asList(Map<String, dynamic> response, String key) {
-        final value = response[key] ?? response['data'];
-        return value is List ? value : null;
-      }
-      setState(() {
-        _pedidos = asList(results[0], 'pedidos')?.length;
-        _usuarios = asList(results[1], 'usuarios')?.length;
-        _productos = asList(results[2], 'productos')?.length;
-      });
+      setState(() => _resumen = r);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -70,8 +64,8 @@ class _PanelAdminState extends State<PanelAdmin> {
 
   @override
   Widget build(BuildContext context) {
-    final nombre = widget.usuario?['nombre']?.toString() ??
-        SessionService.instancia.nombre;
+    final nombre =
+        widget.usuario?['nombre']?.toString() ?? SessionService.instancia.nombre;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -91,30 +85,36 @@ class _PanelAdminState extends State<PanelAdmin> {
               const SizedBox(height: 16),
               if (_cargando)
                 const LoadingView()
+              else if (_error != null)
+                ErrorView(
+                  message: 'No se pudo cargar el resumen.',
+                  detail: '$_error',
+                  onRetry: _cargar,
+                )
               else
                 Row(
                   children: [
                     Expanded(
                       child: AdminStatCard(
-                        icon: Icons.receipt_long, // Icono para Pedidos
+                        icon: Icons.receipt_long,
                         label: 'Pedidos',
-                        value: '${_pedidos ?? '—'}',
+                        value: '${_resumen?.pedidos ?? '—'}',
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: AdminStatCard(
-                        icon: Icons.group, // Icono para Usuarios
+                        icon: Icons.group,
                         label: 'Usuarios',
-                        value: '${_usuarios ?? '—'}',
+                        value: '${_resumen?.usuarios ?? '—'}',
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: AdminStatCard(
-                        icon: Icons.shopping_bag_outlined, // Icono para Productos
+                        icon: Icons.shopping_bag_outlined,
                         label: 'Productos',
-                        value: '${_productos ?? '—'}',
+                        value: '${_resumen?.productos ?? '—'}',
                       ),
                     ),
                   ],

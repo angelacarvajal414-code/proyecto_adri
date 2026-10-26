@@ -5,14 +5,12 @@ import 'package:http/http.dart' as http;
 
 import 'session_service.dart';
 
-/// Cliente HTTP alineado con el backend de proyecto_adri (Express + Supabase).
+/// Cliente HTTP (Express + Supabase).
 ///
-/// Base URL:
 /// - Android emulador: http://10.0.2.2:3000
-/// - iOS simulador / desktop / web: http://localhost:3000
-/// - Dispositivo físico: cambia [overrideBaseUrl] a la IP de tu PC (ej. http://192.168.1.10:3000)
+/// - Web / iOS / desktop: http://localhost:3000
+/// - Físico: ApiService.overrideBaseUrl = 'http://IP:3000'
 class ApiService {
-  /// Cambia esto si pruebas en dispositivo físico o servidor remoto.
   static String? overrideBaseUrl;
 
   static String get baseUrl {
@@ -90,7 +88,6 @@ class ApiService {
     return _decode(response);
   }
 
-  /// Health check del backend.
   static Future<bool> ping() async {
     try {
       final response = await http
@@ -114,8 +111,7 @@ class ApiService {
       };
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final msg =
-          decoded['error']?.toString() ??
+      final msg = decoded['error']?.toString() ??
           decoded['mensaje']?.toString() ??
           'Error del servidor (${response.statusCode})';
       throw ApiException(msg, statusCode: response.statusCode);
@@ -126,70 +122,46 @@ class ApiService {
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode});
-
   final String message;
   final int? statusCode;
-
   @override
   String toString() => message;
 }
 
-/// Endpoints documentados del backend (referencia rápida).
 abstract class ApiRoutes {
-  // Auth
   static const register = '/api/auth/register';
   static const login = '/api/auth/login';
   static const verificarCuenta = '/api/auth/verificar-cuenta';
   static const reenviarCodigoVerificacion = '/api/auth/reenviar-codigo';
   static const perfil = '/api/auth/perfil';
   static const google = '/api/auth/google';
-
-  // Recuperar
   static const forgotPassword = '/api/recuperar/forgot-password';
   static const verifyCode = '/api/recuperar/verify-code';
-
-  // Usuarios
   static const usuarios = '/api/usuarios/';
   static String usuario(id) => '/api/usuarios/$id';
-
-  // Productos
   static const productos = '/api/productos/';
   static const productosDisponibles = '/api/productos/disponibles';
   static String producto(id) => '/api/productos/$id';
   static String productoStock(id) => '/api/productos/$id/stock';
   static String productoDisponibilidad(id) =>
       '/api/productos/$id/disponibilidad';
-
-  // Menú
   static const menu = '/api/menu/';
   static const menuDisponibles = '/api/menu/disponibles';
   static String menuItem(id) => '/api/menu/$id';
-
-  // Pedidos
   static const pedidos = '/api/pedidos/';
   static const misPedidos = '/api/pedidos/mis-pedidos';
   static String pedido(id) => '/api/pedidos/$id';
   static String pedidoEstado(id) => '/api/pedidos/$id/estado';
-
-  // Reseñas
   static const resenas = '/api/resenas/';
   static const misResenas = '/api/resenas/mis-resenas';
   static String resena(id) => '/api/resenas/$id';
   static String resenasProducto(id) => '/api/resenas/producto/$id';
-
-  // Mesas
   static const mesas = '/api/mesas/';
   static String mesa(id) => '/api/mesas/$id';
-
-  // Categorías
   static const categorias = '/api/categorias/';
   static String categoria(id) => '/api/categorias/$id';
-
-  // Adicionales
   static const adicionales = '/api/adicionales/';
   static String adicional(id) => '/api/adicionales/$id';
-
-  // Chat
   static const chat = '/api/chat/';
   static String chatHistorial(sesionId) => '/api/chat/historial/$sesionId';
 }

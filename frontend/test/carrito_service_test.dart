@@ -29,10 +29,10 @@ void main() {
 
     carrito.agregar(arroz);
     carrito.agregar(arroz);
-    carrito.quitar(4);
+    carrito.eliminar(4);
 
     expect(carrito.items.single.cantidad, 1);
-    carrito.quitar(4);
+    carrito.eliminar(4);
     expect(carrito.items, isEmpty);
   });
 }

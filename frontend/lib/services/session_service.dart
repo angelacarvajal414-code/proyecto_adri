@@ -12,13 +12,16 @@ class SessionService extends ChangeNotifier {
   Map<String, dynamic>? get usuario => _usuario;
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
+  /// Roles canónicos del backend: cliente, mesero, cocina, administrador.
   String get rol {
-    final r = _usuario?['rol']?.toString().toLowerCase() ?? 'cliente';
+    final r = _usuario?['rol']?.toString().toLowerCase().trim() ?? 'cliente';
+    if (r == 'admin') return 'administrador';
+    if (r == 'cocinero') return 'cocina';
     return r;
   }
 
-  bool get isAdmin => rol == 'admin' || rol == 'administrador';
-  bool get isCocina => rol == 'cocina' || rol == 'cocinero';
+  bool get isAdmin => rol == 'administrador';
+  bool get isCocina => rol == 'cocina';
   bool get isMesero => rol == 'mesero';
   bool get isCliente => !isAdmin && !isCocina && !isMesero;
 
@@ -26,7 +29,10 @@ class SessionService extends ChangeNotifier {
   String get correo => _usuario?['correo']?.toString() ?? '';
   dynamic get userId => _usuario?['id'];
 
-  void setSession({required String token, required Map<String, dynamic> usuario}) {
+  void setSession({
+    required String token,
+    required Map<String, dynamic> usuario,
+  }) {
     _token = token;
     _usuario = Map<String, dynamic>.from(usuario);
     notifyListeners();

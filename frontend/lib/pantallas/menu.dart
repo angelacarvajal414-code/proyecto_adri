@@ -7,17 +7,15 @@ import '../components/loading_view.dart';
 import '../components/menu_product_card.dart';
 import '../components/nav_cliente_actions.dart';
 import '../components/screen_header.dart';
-import '../services/api_service.dart';
 import '../services/carrito_service.dart';
+import '../services/menu_cliente_service.dart';
 import '../theme/app_theme.dart';
 import 'producto_detalle.dart';
 
 class Menu extends StatefulWidget {
   const Menu({super.key, this.usuario, this.token});
-
   final Map<String, dynamic>? usuario;
   final String? token;
-
   @override
   State<Menu> createState() => _MenuState();
 }
@@ -30,62 +28,20 @@ class _MenuState extends State<Menu> {
   @override
   void initState() {
     super.initState();
-    _menu = _cargarMenu();
+    _menu = MenuClienteService.disponibles();
   }
 
-  Future<List<Map<String, dynamic>>> _cargarMenu() async {
-    final respuesta = await ApiService.get(ApiRoutes.menuDisponibles);
-    final datos = respuesta['menu'];
-    if (datos is! List) {
-      throw const FormatException('La respuesta del menú no es válida.');
-    }
-    return datos
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-
-  Future<void> _recargarMenu() async {
-    final menuActualizado = _cargarMenu();
-    setState(() => _menu = menuActualizado);
-    await menuActualizado;
-  }
-
-  String _nombre(Map<String, dynamic> item) {
-    final producto = item['productos'];
-    if (producto is Map) return producto['nombre']?.toString() ?? 'Producto';
-    return item['nombre']?.toString() ?? 'Producto';
-  }
-
-  String _precio(Map<String, dynamic> item) {
-    final producto = item['productos'];
-    final valor = producto is Map
-        ? double.tryParse(producto['precio']?.toString() ?? '')
-        : double.tryParse(item['precio']?.toString() ?? '');
-    return valor == null ? '—' : '\$${valor.toStringAsFixed(0)} COP';
-  }
-
-  bool _disponible(Map<String, dynamic> item) {
-    final disp = item['disponible'];
-    if (disp is bool) return disp;
-    if (disp is num) return disp != 0;
-    return true;
-  }
-
-  String? _imagen(Map<String, dynamic> item) {
-    final producto = item['productos'];
-    if (producto is Map) return producto['imagen']?.toString();
-    return item['imagen']?.toString();
-  }
+  void _recargar() =>
+      setState(() => _menu = MenuClienteService.disponibles());
 
   void _agregar(Map<String, dynamic> item) {
     try {
       _carrito.agregar(item);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${_nombre(item)} agregado al carrito.')),
-        );
+        ..showSnackBar(SnackBar(
+          content: Text('${MenuClienteService.nombre(item)} agregado.'),
+        ));
     } on FormatException catch (e) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
@@ -114,7 +70,7 @@ class _MenuState extends State<Menu> {
                     return ErrorView(
                       message: 'No se pudo cargar el menú.',
                       detail: '${snap.error}',
-                      onRetry: () => setState(() => _menu = _cargarMenu()),
+                      onRetry: _recargar,
                     );
                   }
                   final platos = snap.data ?? [];
@@ -124,7 +80,7 @@ class _MenuState extends State<Menu> {
                     );
                   }
                   return RefreshIndicator(
-                    onRefresh: _recargarMenu,
+                    onRefresh: () async => _recargar(),
                     color: AppColors.primary,
                     child: GridView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -139,10 +95,10 @@ class _MenuState extends State<Menu> {
                       itemBuilder: (_, i) {
                         final item = platos[i];
                         return MenuProductCard(
-                          nombre: _nombre(item),
-                          precio: _precio(item),
-                          disponible: _disponible(item),
-                          imagen: _imagen(item),
+                          nombre: MenuClienteService.nombre(item),
+                          precio: MenuClienteService.precioLabel(item),
+                          disponible: MenuClienteService.disponible(item),
+                          imagen: MenuClienteService.imagen(item),
                           onTap: () {
                             Navigator.push(
                               context,

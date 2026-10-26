@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
+
+import '../components/empty_view.dart';
+import '../components/error_view.dart';
+import '../components/loading_view.dart';
+import '../components/screen_header.dart';
+import '../components/usuario_admin_tile.dart';
+import '../services/usuario_admin_service.dart';
 import '../theme/app_theme.dart';
 import 'usuario_editar.dart';
 
@@ -17,18 +23,20 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
   @override
   void initState() {
     super.initState();
-    _usuarios = _cargar();
+    _usuarios = UsuarioAdminService.listar();
   }
 
-  Future<List<Map<String, dynamic>>> _cargar() async {
-    try {
-      final r = await ApiService.get(ApiRoutes.usuarios);
-      final datos = r['usuarios'] ?? r['data'];
-      if (datos is List) {
-        return datos.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      }
-    } catch (_) {}
-    return [];
+  void _recargar() =>
+      setState(() => _usuarios = UsuarioAdminService.listar());
+
+  Future<void> _abrirEditar([Map<String, dynamic>? u]) async {
+    final ok = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UsuarioEditar(usuario: u, token: widget.token),
+      ),
+    );
+    if (ok == true) _recargar();
   }
 
   @override
@@ -38,35 +46,12 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  ),
-                  const Expanded(
-                    child: Text('USUARIOS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold)),
-                  ),
-                  IconButton(
-                    onPressed: () async {
-                      final ok = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => UsuarioEditar(token: widget.token),
-                        ),
-                      );
-                      if (ok == true) setState(() => _usuarios = _cargar());
-                    },
-                    icon: const Icon(Icons.person_add, color: Colors.white),
-                  ),
-                ],
+            ScreenHeader(
+              title: 'USUARIOS',
+              showBack: true,
+              trailing: IconButton(
+                onPressed: () => _abrirEditar(),
+                icon: const Icon(Icons.person_add, color: Colors.white),
               ),
             ),
             Expanded(
@@ -74,78 +59,37 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
                 future: _usuarios,
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                        child: CircularProgressIndicator(color: AppColors.primary));
+                    return const LoadingView();
+                  }
+                  if (snap.hasError) {
+                    return ErrorView(
+                      message: 'No se pudieron cargar los usuarios.',
+                      detail: '${snap.error}',
+                      onRetry: _recargar,
+                    );
                   }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
-                    return const Center(
-                        child: Text('No hay usuarios.',
-                            style: TextStyle(color: Colors.white70)));
+                    return const EmptyView(message: 'No hay usuarios.');
                   }
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) {
-                      final u = list[i];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardDark,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: AppColors.primary,
-                              child: Text(
-                                (u['nombre']?.toString() ?? '?')[0].toUpperCase(),
-                                style: const TextStyle(color: Colors.white),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(u['nombre']?.toString() ?? '—',
-                                      style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold)),
-                                  Text(u['correo']?.toString() ?? '',
-                                      style: const TextStyle(
-                                          color: Colors.white54, fontSize: 12)),
-                                  Text(
-                                    (u['rol']?.toString() ?? 'cliente').toUpperCase(),
-                                    style: const TextStyle(
-                                        color: AppColors.primary, fontSize: 11),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.edit, color: Colors.white70),
-                              onPressed: () async {
-                                final ok = await Navigator.push<bool>(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => UsuarioEditar(
-                                      usuario: u,
-                                      token: widget.token,
-                                    ),
-                                  ),
-                                );
-                                if (ok == true) {
-                                  setState(() => _usuarios = _cargar());
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: () async => _recargar(),
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: list.length,
+                      itemBuilder: (_, i) {
+                        final u = list[i];
+                        return UsuarioAdminTile(
+                          nombre: u['nombre']?.toString() ?? '—',
+                          correo: u['correo']?.toString() ?? '',
+                          rol: UsuarioAdminService.normalizarRol(
+                            u['rol']?.toString(),
+                          ),
+                          onEdit: () => _abrirEditar(u),
+                        );
+                      },
+                    ),
                   );
                 },
               ),

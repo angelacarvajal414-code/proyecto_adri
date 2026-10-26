@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../components/empty_view.dart';
+import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/primary_button.dart';
 import '../components/resena_card.dart';
 import '../components/screen_header.dart';
-import '../services/api_service.dart';
+import '../services/menu_cliente_service.dart';
+import '../services/resena_cliente_service.dart';
 import '../theme/app_theme.dart';
 import 'resena_editar.dart';
 
@@ -16,11 +18,9 @@ class ProductoResenas extends StatefulWidget {
     this.token,
     this.usuario,
   });
-
   final Map<String, dynamic> item;
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<ProductoResenas> createState() => _ProductoResenasState();
 }
@@ -28,32 +28,37 @@ class ProductoResenas extends StatefulWidget {
 class _ProductoResenasState extends State<ProductoResenas> {
   late Future<List<Map<String, dynamic>>> _resenas;
 
+  int? get _productoId => MenuClienteService.productoId(widget.item);
+
   @override
   void initState() {
     super.initState();
     _resenas = _cargar();
   }
 
-  String? get _productoId {
-    final p = widget.item['productos'];
-    if (p is Map) return p['id']?.toString();
-    return widget.item['id']?.toString();
+  Future<List<Map<String, dynamic>>> _cargar() async {
+    final id = _productoId;
+    if (id == null) {
+      throw const FormatException('No se encontró el ID del producto.');
+    }
+    return ResenaClienteService.porProducto(id);
   }
 
-  Future<List<Map<String, dynamic>>> _cargar() async {
-    try {
-      final id = _productoId;
-      if (id == null) return [];
-      final r = await ApiService.get('/api/resenas/producto/$id');
-      final datos = r['resenas'] ?? r['data'];
-      if (datos is List) {
-        return datos
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
-    } catch (_) {}
-    return [];
+  void _recargar() => setState(() => _resenas = _cargar());
+
+  Future<void> _abrirEditar([Map<String, dynamic>? resena]) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResenaEditar(
+          item: widget.item,
+          resena: resena,
+          token: widget.token,
+          usuario: widget.usuario,
+        ),
+      ),
+    );
+    _recargar();
   }
 
   @override
@@ -70,6 +75,13 @@ class _ProductoResenasState extends State<ProductoResenas> {
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting) {
                     return const LoadingView();
+                  }
+                  if (snap.hasError) {
+                    return ErrorView(
+                      message: 'No se pudieron cargar las reseñas.',
+                      detail: '${snap.error}',
+                      onRetry: _recargar,
+                    );
                   }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
@@ -91,20 +103,7 @@ class _ProductoResenasState extends State<ProductoResenas> {
                         comentario: r['comentario']?.toString() ?? '',
                         onEdit: widget.token == null
                             ? null
-                            : () async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ResenaEditar(
-                                      item: widget.item,
-                                      resena: r,
-                                      token: widget.token,
-                                      usuario: widget.usuario,
-                                    ),
-                                  ),
-                                );
-                                setState(() => _resenas = _cargar());
-                              },
+                            : () => _abrirEditar(r),
                       );
                     },
                   );
@@ -116,19 +115,7 @@ class _ProductoResenasState extends State<ProductoResenas> {
                 padding: const EdgeInsets.all(16),
                 child: PrimaryButton(
                   label: 'ESCRIBIR RESEÑA',
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ResenaEditar(
-                          item: widget.item,
-                          token: widget.token,
-                          usuario: widget.usuario,
-                        ),
-                      ),
-                    );
-                    setState(() => _resenas = _cargar());
-                  },
+                  onPressed: () => _abrirEditar(),
                 ),
               ),
           ],

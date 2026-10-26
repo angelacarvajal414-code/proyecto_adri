@@ -1,47 +1,57 @@
 import 'package:flutter/material.dart';
-
-import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 
+/// Timeline alineado a estados del backend.
 class TimelineEstado extends StatelessWidget {
   const TimelineEstado({super.key, required this.estadoActual});
-
   final String estadoActual;
 
-  static const pasos = PedidoEstados.flujo;
+  static const _pasos = ['Preparando', 'En camino', 'Entregado'];
 
-  int get _index {
-    final e = estadoActual.trim().toLowerCase();
-    final index = pasos.indexWhere((paso) => paso.toLowerCase() == e);
-    return index < 0 ? 0 : index;
+  int get _indice {
+    final e = estadoActual.toLowerCase();
+    if (e.contains('cancel')) return -1;
+    if (e.contains('entreg')) return 2;
+    if (e.contains('camino')) return 1;
+    if (e.contains('prep') || e.contains('pend') || e.contains('listo')) {
+      return 0;
+    }
+    return 0;
   }
 
   @override
   Widget build(BuildContext context) {
-    final idx = _index;
+    final idx = _indice;
+    if (idx < 0) {
+      return const Text(
+        'Pedido cancelado',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Colors.redAccent, fontSize: 16),
+      );
+    }
     return Column(
-      children: [
-        for (var i = 0; i < pasos.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                Icon(
-                  i <= idx ? Icons.check_circle : Icons.radio_button_unchecked,
-                  color: i <= idx ? AppColors.available : Colors.white38,
+      children: List.generate(_pasos.length, (i) {
+        final done = i <= idx;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                done ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: done ? AppColors.primary : Colors.white38,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                _pasos[i],
+                style: TextStyle(
+                  color: done ? Colors.white : Colors.white54,
+                  fontWeight: done ? FontWeight.bold : FontWeight.normal,
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  pasos[i],
-                  style: TextStyle(
-                    color: i <= idx ? Colors.white : Colors.white54,
-                    fontWeight: i == idx ? FontWeight.bold : FontWeight.normal,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-      ],
+        );
+      }),
     );
   }
 }

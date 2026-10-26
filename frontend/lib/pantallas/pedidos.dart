@@ -7,16 +7,14 @@ import '../components/loading_view.dart';
 import '../components/nav_cliente_actions.dart';
 import '../components/pedido_card.dart';
 import '../components/screen_header.dart';
-import '../services/api_service.dart';
+import '../services/pedido_cliente_service.dart';
 import '../theme/app_theme.dart';
 import 'estado_pedido.dart';
 
 class Pedidos extends StatefulWidget {
   const Pedidos({super.key, this.token, this.usuario});
-
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<Pedidos> createState() => _PedidosState();
 }
@@ -28,18 +26,11 @@ class _PedidosState extends State<Pedidos> {
   @override
   void initState() {
     super.initState();
-    _pedidos = _cargar();
+    _pedidos = PedidoClienteService.misPedidos();
   }
 
-  Future<List<Map<String, dynamic>>> _cargar() async {
-    final r = await ApiService.get('/api/pedidos/mis-pedidos', token: widget.token);
-    final datos = r['pedidos'] ?? r['data'];
-    if (datos is! List) return [];
-    return datos
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-  }
+  void _recargar() =>
+      setState(() => _pedidos = PedidoClienteService.misPedidos());
 
   String _fecha(dynamic v) {
     final s = v?.toString() ?? '';
@@ -65,7 +56,7 @@ class _PedidosState extends State<Pedidos> {
                     return ErrorView(
                       message: 'No se pudieron cargar los pedidos.',
                       detail: '${snap.error}',
-                      onRetry: () => setState(() => _pedidos = _cargar()),
+                      onRetry: _recargar,
                     );
                   }
                   final list = snap.data ?? [];
@@ -74,10 +65,7 @@ class _PedidosState extends State<Pedidos> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async {
-                      setState(() => _pedidos = _cargar());
-                      await _pedidos;
-                    },
+                    onRefresh: () async => _recargar(),
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,

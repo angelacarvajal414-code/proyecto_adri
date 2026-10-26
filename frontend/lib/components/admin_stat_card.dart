@@ -36,10 +36,7 @@ class AdminStatCard extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
-          ),
+          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
         ],
       ),
     );
