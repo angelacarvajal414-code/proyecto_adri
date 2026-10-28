@@ -6,6 +6,7 @@ import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/menu_product_card.dart';
 import '../components/nav_cliente_actions.dart';
+import '../components/screen_header.dart';
 import '../services/carrito_service.dart';
 import '../services/menu_cliente_service.dart';
 import '../theme/app_theme.dart';
@@ -30,63 +31,52 @@ class _MenuState extends State<Menu> {
     _menu = MenuClienteService.disponibles();
   }
 
-  void _recargar() =>
-      setState(() => _menu = MenuClienteService.disponibles());
+  void _recargar() => setState(() => _menu = MenuClienteService.disponibles());
 
   void _agregar(Map<String, dynamic> item) {
     try {
       _carrito.agregar(item);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text('${MenuClienteService.nombre(item)} agregado.'),
-        ));
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${MenuClienteService.nombre(item)} agregado.'),
+          ),
+        );
     } on FormatException catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final cols = w > 1200 ? 5 : w > 900 ? 4 : w > 600 ? 3 : 2;
+    final cols = w > 1200
+        ? 5
+        : w > 900
+        ? 4
+        : w > 600
+        ? 3
+        : 2;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Row(
-                children: [
-                  AppTheme.logo(height: 50),
-                  const SizedBox(width: 20),
-                  const Expanded(
-                    child: Text(
-                      'EL RINCÓN DE ADRI',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'MENÚ',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
+            ScreenHeader(
+              title: 'MENÚ',
+              trailing: IconButton(
+                onPressed: () => navegarCliente(
+                  context,
+                  index: 2,
+                  currentIndex: _currentIndex,
+                  token: widget.token,
+                  usuario: widget.usuario,
                 ),
+                icon: const Icon(Icons.shopping_cart, color: Colors.white),
               ),
             ),
             Expanded(

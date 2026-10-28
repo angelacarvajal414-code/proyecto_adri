@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../components/mensaje_app.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/producto_admin_service.dart';
 import '../theme/app_theme.dart';
@@ -69,26 +70,7 @@ class _StockActualizarState extends State<StockActualizar> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'ACTUALIZAR STOCK',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
+              const ScreenHeader(title: 'ACTUALIZAR STOCK', showBack: true),
               const SizedBox(height: 24),
               Text(
                 widget.producto['nombre']?.toString() ?? 'Producto',

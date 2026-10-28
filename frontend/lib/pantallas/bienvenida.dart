@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../components/screen_header.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 import 'menu.dart';
@@ -30,11 +31,10 @@ class _BienvenidaState extends State<Bienvenida> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 20),
+                    const ScreenHeader(title: 'BIENVENIDA'),
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AppTheme.logo(height: 250),
                         const SizedBox(height: 36),
                         const Text(
                           'Donde el sabor se encuentra con la rapidez',

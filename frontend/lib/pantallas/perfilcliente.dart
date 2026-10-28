@@ -47,13 +47,10 @@ class _PerfilclienteState extends State<Perfilcliente> {
     }
     setState(() => _guardando = true);
     try {
-      await ApiService.put(
-        ApiRoutes.usuario(id),
-        {
-          'nombre': _nombre.text.trim(),
-          'telefono': _telefono.text.trim(),
-        },
-      );
+      await ApiService.put(ApiRoutes.usuario(id), {
+        'nombre': _nombre.text.trim(),
+        'telefono': _telefono.text.trim(),
+      });
       SessionService.instancia.updateUsuario({
         ...?SessionService.instancia.usuario,
         'nombre': _nombre.text.trim(),
@@ -81,8 +78,6 @@ class _PerfilclienteState extends State<Perfilcliente> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const ScreenHeader(title: 'MI PERFIL', showBack: true),
-              const SizedBox(height: 16),
-              AppTheme.logo(height: 90),
               const SizedBox(height: 24),
               TextField(
                 controller: _nombre,

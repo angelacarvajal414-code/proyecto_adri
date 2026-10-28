@@ -10,6 +10,8 @@ void main() {
     await tester.pumpWidget(const MyApp());
 
     expect(find.text('INICIAR'), findsOneWidget);
+    expect(find.text('EL RINCÓN DE ADRI'), findsOneWidget);
+    expect(find.text('BIENVENIDA'), findsOneWidget);
   });
 
   testWidgets('Olvidé mi contraseña abre recuperación de cuenta', (
@@ -29,16 +31,17 @@ void main() {
     (WidgetTester tester) async {
       await tester.pumpWidget(const MaterialApp(home: Perfilcliente()));
 
-      expect(find.text('PERFIL CLIENTE'), findsOneWidget);
+      expect(find.text('MI PERFIL'), findsOneWidget);
       expect(find.text('Nombre'), findsOneWidget);
       expect(find.text('Correo'), findsOneWidget);
       expect(find.text('Teléfono'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(3));
       expect(
-        tester.widget<TextField>(find.byType(TextField).first).enabled,
+        tester.widget<TextField>(find.byType(TextField).first).enabled ?? true,
         isTrue,
       );
-      expect(find.text('EDITAR PERFIL'), findsOneWidget);
+      expect(find.text('GUARDAR'), findsOneWidget);
+      expect(find.text('CERRAR SESIÓN'), findsOneWidget);
     },
   );
 }

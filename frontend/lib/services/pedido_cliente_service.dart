@@ -4,7 +4,7 @@ import 'carrito_service.dart';
 class PedidoClienteService {
   static Future<Map<String, dynamic>> crear({
     required List<CarritoItem> items,
-    required int mesaId,
+    required String mesaId,
   }) async {
     final respuesta = await ApiService.post(ApiRoutes.pedidos, {
       'productos': items

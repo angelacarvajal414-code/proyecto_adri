@@ -22,8 +22,6 @@ class PerfilMesero extends StatelessWidget {
           child: Column(
             children: [
               const ScreenHeader(title: 'PERFIL MESERO', showBack: true),
-              const SizedBox(height: 16),
-              AppTheme.logo(height: 90),
               const SizedBox(height: 24),
               _info('Nombre', u['nombre']?.toString() ?? '—'),
               _info('Correo', u['correo']?.toString() ?? '—'),
@@ -53,7 +51,10 @@ class PerfilMesero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
+          ),
           Container(
             width: double.infinity,
             margin: const EdgeInsets.only(top: 4),

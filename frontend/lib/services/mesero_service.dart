@@ -21,6 +21,13 @@ class MeseroService {
     await ApiService.put(ApiRoutes.mesa(id), {'estado': estado});
   }
 
+  static Future<void> crearMesa(int numero) async {
+    await ApiService.post(ApiRoutes.mesas, {
+      'numero': numero,
+      'estado': 'Libre',
+    });
+  }
+
   static Future<List<Map<String, dynamic>>> listarPedidos() async {
     final r = await ApiService.get(ApiRoutes.pedidos);
     final datos = r['pedidos'] ?? r['data'];

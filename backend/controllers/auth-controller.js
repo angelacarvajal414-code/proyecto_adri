@@ -5,7 +5,6 @@ import { randomInt } from "node:crypto";
 import { supabase } from "../config/supabase.js";
 
 import {
-    crearUsuario,
     obtenerUsuarioPorCorreo
 } from "../models/user-model.js";
 
@@ -95,158 +94,44 @@ export const registro = async (
         }
 
 
-        // ======================================
-        // 3. ENCRIPTAR CONTRASEÑA
-        // ======================================
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const codigoVerificacion = randomInt(100000, 1000000).toString();
+        const codigoVerificacionExpiracion = new Date(
+            Date.now() + 15 * 60 * 1000
+        ).toISOString();
 
-        const hashedPassword =
-            await bcrypt.hash(
-                password,
-                10
-            );
+        const { error: errorRegistroPendiente } = await supabase
+            .from("registros_pendientes")
+            .upsert({
+                nombre,
+                correo,
+                telefono: telefono || null,
+                contraseña: hashedPassword,
+                rol: "cliente",
+                codigoverificacion: codigoVerificacion,
+                codigoVerificacionExpiracion
+            }, {
+                onConflict: "correo"
+            });
 
+        if (errorRegistroPendiente) {
+            console.error("Error al guardar el registro pendiente:", errorRegistroPendiente);
+            return res.status(500).json({
+                error: "No se pudo iniciar el registro. Intenta de nuevo."
+            });
+        }
 
-        // ======================================
-        // 4. ROL POR DEFECTO
-        // ======================================
-
-        const rolPorDefecto =
-            "cliente";
-
-
-        // ======================================
-        // 5. GENERAR CÓDIGO DE 6 DÍGITOS
-        // ======================================
-
-        const codigoVerificacion =
-            randomInt(100000, 1000000).toString();
-
-
-        const codigoVerificacionExpiracion =
-            new Date(
-                Date.now() +
-                15 * 60 * 1000
-            ).toISOString();
-
-
-        // ======================================
-        // 6. CREAR USUARIO
-        // ======================================
-
-        const {
-            data,
-            error
-        } = await crearUsuario(
-
-            nombre,
-
+        const resultadoEnvio = await enviarCodigoVerificacion(
             correo,
-
-            telefono || null,
-
-            hashedPassword,
-
-            rolPorDefecto,
-
-            codigoVerificacion,
-
-            codigoVerificacionExpiracion
-
+            nombre,
+            codigoVerificacion
         );
 
-
-        if (error) {
-
-            console.error(
-                "Error al crear usuario:",
-                error
-            );
-
-
-            return res.status(500).json({
-
-                error:
-                    "Error al crear el usuario en la base de datos"
-
-            });
-
-        }
-
-
-        // ======================================
-        // 7. ENVIAR CÓDIGO CON BREVO
-        // ======================================
-
-        const resultadoEnvio =
-            await enviarCodigoVerificacion(
-
-                correo,
-
-                nombre,
-
-                codigoVerificacion
-
-            );
-
-
-        // ======================================
-        // 8. RESPUESTA DEL USUARIO
-        // ======================================
-
-        const usuarioRespuesta = {
-
-            id:
-                data.id,
-
-            nombre:
-                data.nombre,
-
-            correo:
-                data.correo,
-
-            rol:
-                data.rol
-
-        };
-
-
-        // ======================================
-        // 9. SI BREVO FALLA
-        // ======================================
-
-        if (!resultadoEnvio.exito) {
-
-            return res.status(201).json({
-
-                mensaje:
-                    "Tu cuenta fue creada, pero no pudimos enviar el código. Usa “Reenviar código” para solicitar otro.",
-
-                emailEnviado:
-                    false,
-
-                usuario:
-                    usuarioRespuesta
-
-            });
-
-        }
-
-
-        // ======================================
-        // REGISTRO EXITOSO
-        // ======================================
-
         return res.status(201).json({
-
-            mensaje:
-                "Usuario registrado exitosamente. Hemos enviado un código de 6 dígitos a tu correo.",
-
-            emailEnviado:
-                true,
-
-            usuario:
-                usuarioRespuesta
-
+            mensaje: resultadoEnvio.exito
+                ? "Te enviamos un código de verificación. Tu cuenta se creará cuando lo ingreses."
+                : "No se pudo enviar el código. Tu cuenta aún no se ha creado; usa “Reenviar código” para solicitar otro.",
+            emailEnviado: resultadoEnvio.exito
         });
 
 
@@ -511,162 +396,109 @@ export const verificarCuenta = async (
         }
 
 
-        // ======================================
-        // 1. BUSCAR USUARIO
-        // ======================================
+        const correoNormalizado = correo.trim().toLowerCase();
+        const codigoNormalizado = String(codigo).trim();
+        const {
+            data: resultadoPendiente,
+            error: errorPendiente
+        } = await supabase.rpc("verificar_registro_pendiente", {
+            p_correo: correoNormalizado,
+            p_codigo: codigoNormalizado
+        });
 
+        if (errorPendiente) {
+            console.error("Error al verificar el registro pendiente:", errorPendiente);
+            return res.status(500).json({
+                error: "No se pudo completar la verificación de la cuenta"
+            });
+        }
+
+        if (resultadoPendiente === "verificado") {
+            return res.status(200).json({
+                mensaje: "Cuenta verificada exitosamente. Ya puedes iniciar sesión en El Rincón de Adri."
+            });
+        }
+
+        if (resultadoPendiente === "codigo_incorrecto") {
+            return res.status(400).json({
+                error: "El código de verificación es incorrecto"
+            });
+        }
+
+        if (resultadoPendiente === "codigo_expirado") {
+            return res.status(400).json({
+                error: "El código ha expirado. Por favor solicita uno nuevo"
+            });
+        }
+
+        if (resultadoPendiente === "correo_registrado") {
+            return res.status(400).json({
+                error: "Ya existe una cuenta registrada con ese correo"
+            });
+        }
+
+        if (resultadoPendiente !== "no_encontrado") {
+            console.error("Resultado inesperado al verificar registro:", resultadoPendiente);
+            return res.status(500).json({
+                error: "No se pudo completar la verificación de la cuenta"
+            });
+        }
+
+        // Mantiene la verificación de cuentas creadas antes de este cambio.
         const {
             data: usuario,
             error: errorUsuario
         } = await supabase
-
             .from("usuarios")
+            .select('id, correo, "isverified", "codigoverificacion", "codigoVerificacionExpiracion"')
+            .eq("correo", correoNormalizado)
+            .maybeSingle();
 
-            .select(`
-
-                id,
-                correo,
-                "isverified",
-                "codigoverificacion",
-                "codigoVerificacionExpiracion"
-
-            `)
-
-            .eq(
-                "correo",
-                correo
-            )
-
-            .single();
-
-
-        if (
-            errorUsuario ||
-            !usuario
-        ) {
-
-            return res.status(404).json({
-
-                error:
-                    "Usuario no encontrado"
-
+        if (errorUsuario) {
+            console.error("Error al buscar usuario para verificar:", errorUsuario);
+            return res.status(500).json({
+                error: "No se pudo consultar la cuenta"
             });
-
         }
 
-
-        // ======================================
-        // 2. REVISAR SI YA ESTÁ VERIFICADO
-        // ======================================
+        if (!usuario) {
+            return res.status(404).json({
+                error: "No existe un registro pendiente para ese correo"
+            });
+        }
 
         if (usuario.isverified) {
-
             return res.status(400).json({
-
-                error:
-                    "La cuenta ya se encuentra verificada"
-
+                error: "La cuenta ya se encuentra verificada"
             });
-
         }
 
-
-        // ======================================
-        // 3. COMPARAR CÓDIGO
-        // ======================================
-
-        if (
-
-            String(
-                usuario.codigoverificacion
-            ).trim()
-
-            !==
-
-            String(
-                codigo
-            ).trim()
-
-        ) {
-
+        if (String(usuario.codigoverificacion).trim() !== codigoNormalizado) {
             return res.status(400).json({
-
-                error:
-                    "El código de verificación es incorrecto"
-
+                error: "El código de verificación es incorrecto"
             });
-
         }
 
-
-        // ======================================
-        // 4. VALIDAR EXPIRACIÓN
-        // ======================================
-
-        const ahora =
-            new Date();
-
-
-        const expiracion =
-            new Date(
-
-                usuario.codigoVerificacionExpiracion
-
-            );
-
-
-        if (
-            ahora > expiracion
-        ) {
-
+        if (new Date() > new Date(usuario.codigoVerificacionExpiracion)) {
             return res.status(400).json({
-
-                error:
-                    "El código ha expirado. Por favor solicita uno nuevo"
-
+                error: "El código ha expirado. Por favor solicita uno nuevo"
             });
-
         }
 
-
-        // ======================================
-        // 5. VERIFICAR LA CUENTA
-        // ======================================
-
-        const {
-            error: errorUpdate
-        } = await supabase
-
+        const { error: errorUpdate } = await supabase
             .from("usuarios")
-
             .update({
-
-                isverified:
-                    true,
-
-                codigoverificacion:
-                    null,
-
-                codigoVerificacionExpiracion:
-                    null
-
+                isverified: true,
+                codigoverificacion: null,
+                codigoVerificacionExpiracion: null
             })
-
-            .eq(
-                "id",
-                usuario.id
-            );
-
+            .eq("id", usuario.id);
 
         if (errorUpdate) {
-
+            console.error("Error al verificar la cuenta existente:", errorUpdate);
             return res.status(500).json({
-
-                error:
-                    "Error al actualizar el estado de verificación"
-
+                error: "Error al actualizar el estado de verificación"
             });
-
         }
 
 
@@ -733,30 +565,61 @@ export const reenviarCodigoVerificacion = async (
             });
         }
 
-        if (!usuario) {
-            return res.status(404).json({
-                error: "No existe una cuenta registrada con ese correo"
-            });
-        }
-
-        if (usuario.isverified) {
+        if (usuario?.isverified) {
             return res.status(400).json({
                 error: "La cuenta ya se encuentra verificada"
             });
         }
 
+        let nombreDestino = usuario?.nombre;
         const codigoVerificacion =
             randomInt(100000, 1000000).toString();
         const codigoVerificacionExpiracion =
             new Date(Date.now() + 15 * 60 * 1000).toISOString();
+        let errorUpdate;
 
-        const { error: errorUpdate } = await supabase
-            .from("usuarios")
-            .update({
-                codigoverificacion: codigoVerificacion,
-                codigoVerificacionExpiracion
-            })
-            .eq("id", usuario.id);
+        if (usuario) {
+            const result = await supabase
+                .from("usuarios")
+                .update({
+                    codigoverificacion: codigoVerificacion,
+                    codigoVerificacionExpiracion
+                })
+                .eq("id", usuario.id);
+            errorUpdate = result.error;
+        } else {
+            const {
+                data: registroPendiente,
+                error: errorRegistroPendiente
+            } = await supabase
+                .from("registros_pendientes")
+                .select("nombre")
+                .eq("correo", correoNormalizado)
+                .maybeSingle();
+
+            if (errorRegistroPendiente) {
+                console.error("Error al buscar el registro pendiente:", errorRegistroPendiente);
+                return res.status(500).json({
+                    error: "No se pudo consultar el registro pendiente"
+                });
+            }
+
+            if (!registroPendiente) {
+                return res.status(404).json({
+                    error: "No existe un registro pendiente para ese correo"
+                });
+            }
+
+            nombreDestino = registroPendiente.nombre;
+            const result = await supabase
+                .from("registros_pendientes")
+                .update({
+                    codigoverificacion: codigoVerificacion,
+                    codigoVerificacionExpiracion
+                })
+                .eq("correo", correoNormalizado);
+            errorUpdate = result.error;
+        }
 
         if (errorUpdate) {
             console.error("Error al actualizar el código de verificación:", errorUpdate);
@@ -766,8 +629,8 @@ export const reenviarCodigoVerificacion = async (
         }
 
         const resultadoEnvio = await enviarCodigoVerificacion(
-            usuario.correo,
-            usuario.nombre,
+            correoNormalizado,
+            nombreDestino,
             codigoVerificacion
         );
 

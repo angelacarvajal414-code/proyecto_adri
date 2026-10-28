@@ -29,7 +29,7 @@ class _CarritoState extends State<Carrito> {
   bool _cargandoMesas = true;
   String? _errorMesas;
   List<Map<String, dynamic>> _mesas = [];
-  int? _mesaSeleccionada;
+  String? _mesaSeleccionada;
 
   @override
   void initState() {
@@ -48,8 +48,9 @@ class _CarritoState extends State<Carrito> {
       setState(() {
         _mesas = mesas;
         final ids = _mesas
-            .map((m) => int.tryParse(m['id']?.toString() ?? ''))
-            .whereType<int>();
+            .map((m) => m['id']?.toString())
+            .whereType<String>()
+            .where((id) => id.isNotEmpty);
         if (!ids.contains(_mesaSeleccionada)) {
           _mesaSeleccionada = ids.isEmpty ? null : ids.first;
         }
@@ -92,7 +93,7 @@ class _CarritoState extends State<Carrito> {
       carrito.limpiar();
       pedido.putIfAbsent(
         'mesa',
-      () => MesaClienteService.numeroDe(_mesas, mesaId?.toString()),
+      () => MesaClienteService.numeroDe(_mesas, mesaId),
       );
       Navigator.pushAndRemoveUntil(
         context,

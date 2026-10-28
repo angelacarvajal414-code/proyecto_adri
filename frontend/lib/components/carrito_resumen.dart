@@ -17,12 +17,12 @@ class CarritoResumen extends StatelessWidget {
   });
 
   final double total;
-  final int? mesaSeleccionada;
+  final String? mesaSeleccionada;
   final List<Map<String, dynamic>> mesas;
   final bool cargandoMesas;
   final String? errorMesas;
   final VoidCallback? onReintentarMesas;
-  final ValueChanged<int> onMesaChanged;
+  final ValueChanged<String> onMesaChanged;
   final VoidCallback onConfirmar;
   final bool enviando;
   final String? errorStock;
@@ -87,13 +87,15 @@ class CarritoResumen extends StatelessWidget {
                           ),
                         ),
                         child: DropdownButtonHideUnderline(
-                          child: DropdownButton<int>(
+                          child: DropdownButton<String>(
                             value: mesaSeleccionada,
                             isExpanded: true,
                             dropdownColor: AppColors.primaryDark,
+                            icon: const Icon(Icons.arrow_drop_down),
+                            iconEnabledColor: Colors.white,
                             style: const TextStyle(color: Colors.white),
                             items: mesas.map((mesa) {
-                              final id = int.parse(mesa['id'].toString());
+                              final id = mesa['id'].toString();
                               return DropdownMenuItem(
                                 value: id,
                                 child: Text('Mesa ${mesa['numero']}'),

@@ -105,8 +105,6 @@ class _RegistroState extends State<Registro> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const ScreenHeader(title: 'REGISTRO', showBack: true),
-              const SizedBox(height: 12),
-              AppTheme.logo(height: 80),
               const SizedBox(height: 20),
               AuthTextField(controller: _nombre, hint: 'Nombre'),
               const SizedBox(height: 10),

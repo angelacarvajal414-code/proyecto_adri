@@ -5,6 +5,7 @@ import '../components/home_destacados.dart';
 import '../components/home_hero.dart';
 import '../components/home_menu_preview.dart';
 import '../components/nav_cliente_actions.dart';
+import '../components/screen_header.dart';
 import '../services/carrito_service.dart';
 import '../services/menu_cliente_service.dart';
 import '../theme/app_theme.dart';
@@ -59,12 +60,15 @@ class _HomeState extends State<Home> {
       CarritoService.instancia.agregar(item);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text('${MenuClienteService.nombre(item)} agregado.'),
-        ));
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${MenuClienteService.nombre(item)} agregado.'),
+          ),
+        );
     } on FormatException catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -79,30 +83,27 @@ class _HomeState extends State<Home> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            Row(children: [
-              AppTheme.logo(height: 58),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Text('EL RINCÓN DE ADRI',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18)),
-              ),
-              IconButton(
+            ScreenHeader(
+              title: 'INICIO',
+              trailing: IconButton(
                 onPressed: _abrirMenu,
-                icon: const Icon(Icons.restaurant_menu,
-                    color: AppColors.primary),
+                icon: const Icon(
+                  Icons.restaurant_menu,
+                  color: AppColors.primary,
+                ),
               ),
-            ]),
+            ),
             const SizedBox(height: 20),
             HomeHero(saludo: saludo, onExplorar: _abrirMenu),
             const SizedBox(height: 24),
-            const Text('PLATOS DE NUESTRO RINCÓN',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold)),
+            const Text(
+              'PLATOS DE NUESTRO RINCÓN',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 12),
             const HomeDestacados(platos: _destacados),
             const SizedBox(height: 24),
@@ -113,8 +114,7 @@ class _HomeState extends State<Home> {
               decoration: InputDecoration(
                 hintText: 'Buscar en el menú',
                 hintStyle: const TextStyle(color: AppColors.textMuted),
-                prefixIcon:
-                    const Icon(Icons.search, color: AppColors.primary),
+                prefixIcon: const Icon(Icons.search, color: AppColors.primary),
                 suffixIcon: _busqueda.isEmpty
                     ? null
                     : IconButton(
@@ -122,8 +122,10 @@ class _HomeState extends State<Home> {
                           _busquedaCtrl.clear();
                           setState(() => _busqueda = '');
                         },
-                        icon: const Icon(Icons.close,
-                            color: AppColors.textMuted),
+                        icon: const Icon(
+                          Icons.close,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                 filled: true,
                 fillColor: AppColors.cardDark,
@@ -142,20 +144,27 @@ class _HomeState extends State<Home> {
               ),
             ),
             const SizedBox(height: 20),
-            Row(children: [
-              const Expanded(
-                child: Text('DEL MENÚ ACTUAL',
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'DEL MENÚ ACTUAL',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold)),
-              ),
-              TextButton(
-                onPressed: _abrirMenu,
-                child: const Text('VER TODO',
-                    style: TextStyle(color: AppColors.primary)),
-              ),
-            ]),
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _abrirMenu,
+                  child: const Text(
+                    'VER TODO',
+                    style: TextStyle(color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
             HomeMenuPreview(
               menu: _menu,
               busqueda: _busqueda,

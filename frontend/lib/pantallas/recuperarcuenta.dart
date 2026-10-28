@@ -87,8 +87,6 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const ScreenHeader(title: 'RECUPERAR CUENTA', showBack: true),
-              const SizedBox(height: 16),
-              AppTheme.logo(height: 80),
               const SizedBox(height: 20),
               AuthTextField(
                 controller: _correo,

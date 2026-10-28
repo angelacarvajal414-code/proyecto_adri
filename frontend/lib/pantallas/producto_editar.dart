@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../components/mensaje_app.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/menu_admin_service.dart';
 import '../services/producto_admin_service.dart';
@@ -43,11 +44,14 @@ class _ProductoEditarState extends State<ProductoEditar> {
     final p = _producto;
     _nombre = TextEditingController(text: p['nombre']?.toString() ?? '');
     _precio = TextEditingController(text: p['precio']?.toString() ?? '');
-    _descripcion = TextEditingController(text: p['descripcion']?.toString() ?? '');
+    _descripcion = TextEditingController(
+      text: p['descripcion']?.toString() ?? '',
+    );
     _stock = TextEditingController(
       text: (widget.item?['stock'] ?? p['stock'] ?? '10').toString(),
     );
-    final d = widget.item?['disponible'] ?? p['disponibilidad'] ?? p['disponible'];
+    final d =
+        widget.item?['disponible'] ?? p['disponibilidad'] ?? p['disponible'];
     _disponible = d is bool ? d : true;
   }
 
@@ -82,7 +86,8 @@ class _ProductoEditarState extends State<ProductoEditar> {
           disponible: _disponible,
         );
       } else {
-        final id = MenuAdminService.productoId(_producto) ??
+        final id =
+            MenuAdminService.productoId(_producto) ??
             MenuAdminService.productoId(widget.item ?? {});
         if (id == null) throw const FormatException('ID de producto inválido.');
         final menuId = int.tryParse(widget.item?['id']?.toString() ?? '');
@@ -97,7 +102,10 @@ class _ProductoEditarState extends State<ProductoEditar> {
         );
       }
       if (!mounted) return;
-      mostrarMensajeApp(context, _esNuevo ? 'Producto creado.' : 'Producto actualizado.');
+      mostrarMensajeApp(
+        context,
+        _esNuevo ? 'Producto creado.' : 'Producto actualizado.',
+      );
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
@@ -118,25 +126,9 @@ class _ProductoEditarState extends State<ProductoEditar> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  ),
-                  Expanded(
-                    child: Text(
-                      _esNuevo ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
+              ScreenHeader(
+                title: _esNuevo ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO',
+                showBack: true,
               ),
               const SizedBox(height: 16),
               _campo('Nombre', _nombre),
@@ -147,7 +139,10 @@ class _ProductoEditarState extends State<ProductoEditar> {
                 value: _disponible,
                 onChanged: (v) => setState(() => _disponible = v),
                 activeThumbColor: AppColors.primary,
-                title: const Text('Disponible', style: TextStyle(color: Colors.white)),
+                title: const Text(
+                  'Disponible',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -162,15 +157,24 @@ class _ProductoEditarState extends State<ProductoEditar> {
     );
   }
 
-  Widget _campo(String label, TextEditingController c,
-      {TextInputType tipo = TextInputType.text, int maxLines = 1}) {
+  Widget _campo(
+    String label,
+    TextEditingController c, {
+    TextInputType tipo = TextInputType.text,
+    int maxLines = 1,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: c,

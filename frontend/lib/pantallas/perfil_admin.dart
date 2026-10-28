@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../components/screen_header.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
@@ -18,9 +19,7 @@ class PerfilAdmin extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              AppTheme.screenTitle('PERFIL ADMINISTRADOR'),
-              const SizedBox(height: 16),
-              AppTheme.logo(height: 90),
+              const ScreenHeader(title: 'PERFIL ADMINISTRADOR'),
               const SizedBox(height: 24),
               _info('Nombre', u['nombre']?.toString() ?? '—'),
               _info('Correo', u['correo']?.toString() ?? '—'),
@@ -51,7 +50,10 @@ class PerfilAdmin extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
+          ),
           Container(
             width: double.infinity,
             margin: const EdgeInsets.only(top: 4),
@@ -60,7 +62,13 @@ class PerfilAdmin extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: BorderRadius.circular(AppTheme.radiusInput),
             ),
-            child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

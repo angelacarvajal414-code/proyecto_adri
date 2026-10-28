@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../components/mensaje_app.dart';
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/usuario_admin_service.dart';
 import '../theme/app_theme.dart';
@@ -84,25 +85,9 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  ),
-                  Expanded(
-                    child: Text(
-                      _esNuevo ? 'NUEVO USUARIO' : 'EDITAR USUARIO',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
+              ScreenHeader(
+                title: _esNuevo ? 'NUEVO USUARIO' : 'EDITAR USUARIO',
+                showBack: true,
               ),
               const SizedBox(height: 16),
               TextField(
@@ -136,10 +121,12 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
                     dropdownColor: AppColors.primaryDark,
                     style: const TextStyle(color: Colors.white),
                     items: UsuarioAdminService.roles
-                        .map((r) => DropdownMenuItem(
-                              value: r,
-                              child: Text(r.toUpperCase()),
-                            ))
+                        .map(
+                          (r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(r.toUpperCase()),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _rol = v);

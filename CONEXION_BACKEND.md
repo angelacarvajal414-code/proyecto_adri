@@ -57,7 +57,17 @@ Las pantallas de autenticación usan las siguientes rutas:
 Las rutas también están declaradas en `ApiRoutes` dentro de
 `frontend/lib/services/api_service.dart`.
 
-## 5. pubspec.yaml
+## 5. Registros pendientes de verificación
+
+Antes de desplegar el backend con este flujo, ejecuta
+`backend/migrations/20261028_registros_pendientes.sql` desde el SQL Editor de
+Supabase. El script crea el almacenamiento temporal y la función que registra
+la cuenta en `usuarios` únicamente cuando el código es válido y no ha expirado.
+La variable `SUPABASE_KEY` del backend debe usar una clave secreta de servidor
+(`service_role` o `secret`), nunca una clave pública (`anon` o `publishable`),
+para que el servidor pueda acceder al almacenamiento temporal y ejecutar la función.
+
+## 6. pubspec.yaml
 
 Asegúrate de tener:
 
@@ -72,6 +82,6 @@ flutter:
     - assets/imagenes/
 ```
 
-## 6. Copiar al frontend del repo
+## 7. Copiar al frontend del repo
 
 Copia el contenido de este `lib/` y `assets/` dentro de `proyecto_adri/frontend/`.

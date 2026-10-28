@@ -83,8 +83,6 @@ class _NuevacontrasenaState extends State<Nuevacontrasena> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const ScreenHeader(title: 'NUEVA CONTRASEÑA', showBack: true),
-              const SizedBox(height: 16),
-              AppTheme.logo(height: 80),
               const SizedBox(height: 20),
               AuthTextField(
                 controller: _pass1,

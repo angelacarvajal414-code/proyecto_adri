@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../services/nav_helper.dart';
@@ -95,9 +96,7 @@ class _IniciosesionState extends State<Iniciosesion> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppTheme.screenTitle('INICIAR SESIÓN'),
-                const SizedBox(height: 16),
-                Center(child: AppTheme.logo(height: 110)),
+                const ScreenHeader(title: 'INICIAR SESIÓN'),
                 const SizedBox(height: 20),
                 const Text(
                   'Bienvenido a El Rincón de Adri.',
