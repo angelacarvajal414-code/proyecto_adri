@@ -27,9 +27,11 @@ export const registro = async (
 
         const {
             nombre,
-            correo,
             telefono
         } = req.body;
+        const correo = typeof req.body?.correo === "string"
+            ? req.body.correo.trim().toLowerCase()
+            : "";
 
 
         const password =
@@ -217,7 +219,7 @@ export const registro = async (
             return res.status(201).json({
 
                 mensaje:
-                    "Tu cuenta fue creada, pero hubo un problema enviando el código de verificación.",
+                    "Tu cuenta fue creada, pero no pudimos enviar el código. Usa “Reenviar código” para solicitar otro.",
 
                 emailEnviado:
                     false,
@@ -707,8 +709,9 @@ export const reenviarCodigoVerificacion = async (
         const correo = typeof req.body?.correo === "string"
             ? req.body.correo.trim()
             : "";
+        const correoNormalizado = correo.toLowerCase();
 
-        if (!correo) {
+        if (!correoNormalizado) {
             return res.status(400).json({
                 error: "El correo es requerido"
             });
@@ -720,7 +723,7 @@ export const reenviarCodigoVerificacion = async (
         } = await supabase
             .from("usuarios")
             .select('id, nombre, correo, "isverified"')
-            .eq("correo", correo)
+            .eq("correo", correoNormalizado)
             .maybeSingle();
 
         if (errorUsuario) {
@@ -770,12 +773,14 @@ export const reenviarCodigoVerificacion = async (
 
         if (!resultadoEnvio.exito) {
             return res.status(502).json({
-                error: "No se pudo enviar el código. Inténtalo de nuevo."
+                error: "No se pudo enviar el código. Revisa la dirección e inténtalo de nuevo.",
+                emailEnviado: false
             });
         }
 
         return res.status(200).json({
-            mensaje: "Enviamos un nuevo código de verificación a tu correo."
+            mensaje: "Enviamos un nuevo código de verificación a tu correo.",
+            emailEnviado: true
         });
     } catch (error) {
         console.error("Error en reenviarCodigoVerificacion:", error);

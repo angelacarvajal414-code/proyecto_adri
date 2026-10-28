@@ -6,7 +6,6 @@ import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/menu_product_card.dart';
 import '../components/nav_cliente_actions.dart';
-import '../components/screen_header.dart';
 import '../services/carrito_service.dart';
 import '../services/menu_cliente_service.dart';
 import '../theme/app_theme.dart';
@@ -58,7 +57,38 @@ class _MenuState extends State<Menu> {
       body: SafeArea(
         child: Column(
           children: [
-            const ScreenHeader(title: 'MENÚ'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  AppTheme.logo(height: 50),
+                  const SizedBox(width: 20),
+                  const Expanded(
+                    child: Text(
+                      'EL RINCÓN DE ADRI',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'MENÚ',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
                 future: _menu,

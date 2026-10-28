@@ -68,14 +68,18 @@ class _RegistroState extends State<Registro> {
         'password': password,
       });
       if (!mounted) return;
+      final emailEnviado = response['emailEnviado'] == true;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (_) => Verificarcuenta(
             correo: correo,
-            mensajeInicial: response['emailEnviado'] == false
-                ? 'La cuenta se creó, pero no se pudo enviar el código. Usa “Reenviar código” para solicitar otro.'
-                : 'Enviamos un código de verificación a tu correo.',
+            emailEnviado: emailEnviado,
+            mensajeInicial:
+                response['mensaje']?.toString() ??
+                (emailEnviado
+                    ? 'Enviamos un código de verificación a tu correo.'
+                    : 'La cuenta se creó, pero no pudimos enviar el código. Usa “Reenviar código” para solicitar otro.'),
           ),
         ),
       );

@@ -92,7 +92,7 @@ class _CarritoState extends State<Carrito> {
       carrito.limpiar();
       pedido.putIfAbsent(
         'mesa',
-        () => MesaClienteService.numeroDe(_mesas, mesaId),
+      () => MesaClienteService.numeroDe(_mesas, mesaId?.toString()),
       );
       Navigator.pushAndRemoveUntil(
         context,

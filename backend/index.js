@@ -24,6 +24,10 @@ const app = express();
 //leer el cors
 app.use(cors());
 
+app.get("/health", (req, res) => {
+    res.status(200).send("ok");
+});
+
 //leer el json
 app.use(express.json());    
 
@@ -35,6 +39,7 @@ app.get("/", (req, res) => {
         vercion:"1.0.0",
     });
 });
+
 //rutas de autentificacion
 app.use("/api/usuarios", usuariosRoutes);
 app.use('/api/productos', productoRoutes);

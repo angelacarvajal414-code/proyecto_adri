@@ -7,20 +7,30 @@ import 'session_service.dart';
 
 /// Cliente HTTP (Express + Supabase).
 ///
-/// - Android emulador: http://10.0.2.2:3000
+/// Uses the deployed API by default. Set [useRemote] to false for local testing:
+/// - Android emulator: http://10.0.2.2:3000
 /// - Web / iOS / desktop: http://localhost:3000
-/// - Físico: ApiService.overrideBaseUrl = 'http://IP:3000'
+/// - Physical device: ApiService.overrideBaseUrl = 'http://IP:3000'
 class ApiService {
+  // Cambia a false cuando quieras probar el backend local de Node.js.
+  static const bool useRemote = true;
+  // URL de tu backend desplegado en Render (sin duplicar /api en las rutas).
+  static const String _remoteUrl = 'https://rincon-de-adri.onrender.com';
+  static const String _localUrl = 'http://localhost:3000';
+  static const String _androidEmulatorUrl = 'http://10.0.2.2:3000';
   static String? overrideBaseUrl;
 
   static String get baseUrl {
-    if (overrideBaseUrl != null && overrideBaseUrl!.isNotEmpty) {
-      return overrideBaseUrl!;
+    if (overrideBaseUrl != null && overrideBaseUrl!.trim().isNotEmpty) {
+      return overrideBaseUrl!.trim().replaceFirst(RegExp(r'\/$'), '');
+    }
+    if (useRemote) {
+      return _remoteUrl;
     }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000';
+      return _androidEmulatorUrl;
     }
-    return 'http://localhost:3000';
+    return _localUrl;
   }
 
   static String? get _token => SessionService.instancia.token;
@@ -111,7 +121,8 @@ class ApiService {
       };
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final msg = decoded['error']?.toString() ??
+      final msg =
+          decoded['error']?.toString() ??
           decoded['mensaje']?.toString() ??
           'Error del servidor (${response.statusCode})';
       throw ApiException(msg, statusCode: response.statusCode);
@@ -138,30 +149,31 @@ abstract class ApiRoutes {
   static const forgotPassword = '/api/recuperar/forgot-password';
   static const verifyCode = '/api/recuperar/verify-code';
   static const usuarios = '/api/usuarios/';
-  static String usuario(id) => '/api/usuarios/$id';
+  static String usuario(Object id) => '/api/usuarios/$id';
   static const productos = '/api/productos/';
   static const productosDisponibles = '/api/productos/disponibles';
-  static String producto(id) => '/api/productos/$id';
-  static String productoStock(id) => '/api/productos/$id/stock';
-  static String productoDisponibilidad(id) =>
+  static String producto(Object id) => '/api/productos/$id';
+  static String productoStock(Object id) => '/api/productos/$id/stock';
+  static String productoDisponibilidad(Object id) =>
       '/api/productos/$id/disponibilidad';
   static const menu = '/api/menu/';
   static const menuDisponibles = '/api/menu/disponibles';
-  static String menuItem(id) => '/api/menu/$id';
+  static String menuItem(Object id) => '/api/menu/$id';
   static const pedidos = '/api/pedidos/';
   static const misPedidos = '/api/pedidos/mis-pedidos';
-  static String pedido(id) => '/api/pedidos/$id';
-  static String pedidoEstado(id) => '/api/pedidos/$id/estado';
+  static String pedido(Object id) => '/api/pedidos/$id';
+  static String pedidoEstado(Object id) => '/api/pedidos/$id/estado';
   static const resenas = '/api/resenas/';
   static const misResenas = '/api/resenas/mis-resenas';
-  static String resena(id) => '/api/resenas/$id';
-  static String resenasProducto(id) => '/api/resenas/producto/$id';
+  static String resena(Object id) => '/api/resenas/$id';
+  static String resenasProducto(Object id) => '/api/resenas/producto/$id';
   static const mesas = '/api/mesas/';
-  static String mesa(id) => '/api/mesas/$id';
+  static String mesa(Object id) => '/api/mesas/$id';
   static const categorias = '/api/categorias/';
-  static String categoria(id) => '/api/categorias/$id';
+  static String categoria(Object id) => '/api/categorias/$id';
   static const adicionales = '/api/adicionales/';
-  static String adicional(id) => '/api/adicionales/$id';
+  static String adicional(Object id) => '/api/adicionales/$id';
   static const chat = '/api/chat/';
-  static String chatHistorial(sesionId) => '/api/chat/historial/$sesionId';
+  static String chatHistorial(Object sesionId) =>
+      '/api/chat/historial/$sesionId';
 }

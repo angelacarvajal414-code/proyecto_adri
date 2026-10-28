@@ -1,5 +1,4 @@
 import bcrypt from "bcrypt";
-import nodemailer from "nodemailer";
 
 import {
     crearCodigoRecuperacion,
@@ -12,27 +11,7 @@ import {
     actualizarUsuario
 } from "../models/user-model.js";
 
-
-// ==========================================
-// CONFIGURACIÓN DE NODEMAILER
-// ==========================================
-
-const transporter =
-    nodemailer.createTransport({
-
-        service: "gmail",
-
-        auth: {
-
-            user:
-                process.env.EMAIL_USER,
-
-            pass:
-                process.env.EMAIL_PASSWORD
-
-        }
-
-    });
+import { enviarCorreoTransaccional } from "../services/emailServices.js";
 
 
 // ==========================================
@@ -157,18 +136,11 @@ export const forgotPassword = async (
         // ENVIAR CORREO
         // ======================================
 
-        await transporter.sendMail({
-
-            from:
-                `"El Rincón de Adri" <${process.env.EMAIL_USER}>`,
-
-            to:
-                correo,
-
-            subject:
-                "Código de recuperación - El Rincón de Adri",
-
-            html: `
+        await enviarCorreoTransaccional({
+            emailDestino: correo,
+            nombreDestino: usuario.nombre,
+            asunto: "Código de recuperación - El Rincón de Adri",
+            htmlContent: `
 
                 <div style="
                     font-family: Arial, sans-serif;
@@ -251,7 +223,6 @@ export const forgotPassword = async (
                 </div>
 
             `
-
         });
 
 
@@ -496,18 +467,12 @@ export const verifyCode = async (
         // NOTIFICAR CAMBIO DE CONTRASEÑA
         // ======================================
 
-        await transporter.sendMail({
-
-            from:
-                `"El Rincón de Adri" <${process.env.EMAIL_USER}>`,
-
-            to:
-                correo,
-
-            subject:
-                "Contraseña actualizada - El Rincón de Adri",
-
-            html: `
+        try {
+            await enviarCorreoTransaccional({
+                emailDestino: correo,
+                nombreDestino: usuario.nombre,
+                asunto: "Contraseña actualizada - El Rincón de Adri",
+                htmlContent: `
 
                 <div style="
                     font-family: Arial, sans-serif;
@@ -547,9 +512,14 @@ export const verifyCode = async (
 
                 </div>
 
-            `
-
-        });
+                `
+            });
+        } catch (error) {
+            console.error(
+                "La contraseña se actualizó, pero no se pudo enviar el correo de notificación:",
+                error
+            );
+        }
 
 
         // ======================================

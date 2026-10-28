@@ -1,25 +1,43 @@
 import { BrevoClient } from '@getbrevo/brevo';
 
+export const enviarCorreoTransaccional = async ({
+    emailDestino,
+    nombreDestino,
+    asunto,
+    htmlContent
+}) => {
+    const apiKey = process.env.BREVO_API_KEY;
+    const emailRemitente = process.env.EMAIL_USER;
+
+    if (!apiKey || !emailRemitente) {
+        throw new Error('Falta configurar BREVO_API_KEY o EMAIL_USER');
+    }
+
+    const brevo = new BrevoClient({ apiKey });
+
+    return brevo.transactionalEmails.sendTransacEmail({
+        subject: asunto,
+        sender: {
+            name: process.env.EMAIL_FROM_NAME || 'El Rincón de Adri',
+            email: emailRemitente
+        },
+        to: [
+            {
+                email: emailDestino,
+                name: nombreDestino
+            }
+        ],
+        htmlContent
+    });
+};
+
 export const enviarCodigoVerificacion = async (emailDestino, nombreDestino, codigo) => {
 try {
-    // 1. Instanciar el cliente dentro de la funcion para asegurar la lectura del .env
-    const brevo = new BrevoClient({
-    apiKey: process.env.BREVO_API_KEY
-    });
-
-    const result = await brevo.transactionalEmails.sendTransacEmail({
-    subject: 'Codigo de verificacion - el  rincon de adri',
-    sender: {
-        name: process.env.EMAIL_FROM_NAME || 'el rincon de adri',
-        email: process.env.EMAIL_USER
-    },
-    to: [
-        {
-        email: emailDestino,
-        name: nombreDestino
-        }
-    ],
-    htmlContent: `
+    const result = await enviarCorreoTransaccional({
+        emailDestino,
+        nombreDestino,
+        asunto: 'Código de verificación - El Rincón de Adri',
+        htmlContent: `
         <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #f0e6e6; border-radius: 12px; background-color: #ffffff;">
         <h2 style="color: #B81418; text-align: center; margin-bottom: 8px;">rincon de adri</h2>
         <h3 style="color: #B81418; text-align: center; margin-top: 0;">Verifica tu cuenta</h3>

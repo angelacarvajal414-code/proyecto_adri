@@ -8,10 +8,16 @@ import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 
 class Verificarcuenta extends StatefulWidget {
-  const Verificarcuenta({super.key, required this.correo, this.mensajeInicial});
+  const Verificarcuenta({
+    super.key,
+    required this.correo,
+    this.mensajeInicial,
+    this.emailEnviado,
+  });
 
   final String correo;
   final String? mensajeInicial;
+  final bool? emailEnviado;
 
   @override
   State<Verificarcuenta> createState() => _VerificarcuentaState();
@@ -23,11 +29,15 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
   bool _cargando = false;
   bool _reenviando = false;
   String? _error;
+  late String? _mensajeEstado;
+  late bool _mensajeEsError;
 
   @override
   void initState() {
     super.initState();
     _correo = TextEditingController(text: widget.correo);
+    _mensajeEstado = widget.mensajeInicial;
+    _mensajeEsError = widget.emailEnviado == false;
   }
 
   @override
@@ -83,18 +93,30 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
       _error = null;
     });
     try {
-      await ApiService.post(ApiRoutes.reenviarCodigoVerificacion, {
-        'correo': correo,
-      });
+      final response = await ApiService.post(
+        ApiRoutes.reenviarCodigoVerificacion,
+        {'correo': correo},
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Código reenviado.')));
+      setState(() {
+        _mensajeEstado =
+            response['mensaje']?.toString() ?? 'Código reenviado a tu correo.';
+        _mensajeEsError = false;
+        _error = null;
+      });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _mensajeEstado = null;
+        });
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'No se pudo reenviar el código.');
+        setState(() {
+          _error = 'No se pudo reenviar el código. Inténtalo de nuevo.';
+          _mensajeEstado = null;
+        });
       }
     } finally {
       if (mounted) setState(() => _reenviando = false);
@@ -115,10 +137,14 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
               const SizedBox(height: 16),
               AppTheme.logo(height: 80),
               const SizedBox(height: 20),
-              if (widget.mensajeInicial != null) ...[
+              if (_mensajeEstado != null) ...[
                 Text(
-                  widget.mensajeInicial!,
-                  style: const TextStyle(color: Colors.white70),
+                  _mensajeEstado!,
+                  style: TextStyle(
+                    color: _mensajeEsError
+                        ? Colors.orangeAccent
+                        : Colors.lightGreenAccent,
+                  ),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -144,7 +170,7 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
                 onPressed: _verificar,
               ),
               TextButton(
-                onPressed: _reenviando ? null : _reenviar,
+                onPressed: _reenviando || _cargando ? null : _reenviar,
                 child: Text(
                   _reenviando ? 'REENVIANDO...' : 'Reenviar código',
                   style: TextStyle(

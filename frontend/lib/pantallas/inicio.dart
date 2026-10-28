@@ -71,7 +71,7 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final n = widget.usuario?['nombre']?.toString().trim();
-    final saludo = (n == null || n.isEmpty) ? 'Bienvenido' : 'Hola, $n';
+    final saludo = (n == null || n.isEmpty) ? 'Bienvenid@' : 'Hola, $n';
 
     return Scaffold(
       backgroundColor: AppColors.background,
