@@ -109,29 +109,39 @@ class _MenuState extends State<Menu> {
                         crossAxisCount: cols,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 0.72,
+                        // Se ajustó ligeramente a 0.69 para dar más altura 
+                        // y evitar el desbordamiento de 2.4 píxeles en las tarjetas.
+                        childAspectRatio: 0.69,
                       ),
                       itemCount: platos.length,
                       itemBuilder: (_, i) {
                         final item = platos[i];
-                        return MenuProductCard(
-                          nombre: MenuClienteService.nombre(item),
-                          precio: MenuClienteService.precioLabel(item),
-                          disponible: MenuClienteService.disponible(item),
-                          imagen: MenuClienteService.imagen(item),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ProductoDetalle(
-                                  item: item,
-                                  token: widget.token,
-                                  usuario: widget.usuario,
-                                ),
+                        return Column(
+                          children: [
+                            Expanded(
+                              child: MenuProductCard(
+                                nombre: MenuClienteService.nombre(item),
+                                precio: MenuClienteService.precioLabel(item),
+                                disponible: MenuClienteService.disponible(item),
+                                imagen: MenuClienteService.imagen(item),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ProductoDetalle(
+                                        item: item,
+                                        token: widget.token,
+                                        usuario: widget.usuario,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                onPedir: () => _agregar(item),
                               ),
-                            );
-                          },
-                          onPedir: () => _agregar(item),
+                            ),
+                            // Pequeño SizedBox de seguridad por si la pantalla es muy justa
+                            const SizedBox(height: 4),
+                          ],
                         );
                       },
                     ),

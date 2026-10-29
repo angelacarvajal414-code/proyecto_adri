@@ -35,7 +35,16 @@ class _BienvenidaState extends State<Bienvenida> {
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const SizedBox(height: 36),
+                        const SizedBox(height: 20),
+                        // Logo de la aplicación
+                        Center(
+                          child: Image.asset(
+                            'assets/imagenes/logo.png', // Cambia esta ruta según tu proyecto
+                            height: 140,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
                         const Text(
                           'Donde el sabor se encuentra con la rapidez',
                           textAlign: TextAlign.center,

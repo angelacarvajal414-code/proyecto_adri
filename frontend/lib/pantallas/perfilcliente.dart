@@ -47,13 +47,16 @@ class _PerfilclienteState extends State<Perfilcliente> {
     }
     setState(() => _guardando = true);
     try {
+      // Se agregó 'correo' y 'telefono' para que se envíen y guarden correctamente
       await ApiService.put(ApiRoutes.usuario(id), {
         'nombre': _nombre.text.trim(),
+        'correo': _correo.text.trim(),
         'telefono': _telefono.text.trim(),
       });
       SessionService.instancia.updateUsuario({
         ...?SessionService.instancia.usuario,
         'nombre': _nombre.text.trim(),
+        'correo': _correo.text.trim(),
         'telefono': _telefono.text.trim(),
       });
       if (!mounted) return;
@@ -87,8 +90,8 @@ class _PerfilclienteState extends State<Perfilcliente> {
               const SizedBox(height: 12),
               TextField(
                 controller: _correo,
-                readOnly: true,
-                style: const TextStyle(color: Colors.white70),
+                // Se eliminó 'readOnly: true' para permitir la edición
+                style: const TextStyle(color: Colors.white),
                 decoration: AppTheme.redInput(hint: 'Correo'),
               ),
               const SizedBox(height: 12),

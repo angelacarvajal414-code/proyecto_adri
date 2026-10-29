@@ -78,10 +78,10 @@ class MenuProductCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
-                      height: 28,
+                      height: 32,
                       child: ElevatedButton(
                         onPressed: disponible ? onPedir : null,
                         style: AppTheme.primaryButtonStyle(height: 32),

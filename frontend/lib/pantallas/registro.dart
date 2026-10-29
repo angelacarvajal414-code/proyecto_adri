@@ -27,6 +27,12 @@ class _RegistroState extends State<Registro> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _contrasena.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _nombre.dispose();
     _correo.dispose();
@@ -40,6 +46,7 @@ class _RegistroState extends State<Registro> {
     final nombre = _nombre.text.trim();
     final correo = _correo.text.trim().toLowerCase();
     final password = _contrasena.text;
+
     if (nombre.isEmpty) {
       setState(() => _error = 'Ingresa tu nombre.');
       return;
@@ -48,18 +55,23 @@ class _RegistroState extends State<Registro> {
       setState(() => _error = 'Ingresa un correo válido.');
       return;
     }
-    if (password.length < 6) {
-      setState(() => _error = 'La contraseña debe tener mínimo 6 caracteres.');
+    if (password.length < 6 ||
+        !password.contains(RegExp(r'[A-Z]')) ||
+        !password.contains(RegExp(r'[0-9]')) ||
+        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+      setState(() => _error = 'La contraseña no cumple con todos los requisitos.');
       return;
     }
     if (password != _confirmar.text) {
       setState(() => _error = 'Las contraseñas no coinciden.');
       return;
     }
+
     setState(() {
       _cargando = true;
       _error = null;
     });
+
     try {
       final response = await ApiService.post(ApiRoutes.register, {
         'nombre': nombre,
@@ -75,11 +87,10 @@ class _RegistroState extends State<Registro> {
           builder: (_) => Verificarcuenta(
             correo: correo,
             emailEnviado: emailEnviado,
-            mensajeInicial:
-                response['mensaje']?.toString() ??
+            mensajeInicial: response['mensaje']?.toString() ??
                 (emailEnviado
                     ? 'Enviamos un código de verificación a tu correo.'
-                    : 'La cuenta se creó, pero no pudimos enviar el código. Usa “Reenviar código” para solicitar otro.'),
+                    : 'La cuenta se creó, pero no pudimos enviar el código.'),
           ),
         ),
       );
@@ -94,8 +105,34 @@ class _RegistroState extends State<Registro> {
     }
   }
 
+  Widget _buildRequisito(String texto, bool cumple) {
+    return Row(
+      children: [
+        Icon(
+          cumple ? Icons.check_circle : Icons.circle_outlined,
+          size: 14,
+          color: cumple ? Colors.greenAccent : Colors.green,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          texto,
+          style: TextStyle(
+            color: cumple ? Colors.greenAccent : Colors.green,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final p = _contrasena.text;
+    final l6 = p.length >= 6;
+    final may = p.contains(RegExp(r'[A-Z]'));
+    final num = p.contains(RegExp(r'[0-9]'));
+    final sig = p.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'));
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -130,6 +167,23 @@ class _RegistroState extends State<Registro> {
                     color: Colors.white70,
                   ),
                   onPressed: () => setState(() => _ocultarPass = !_ocultarPass),
+                ),
+              ),
+              const SizedBox(height: 6),
+              // Indicadores de requisitos de contraseña
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildRequisito('Mínimo 6 caracteres', l6),
+                    const SizedBox(height: 2),
+                    _buildRequisito('Al menos una mayúscula', may),
+                    const SizedBox(height: 2),
+                    _buildRequisito('Al menos un número', num),
+                    const SizedBox(height: 2),
+                    _buildRequisito('Al menos un signo especial (!@#\$...)', sig),
+                  ],
                 ),
               ),
               const SizedBox(height: 10),
@@ -178,3 +232,4 @@ class _RegistroState extends State<Registro> {
     );
   }
 }
+

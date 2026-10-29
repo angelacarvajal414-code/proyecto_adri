@@ -52,9 +52,12 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
       _correo.text = correo;
       setState(() => _codigoEnviado = true);
     } on ApiException catch (e) {
+      // Muestra el mensaje exacto que envía el backend (ej. "El correo no está registrado")
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'No se pudo enviar el código.');
+      if (mounted) {
+        setState(() => _error = 'No se pudo conectar con el servidor.');
+      }
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -62,7 +65,7 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
 
   void _irNuevaPass() {
     if (!RegExp(r'^\d{6}$').hasMatch(_codigo.text.trim())) {
-      setState(() => _error = 'Ingresa el código recibido.');
+      setState(() => _error = 'Ingresa un código válido de 6 dígitos.');
       return;
     }
     Navigator.push(
@@ -97,7 +100,7 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
                 const SizedBox(height: 10),
                 AuthTextField(
                   controller: _codigo,
-                  hint: 'Código',
+                  hint: 'Código de verificación',
                   keyboardType: TextInputType.number,
                 ),
               ],
