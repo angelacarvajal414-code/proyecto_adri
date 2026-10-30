@@ -2,14 +2,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 class HomeHero extends StatelessWidget {
-  const HomeHero({
-    super.key,
-    required this.saludo,
-    required this.onExplorar,
-  });
+  const HomeHero({super.key, required this.saludo});
 
   final String saludo;
-  final VoidCallback onExplorar;
 
   @override
   Widget build(BuildContext context) {
@@ -24,29 +19,52 @@ class HomeHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            saludo,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+            'BIENVENIDO',
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Sabores del Rincón, listos para ti.',
+          Text(
+            saludo,
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 22,
+              fontSize: 20,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
           const Text(
-            'Explora nuestro menú y encuentra tu próximo plato favorito.',
-            style: TextStyle(color: AppColors.textSecondary),
+            'MISIÓN',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Ofrecer platos preparados con dedicación, ingredientes de calidad '
+            'y el sabor casero que hace sentir a cada cliente como en casa.',
+            style: TextStyle(color: AppColors.textSecondary, height: 1.5),
           ),
           const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: onExplorar,
-            style: AppTheme.primaryButtonStyle(height: 46),
-            icon: const Icon(Icons.restaurant_menu),
-            label: const Text('EXPLORAR MENÚ'),
+          const Text(
+            'VISIÓN',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Ser un restaurante reconocido por su sabor, atención cercana y '
+            'rapidez, creando momentos especiales alrededor de la buena comida.',
+            style: TextStyle(color: AppColors.textSecondary, height: 1.5),
           ),
         ],
       ),

@@ -45,7 +45,7 @@ class ProductoDetalleHeader extends StatelessWidget {
         Text(precio, style: const TextStyle(color: Colors.white70, fontSize: 16)),
         const SizedBox(height: 4),
         Text(
-          disponible ? 'Disponible · Stock: $stock' : 'Agotado',
+          disponible ? 'Disponible' : 'Agotado',
           style: TextStyle(
             color: disponible ? AppColors.available : Colors.redAccent,
             fontWeight: FontWeight.w600,

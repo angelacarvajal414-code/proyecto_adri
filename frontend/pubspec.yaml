@@ -42,6 +42,10 @@ flutter:
     - assets/imagenes/pescadofrito.jpg
     - assets/imagenes/lentejas.jpg
     - assets/imagenes/ajiaco.jpg
+    - assets/imagenes/sancocho.jpg
+    - assets/imagenes/arroz_paisa.jpg
+    - assets/imagenes/alitas-BBQ.jpg
+    
   
 flutter_launcher_icons:
   android: "launcher_icon"

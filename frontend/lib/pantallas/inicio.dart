@@ -94,19 +94,6 @@ class _HomeState extends State<Home> {
               ),
             ),
             const SizedBox(height: 20),
-            HomeHero(saludo: saludo, onExplorar: _abrirMenu),
-            const SizedBox(height: 24),
-            const Text(
-              'PLATOS DE NUESTRO RINCÓN',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const HomeDestacados(platos: _destacados),
-            const SizedBox(height: 24),
             TextField(
               controller: _busquedaCtrl,
               onChanged: (v) => setState(() => _busqueda = v.trim()),
@@ -143,6 +130,17 @@ class _HomeState extends State<Home> {
                 ),
               ),
             ),
+            const SizedBox(height: 24),
+            const Text(
+              'PLATOS DE NUESTRO RINCÓN',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const HomeDestacados(platos: _destacados),
             const SizedBox(height: 20),
             Row(
               children: [
@@ -182,6 +180,8 @@ class _HomeState extends State<Home> {
               ),
               onPedir: _agregar,
             ),
+            const SizedBox(height: 24),
+            HomeHero(saludo: saludo),
           ],
         ),
       ),
