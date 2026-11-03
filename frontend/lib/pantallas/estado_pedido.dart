@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../components/primary_button.dart';
+import '../components/order_delay_chatbox.dart';
 import '../components/screen_header.dart';
 import '../components/timeline_estado.dart';
 import '../services/api_service.dart';
 import '../services/pedido_cliente_service.dart';
+import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'menu.dart';
 
@@ -53,6 +55,26 @@ class _EstadoPedidoState extends State<EstadoPedido> {
     }
   }
 
+  Future<void> _abrirChatRetraso() async {
+    final userId = widget.usuario?['id'] ?? SessionService.instancia.userId;
+    final orderId = _pedido['id'];
+    if (userId == null || orderId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar el pedido o usuario.'),
+        ),
+      );
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.black,
+      builder: (_) => OrderDelayChatbox(orderId: orderId, userId: userId),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final estado = _pedido['estado']?.toString() ?? 'Preparando';
@@ -98,6 +120,11 @@ class _EstadoPedidoState extends State<EstadoPedido> {
               else
                 TimelineEstado(estadoActual: estado),
               const Spacer(),
+              PrimaryButton(
+                label: 'REPORTAR RETRASO',
+                onPressed: _abrirChatRetraso,
+              ),
+              const SizedBox(height: 10),
               PrimaryButton(label: 'ACTUALIZAR', onPressed: _refrescar),
               const SizedBox(height: 10),
               PrimaryButton(
@@ -106,10 +133,8 @@ class _EstadoPedidoState extends State<EstadoPedido> {
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => Menu(
-                        token: widget.token,
-                        usuario: widget.usuario,
-                      ),
+                      builder: (_) =>
+                          Menu(token: widget.token, usuario: widget.usuario),
                     ),
                     (_) => false,
                   );

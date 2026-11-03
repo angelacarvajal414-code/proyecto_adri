@@ -1,35 +1,83 @@
 import { BrevoClient } from '@getbrevo/brevo';
 
+const isValidEmail = (email) =>
+    typeof email === 'string' &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+export class EmailDeliveryError extends Error {
+    constructor(message, statusCode = 502) {
+        super(message);
+        this.name = 'EmailDeliveryError';
+        this.statusCode = statusCode;
+    }
+}
+
 export const enviarCorreoTransaccional = async ({
     emailDestino,
     nombreDestino,
     asunto,
     htmlContent
 }) => {
-    const apiKey = process.env.BREVO_API_KEY;
-    const emailRemitente = process.env.EMAIL_USER;
+    const apiKey = process.env.BREVO_API_KEY?.trim();
+    const remitenteConfigurado = process.env.EMAIL_FROM_USER?.trim();
+    const emailRemitente = isValidEmail(remitenteConfigurado)
+        ? remitenteConfigurado
+        : process.env.EMAIL_USER?.trim();
 
-    if (!apiKey || !emailRemitente) {
-        throw new Error('Falta configurar BREVO_API_KEY o EMAIL_USER');
+    if (!apiKey || !isValidEmail(emailRemitente)) {
+        throw new EmailDeliveryError(
+            'El envío de correo no está configurado. Revisa BREVO_API_KEY y el remitente EMAIL_FROM_USER o EMAIL_USER.',
+            500
+        );
+    }
+
+    if (remitenteConfigurado && !isValidEmail(remitenteConfigurado)) {
+        console.warn(
+            'EMAIL_FROM_USER no tiene un formato de correo válido; se usará EMAIL_USER como remitente.'
+        );
     }
 
     const brevo = new BrevoClient({ apiKey });
 
-    // Método compatible con el cliente moderno de Brevo
-    return brevo.transactionalEmails.sendTransacEmail({
-        subject: asunto,
-        sender: {
-            name: process.env.EMAIL_FROM_NAME || 'El Rincón de Adri',
-            email: emailRemitente
-        },
-        to: [
-            {
-                email: emailDestino,
-                name: nombreDestino
-            }
-        ],
-        htmlContent
-    });
+    try {
+        return await brevo.transactionalEmails.sendTransacEmail({
+            subject: asunto,
+            sender: {
+                name: process.env.EMAIL_FROM_NAME || 'El Rincón de Adri',
+                email: emailRemitente
+            },
+            to: [
+                {
+                    email: emailDestino,
+                    name: nombreDestino
+                }
+            ],
+            htmlContent
+        });
+    } catch (error) {
+        const statusCode = Number(error?.statusCode ?? error?.response?.status);
+        const providerMessage = error instanceof Error
+            ? error.message
+            : 'Error desconocido';
+        const safeProviderMessage = [apiKey, emailDestino, emailRemitente]
+            .filter(Boolean)
+            .reduce(
+                (message, sensitiveValue) =>
+                    message.split(sensitiveValue).join('[redacted]'),
+                providerMessage
+            );
+
+        console.error('Brevo rechazó o no pudo procesar el correo:', {
+            statusCode: Number.isInteger(statusCode) ? statusCode : undefined,
+            message: safeProviderMessage
+        });
+
+        const message = statusCode === 401 || statusCode === 403
+            ? 'Brevo rechazó el envío. Verifica que la API key esté activa y que el remitente esté verificado en Brevo.'
+            : 'No se pudo enviar el correo mediante Brevo. Verifica la configuración del remitente y vuelve a intentarlo.';
+
+        throw new EmailDeliveryError(message);
+    }
 };
 
 export const enviarCodigoVerificacion = async (emailDestino, nombreDestino, codigo) => {

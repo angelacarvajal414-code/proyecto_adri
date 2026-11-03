@@ -11,7 +11,10 @@ import {
     actualizarUsuario
 } from "../models/user-model.js";
 
-import { enviarCorreoTransaccional } from "../services/emailServices.js";
+import {
+    EmailDeliveryError,
+    enviarCorreoTransaccional
+} from "../services/emailServices.js";
 
 
 // ==========================================
@@ -242,15 +245,17 @@ export const forgotPassword = async (
 
         console.error(
             "Error al enviar código de recuperación:",
-            error
+            error instanceof Error ? error.message : "Error desconocido"
         );
 
+        if (error instanceof EmailDeliveryError) {
+            return res.status(error.statusCode).json({
+                error: error.message
+            });
+        }
 
         return res.status(500).json({
-
-            error:
-                "Error al enviar el código de recuperación"
-
+            error: "No se pudo completar la solicitud de recuperación"
         });
 
     }

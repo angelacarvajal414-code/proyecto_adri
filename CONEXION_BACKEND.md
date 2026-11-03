@@ -85,3 +85,74 @@ flutter:
 ## 7. Copiar al frontend del repo
 
 Copia el contenido de este `lib/` y `assets/` dentro de `proyecto_adri/frontend/`.
+
+## 8. Reportar retrasos de pedidos por WhatsApp
+
+Configura estas variables en `backend/.env` con los datos de WhatsApp Business
+de Meta. El teléfono del administrador debe incluir el código de país, sin `+`
+ni espacios:
+
+```env
+WHATSAPP_PHONE_ID=ID_DEL_TELEFONO_DE_WHATSAPP_BUSINESS
+WHATSAPP_ACCESS_TOKEN=TOKEN_DE_ACCESO_DE_META
+ADMIN_PHONE_NUMBER=573001234567
+```
+
+Antes de habilitar el endpoint `POST /api/orders/report-delay`, ejecuta
+`backend/migrations/20261103_reportes_retraso.sql` en el SQL Editor de Supabase.
+El endpoint requiere un token Bearer, comprueba que el usuario autenticado sea
+el propietario del pedido y guarda el mensaje en `reportes_retraso` antes de
+enviar la plantilla `notificacion_retraso` por WhatsApp. El cliente envía el
+contenido como `message`; el backend también admite `reason` para otros
+consumidores.
+
+## 9. Inicio de sesión con Google
+
+El botón Flutter obtiene un ID token de Google y lo envía a
+`POST /api/auth/google` como `idToken`. El backend verifica la firma y audiencia,
+registra o busca al usuario en Supabase y devuelve el JWT de la aplicación.
+`GOOGLE_CLIENT_ID` en `backend/.env` debe ser el ID OAuth de tipo aplicación
+web que se usa como audiencia del servidor. Flutter usa este mismo ID como
+valor predeterminado para web y como client ID del servidor en Android; se
+puede reemplazar con `--dart-define` para otros entornos.
+
+En web ya está listo con el valor predeterminado. Registra el origen de la app
+(por ejemplo, `http://localhost:8769` en desarrollo) como origen JavaScript
+autorizado del cliente OAuth. Para Android, configura el paquete y la huella
+SHA-1 en Google Cloud Console:
+
+```powershell
+# Android (com.example.rincon_de_adri y SHA-1 de la firma correspondiente)
+flutter run -d android
+```
+
+En iOS/macOS, además del ID web del servidor, configura el ID OAuth nativo de
+iOS y el URL scheme `REVERSED_CLIENT_ID` que Google proporciona en
+`ios/Runner/Info.plist`:
+
+```powershell
+flutter run -d ios --dart-define="GOOGLE_IOS_CLIENT_ID=ID_IOS_DE_GOOGLE"
+```
+
+Para una compilación desplegada, incluye los mismos `--dart-define` en el
+comando de build. Los client IDs no son claves secretas; no incluyas nunca la
+API key de Google ni la clave JWT en Flutter. Después de cambiar
+`GOOGLE_CLIENT_ID` en el backend, reinicia o vuelve a desplegar el servidor.
+
+## 10. Recuperación de contraseña por correo
+
+El backend envía los códigos con la API de Brevo. Configura en `backend/.env`
+una API key activa y una dirección remitente verificada en Brevo:
+
+```env
+BREVO_API_KEY=tu_api_key_de_brevo
+EMAIL_FROM_USER=remitente-verificado@tudominio.com
+EMAIL_FROM_NAME=El Rincón de Adri
+```
+
+Si `EMAIL_FROM_USER` está vacío o no tiene formato de correo, el backend usa
+`EMAIL_USER` como remitente alternativo. La dirección elegida debe estar
+verificada en Brevo. Después de cambiar estas variables, reinicia o vuelve a
+desplegar el backend. Los errores HTTP de recuperación ahora indican si Brevo
+rechazó el envío o si falta configuración; el detalle técnico se registra en
+la consola del servidor sin imprimir la API key.

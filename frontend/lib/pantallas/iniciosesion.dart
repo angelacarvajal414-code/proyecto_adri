@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
@@ -17,17 +19,144 @@ class Iniciosesion extends StatefulWidget {
 }
 
 class _IniciosesionState extends State<Iniciosesion> {
+  static const _googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue:
+        '929559927183-d8qndb2b0ejqdu3hl5c013rq7906mkj7.apps.googleusercontent.com',
+  );
+  static const _googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue:
+        '929559927183-d8qndb2b0ejqdu3hl5c013rq7906mkj7.apps.googleusercontent.com',
+  );
+  static const _googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+  );
+  static final _googleSignIn = GoogleSignIn.instance;
+  static Future<void>? _googleInitialization;
+
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _ocultarPassword = true;
   bool _cargando = false;
   String? _errorMensaje;
 
+  Future<void> _inicializarGoogleSignIn() {
+    final initialization = _googleInitialization;
+    if (initialization != null) return initialization;
+
+    final Future<void> nextInitialization;
+    if (kIsWeb) {
+      if (_googleWebClientId.isEmpty) {
+        throw StateError(
+          'Falta configurar GOOGLE_WEB_CLIENT_ID para iniciar sesión con Google en web.',
+        );
+      }
+      nextInitialization = _googleSignIn.initialize(
+        clientId: _googleWebClientId,
+      );
+    } else {
+      if (_googleServerClientId.isEmpty) {
+        throw StateError(
+          'Falta configurar GOOGLE_SERVER_CLIENT_ID para validar el token en el backend.',
+        );
+      }
+
+      final clientId = switch (defaultTargetPlatform) {
+        TargetPlatform.iOS || TargetPlatform.macOS => _googleIosClientId,
+        TargetPlatform.android => null,
+        _ => throw StateError(
+          'El inicio con Google no está configurado para esta plataforma.',
+        ),
+      };
+
+      if (defaultTargetPlatform != TargetPlatform.android &&
+          (clientId == null || clientId.isEmpty)) {
+        throw StateError(
+          'Falta configurar GOOGLE_IOS_CLIENT_ID para esta plataforma.',
+        );
+      }
+
+      nextInitialization = _googleSignIn.initialize(
+        clientId: clientId,
+        serverClientId: _googleServerClientId,
+      );
+    }
+
+    _googleInitialization = nextInitialization;
+    return nextInitialization;
+  }
+
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _iniciarSesionConGoogle() async {
+    if (_cargando) return;
+
+    setState(() {
+      _cargando = true;
+      _errorMensaje = null;
+    });
+
+    try {
+      await _inicializarGoogleSignIn();
+      if (!_googleSignIn.supportsAuthenticate()) {
+        throw StateError(
+          'Esta plataforma no permite iniciar sesión con el selector de Google.',
+        );
+      }
+
+      final googleUser = await _googleSignIn.authenticate();
+      final idToken = googleUser.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError(
+          'Google no devolvió un ID token. Revisa los client IDs de OAuth.',
+        );
+      }
+
+      final response = await ApiService.post(ApiRoutes.google, {
+        'idToken': idToken,
+      });
+      if (!mounted) return;
+
+      final token = response['token'];
+      final usuarioResponse = response['usuario'];
+      if (token is! String || token.isEmpty || usuarioResponse is! Map) {
+        throw const ApiException(
+          'El servidor devolvió una respuesta de inicio de sesión inválida.',
+        );
+      }
+
+      SessionService.instancia.setSession(
+        token: token,
+        usuario: Map<String, dynamic>.from(usuarioResponse),
+      );
+      irHomePorRol(context);
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) return;
+      if (mounted) {
+        setState(() {
+          _errorMensaje =
+              error.description ?? 'No se pudo autenticar la cuenta de Google.';
+        });
+      }
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _errorMensaje = error.message);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _errorMensaje = error is StateError
+              ? error.message
+              : 'No se pudo iniciar sesión con Google. $error';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
   }
 
   Future<void> _iniciarSesion() async {
@@ -171,20 +300,55 @@ class _IniciosesionState extends State<Iniciosesion> {
                   style: AppTheme.primaryButtonStyle(height: 54),
                   child: Text(_cargando ? 'INGRESANDO...' : 'INICIAR SESIÓN'),
                 ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const Registro()),
-                  ),
-                  child: const Text(
-                    'Crear cuenta',
-                    style: TextStyle(
-                      color: Colors.white,
-                      decoration: TextDecoration.underline,
-                      fontWeight: FontWeight.bold,
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: _cargando ? null : _iniciarSesionConGoogle,
+                        child: _cargando
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Iniciar con Google',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  decoration: TextDecoration.underline,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextButton(
+                        onPressed: _cargando
+                            ? null
+                            : () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const Registro(),
+                                ),
+                              ),
+                        child: const Text(
+                          'Crear cuenta',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            decoration: TextDecoration.underline,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (_errorMensaje != null) ...[
                   const SizedBox(height: 16),

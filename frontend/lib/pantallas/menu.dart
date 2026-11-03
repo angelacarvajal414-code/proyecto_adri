@@ -7,7 +7,6 @@ import '../components/loading_view.dart';
 import '../components/menu_product_card.dart';
 import '../components/nav_cliente_actions.dart';
 import '../components/screen_header.dart';
-import '../services/carrito_service.dart';
 import '../services/menu_cliente_service.dart';
 import '../theme/app_theme.dart';
 import 'producto_detalle.dart';
@@ -23,7 +22,6 @@ class Menu extends StatefulWidget {
 class _MenuState extends State<Menu> {
   static const int _currentIndex = 1;
   late Future<List<Map<String, dynamic>>> _menu;
-  final CarritoService _carrito = CarritoService.instancia;
 
   @override
   void initState() {
@@ -33,21 +31,17 @@ class _MenuState extends State<Menu> {
 
   void _recargar() => setState(() => _menu = MenuClienteService.disponibles());
 
-  void _agregar(Map<String, dynamic> item) {
-    try {
-      _carrito.agregar(item);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('${MenuClienteService.nombre(item)} agregado.'),
-          ),
-        );
-    } on FormatException catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
-    }
+  void _abrirDetalle(Map<String, dynamic> item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductoDetalle(
+          item: item,
+          token: widget.token,
+          usuario: widget.usuario,
+        ),
+      ),
+    );
   }
 
   @override
@@ -109,7 +103,7 @@ class _MenuState extends State<Menu> {
                         crossAxisCount: cols,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        // Se ajustó ligeramente a 0.69 para dar más altura 
+                        // Se ajustó ligeramente a 0.69 para dar más altura
                         // y evitar el desbordamiento de 2.4 píxeles en las tarjetas.
                         childAspectRatio: 0.69,
                       ),
@@ -124,19 +118,8 @@ class _MenuState extends State<Menu> {
                                 precio: MenuClienteService.precioLabel(item),
                                 disponible: MenuClienteService.disponible(item),
                                 imagen: MenuClienteService.imagen(item),
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => ProductoDetalle(
-                                        item: item,
-                                        token: widget.token,
-                                        usuario: widget.usuario,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                onPedir: () => _agregar(item),
+                                onTap: () => _abrirDetalle(item),
+                                onPedir: () => _abrirDetalle(item),
                               ),
                             ),
                             // Pequeño SizedBox de seguridad por si la pantalla es muy justa

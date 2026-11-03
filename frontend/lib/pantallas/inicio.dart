@@ -6,7 +6,6 @@ import '../components/home_hero.dart';
 import '../components/home_menu_preview.dart';
 import '../components/nav_cliente_actions.dart';
 import '../components/screen_header.dart';
-import '../services/carrito_service.dart';
 import '../services/menu_cliente_service.dart';
 import '../theme/app_theme.dart';
 import 'menu.dart';
@@ -55,21 +54,17 @@ class _HomeState extends State<Home> {
     );
   }
 
-  void _agregar(Map<String, dynamic> item) {
-    try {
-      CarritoService.instancia.agregar(item);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('${MenuClienteService.nombre(item)} agregado.'),
-          ),
-        );
-    } on FormatException catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
-    }
+  void _abrirDetalle(Map<String, dynamic> item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductoDetalle(
+          item: item,
+          token: widget.token,
+          usuario: widget.usuario,
+        ),
+      ),
+    );
   }
 
   @override
@@ -168,17 +163,8 @@ class _HomeState extends State<Home> {
               busqueda: _busqueda,
               onRetry: () =>
                   setState(() => _menu = MenuClienteService.disponibles()),
-              onTapItem: (item) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ProductoDetalle(
-                    item: item,
-                    token: widget.token,
-                    usuario: widget.usuario,
-                  ),
-                ),
-              ),
-              onPedir: _agregar,
+              onTapItem: _abrirDetalle,
+              onPedir: _abrirDetalle,
             ),
             const SizedBox(height: 24),
             HomeHero(saludo: saludo),

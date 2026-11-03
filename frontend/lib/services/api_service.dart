@@ -163,6 +163,7 @@ abstract class ApiRoutes {
   static const misPedidos = '/api/pedidos/mis-pedidos';
   static String pedido(Object id) => '/api/pedidos/$id';
   static String pedidoEstado(Object id) => '/api/pedidos/$id/estado';
+  static const reportarRetraso = '/api/orders/report-delay';
   static const resenas = '/api/resenas/';
   static const misResenas = '/api/resenas/mis-resenas';
   static String resena(Object id) => '/api/resenas/$id';

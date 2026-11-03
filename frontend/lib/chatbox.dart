@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/services/chatadri.dart'; // Asegúrate de importar el archivo donde está la clase Chatadri
+
+import 'services/chatadri.dart';
 
 class ChatBox extends StatefulWidget {
   const ChatBox({super.key});
@@ -12,10 +13,10 @@ class _ChatBoxState extends State<ChatBox> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  // Lista local para gestionar los mensajes de la conversación
   final List<Map<String, dynamic>> _mensajes = [
     {
-      'texto': '¡Hola! Bienvenid@ al Rincón de Adri. ¿En qué te puedo ayudar hoy?',
+      'texto':
+          '¡Hola! Bienvenid@ al Rincón de Adri. ¿En qué te puedo ayudar hoy?',
       'isUser': false,
     },
   ];
@@ -24,9 +25,8 @@ class _ChatBoxState extends State<ChatBox> {
 
   Future<void> _enviarMensaje() async {
     final texto = _controller.text.trim();
-    if (texto.isEmpty) return;
+    if (texto.isEmpty || _cargando) return;
 
-    // 1. Agregar el mensaje del usuario al chat
     setState(() {
       _mensajes.add({'texto': texto, 'isUser': true});
       _cargando = true;
@@ -35,30 +35,26 @@ class _ChatBoxState extends State<ChatBox> {
     _controller.clear();
     _hacerScrollAlFinal();
 
-    // 2. Llamar a la API del Backend (Node.js/Groq)
     try {
       final respuestaBot = await Chatadri.enviarMensaje(texto);
 
-      if (mounted) {
-        setState(() {
-          _mensajes.add({'texto': respuestaBot, 'isUser': false});
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add({'texto': respuestaBot, 'isUser': false});
+      });
+      _hacerScrollAlFinal();
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _mensajes.add({
-            'texto': 'Ocurrió un problema de conexión al procesar tu solicitud.',
-            'isUser': false,
-          });
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add({
+          'texto': 'Ocurrió un problema de conexión al procesar tu solicitud.',
+          'isUser': false,
         });
-      }
+      });
+      _hacerScrollAlFinal();
     } finally {
       if (mounted) {
-        setState(() {
-          _cargando = false;
-        });
-        _hacerScrollAlFinal();
+        setState(() => _cargando = false);
       }
     }
   }
@@ -94,7 +90,7 @@ class _ChatBoxState extends State<ChatBox> {
             CircleAvatar(
               radius: 18,
               backgroundColor: Color(0xFF2A2A2A),
-              backgroundImage: AssetImage('assets/images/avatarchatBox.jpg'),
+              backgroundImage: AssetImage('assets/imagenes/avatarchatBox.jpg'),
             ),
             SizedBox(width: 10),
             Text(
@@ -110,7 +106,6 @@ class _ChatBoxState extends State<ChatBox> {
       ),
       body: Column(
         children: [
-          // Área del chat
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -145,14 +140,13 @@ class _ChatBoxState extends State<ChatBox> {
 
                 final msg = _mensajes[index];
                 return _MessageBubble(
-                  text: msg['texto'],
-                  isUser: msg['isUser'],
+                  text: msg['texto'] as String,
+                  isUser: msg['isUser'] as bool,
                 );
               },
             ),
           ),
 
-          // Campo de entrada y botón enviar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             color: const Color(0xFF1E1E1E),
@@ -161,8 +155,11 @@ class _ChatBoxState extends State<ChatBox> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
+                    enabled: !_cargando,
                     style: const TextStyle(color: Colors.white),
                     textInputAction: TextInputAction.send,
+                    minLines: 1,
+                    maxLines: 4,
                     onSubmitted: (_) => _enviarMensaje(),
                     decoration: InputDecoration(
                       hintText: 'Escribe tu mensaje...',
@@ -192,15 +189,11 @@ class _ChatBoxState extends State<ChatBox> {
   }
 }
 
-// Componente para pintar los globos de diálogo (Message Bubbles)
 class _MessageBubble extends StatelessWidget {
   final String text;
   final bool isUser;
 
-  const _MessageBubble({
-    required this.text,
-    required this.isUser,
-  });
+  const _MessageBubble({required this.text, required this.isUser});
 
   @override
   Widget build(BuildContext context) {

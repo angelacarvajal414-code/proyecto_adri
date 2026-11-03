@@ -41,4 +41,16 @@ class PedidoClienteService {
     if (p is Map) return Map<String, dynamic>.from(p);
     throw const FormatException('Pedido inválido.');
   }
+
+  static Future<Map<String, dynamic>> reportarRetraso({
+    required Object orderId,
+    required Object userId,
+    required String message,
+  }) {
+    return ApiService.post(ApiRoutes.reportarRetraso, {
+      'order_id': orderId,
+      'user_id': userId,
+      'message': message,
+    });
+  }
 }

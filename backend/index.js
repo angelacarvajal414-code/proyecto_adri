@@ -12,6 +12,7 @@ import mesasRoutes from "./routers/mesas.js";
 import menuRoutes from "./routers/menu.js";
 import categoriasRoutes from "./routers/categorias.js";
 import adicionalesRoutes from "./routers/adicionales.js";
+import ordersRoutes from "./routers/orders.js";
 import cors from "cors";
 
 //cargamos las variables
@@ -52,6 +53,7 @@ app.use("/api/mesas",mesasRoutes);
 app.use("/api/menu", menuRoutes);
 app.use("/api/categorias", categoriasRoutes);
 app.use("/api/adicionales", adicionalesRoutes);
+app.use("/api/orders", ordersRoutes);
 
 
 
