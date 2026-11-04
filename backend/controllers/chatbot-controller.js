@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import Groq from "groq-sdk";
 import { supabase } from "../config/supabase.js";
+import { obtenerMenuDisponible } from "../models/menu-model.js";
 
 let groq;
 
@@ -52,6 +53,14 @@ const RESPUESTA_CONTACTO_WHATSAPP =
     "¡Con gusto! Puedes comunicarte directamente con nuestro administrador por WhatsApp usando el botón de abajo para recibir atención personalizada.";
 const RESPUESTA_WHATSAPP_NO_CONFIGURADO =
     "¡Con gusto te orientamos! En este momento el contacto directo por WhatsApp no está disponible. ¿En qué más puedo ayudarte sobre nuestro restaurante?";
+const OPCIONES_RAPIDAS = [
+    { label: "Menú del día", icon: "🍽️", payload: "VER_MENU_DIA" },
+    {
+        label: "Comunicación con el administrador",
+        icon: "📞",
+        payload: "HABLAR_CON_ADMINISTRADOR"
+    }
+];
 
 const crearUrlWhatsAppAdministrador = () => {
     const telefono = process.env.ADMIN_PHONE_NUMBER?.replace(/\D/g, "");
@@ -101,6 +110,40 @@ export const chatearConAdri = async (req, res) => {
 
         const mensajeLimpio = mensaje.trim();
         idSesionValido = sesionId || randomUUID();
+        const payload = mensajeLimpio.toUpperCase();
+
+        if (payload === "VER_MENU_DIA") {
+            const { data: menu, error } = await obtenerMenuDisponible();
+            if (error) {
+                console.error("Error al consultar el menú disponible:", {
+                    code: error.code,
+                    message: error.message
+                });
+                return res.status(500).json({
+                    message: "No se pudo consultar el menú disponible."
+                });
+            }
+
+            const platos = (menu || [])
+                .map((item) => Array.isArray(item.productos) ? item.productos[0] : item.productos)
+                .filter(Boolean);
+            const respuesta = platos.length
+                ? `Estos son los platos disponibles en nuestro menú:\n\n${platos
+                    .map((plato) => `• ${plato.nombre}: $${Number(plato.precio).toLocaleString("es-CO")} COP`)
+                    .join("\n")}\n\n¿Te gustaría conocer más sobre alguno?`
+                : "En este momento no hay platos disponibles en el menú. ¿Puedo ayudarte con otra consulta del restaurante?";
+
+            await guardarConversacion(
+                idSesionValido,
+                usuarioId,
+                "Menú del día",
+                respuesta
+            );
+            return res.status(200).json({
+                respuesta,
+                sesionId: idSesionValido
+            });
+        }
 
         const palabrasMensaje = mensajeLimpio
             .normalize("NFD")
@@ -128,7 +171,11 @@ export const chatearConAdri = async (req, res) => {
             "reclamaciones",
             "soporte"
         ]);
+        const mensajeParaGuardar = payload === "HABLAR_CON_ADMINISTRADOR"
+            ? "Comunicación con el administrador"
+            : mensajeLimpio;
         const solicitaContactoHumano =
+            payload === "HABLAR_CON_ADMINISTRADOR" ||
             palabrasMensaje.some((palabra) => palabrasContacto.has(palabra)) ||
             /\bcomunic(a|ame|arme)\b.{0,30}\b(administrador|asesor|asesora|humano|humana)\b/.test(
                 mensajeLimpio
@@ -142,7 +189,7 @@ export const chatearConAdri = async (req, res) => {
                 ? RESPUESTA_CONTACTO_WHATSAPP
                 : RESPUESTA_WHATSAPP_NO_CONFIGURADO;
 
-            await guardarConversacion(idSesionValido, usuarioId, mensajeLimpio, respuesta);
+            await guardarConversacion(idSesionValido, usuarioId, mensajeParaGuardar, respuesta);
             return res.status(200).json({
                 respuesta,
                 sesionId: idSesionValido,
@@ -349,7 +396,12 @@ ${detalleProductoEncontrado}
         // 6. Respuesta JSON compatible con el Frontend de Flutter
         return res.status(200).json({
             respuesta: respuestaTexto,
-            sesionId: idSesionValido
+            sesionId: idSesionValido,
+            ...(palabrasMensaje.some((palabra) =>
+                ["hola", "buenas", "buenos", "saludos"].includes(palabra)
+            )
+                ? { quickReplies: OPCIONES_RAPIDAS }
+                : {})
         });
 
     } catch (error) {

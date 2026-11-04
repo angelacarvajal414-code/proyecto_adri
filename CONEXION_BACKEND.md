@@ -75,6 +75,11 @@ un diagnóstico sin mostrar la clave y la aplicación muestra el detalle devuelt
 por la API. No compartas ni publiques la clave.
 La consulta del catálogo usa `productos.id_producto`, `nombre`, `descripcion` y
 `precio`, según el esquema que utiliza el resto del backend.
+El saludo del chat ofrece las opciones rápidas `VER_MENU_DIA` y
+`HABLAR_CON_ADMINISTRADOR`. La primera consulta el menú disponible en Supabase;
+la segunda devuelve el botón de WhatsApp cuando `ADMIN_PHONE_NUMBER` está
+configurado. Al seleccionar una opción, Flutter muestra su etiqueta y envía el
+payload al backend.
 
 ## 5. Registros pendientes de verificación
 
@@ -115,7 +120,7 @@ contacto directo de WhatsApp dentro del chat:
 ```env
 WHATSAPP_PHONE_ID=ID_DEL_TELEFONO_DE_WHATSAPP_BUSINESS
 WHATSAPP_ACCESS_TOKEN=TOKEN_DE_ACCESO_DE_META
-ADMIN_PHONE_NUMBER=573001234567
+ADMIN_PHONE_NUMBER=573132672986
 ```
 
 Antes de habilitar el endpoint `POST /api/orders/report-delay`, ejecuta
