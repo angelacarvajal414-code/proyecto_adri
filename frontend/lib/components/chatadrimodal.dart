@@ -5,6 +5,7 @@ import '../services/chatadri.dart';
 import 'chatborbuja.dart';
 import 'chatinputfield.dart';
 import 'chathearden.dart';
+import 'quick_replies_widget.dart';
 
 class ChatAdriModal extends StatefulWidget {
   const ChatAdriModal({super.key});
@@ -22,15 +23,27 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
       'role': 'bot',
       'text':
           '¡Hola! Bienvenido al restaurante Rincón de Adri. ¿Qué plato o especialidad se te antoja conocer hoy?',
+      'quickReplies': const [
+        ChatQuickReply(
+          label: 'Menú del día',
+          icon: '🍽️',
+          payload: 'VER_MENU_DIA',
+        ),
+        ChatQuickReply(
+          label: 'Comunicación con el administrador',
+          icon: '📞',
+          payload: 'HABLAR_CON_ADMINISTRADOR',
+        ),
+      ],
     },
   ];
   bool _cargando = false;
 
-  void _enviarMensaje() async {
-    final texto = _controller.text.trim();
+  void _enviarMensaje([String? textoVisible, String? payload]) async {
+    final texto = textoVisible ?? _controller.text.trim();
     if (texto.isEmpty || _cargando) return;
 
-    _controller.clear();
+    if (textoVisible == null) _controller.clear();
     setState(() {
       _mensajes.add({'role': 'user', 'text': texto});
       _cargando = true;
@@ -41,15 +54,17 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
     String respuesta;
     var showWhatsappButton = false;
     String? whatsappUrl;
+    var quickReplies = const <ChatQuickReply>[];
     try {
       final chatReply = await Chatadri.enviarMensaje(
-        texto,
+        payload ?? texto,
         sesionId: _sesionId,
       );
       respuesta = chatReply.texto;
       _sesionId = chatReply.sesionId ?? _sesionId;
       showWhatsappButton = chatReply.showWhatsappButton;
       whatsappUrl = chatReply.whatsappUrl;
+      quickReplies = chatReply.quickReplies;
     } on ApiException catch (error) {
       respuesta = error.message;
     } catch (_) {
@@ -64,6 +79,7 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
           'text': respuesta,
           'showWhatsappButton': showWhatsappButton,
           'whatsappUrl': whatsappUrl,
+          'quickReplies': quickReplies,
         });
         _cargando = false;
       });
@@ -111,11 +127,27 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
               itemCount: _mensajes.length,
               itemBuilder: (context, index) {
                 final item = _mensajes[index];
-                return ChatBurbuja(
-                  texto: item['text']!,
-                  esUsuario: item['role'] == 'user',
-                  mostrarBotonWhatsapp: item['showWhatsappButton'] == true,
-                  urlWhatsapp: item['whatsappUrl'] as String?,
+                final esUsuario = item['role'] == 'user';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ChatBurbuja(
+                      texto: item['text']!,
+                      esUsuario: esUsuario,
+                      mostrarBotonWhatsapp: item['showWhatsappButton'] == true,
+                      urlWhatsapp: item['whatsappUrl'] as String?,
+                    ),
+                    if (!esUsuario &&
+                        (item['quickReplies'] as List<ChatQuickReply>?)
+                                ?.isNotEmpty ==
+                            true)
+                      QuickRepliesWidget(
+                        options: item['quickReplies'] as List<ChatQuickReply>,
+                        enabled: !_cargando,
+                        onOptionSelected: (label, payload) =>
+                            _enviarMensaje(label, payload),
+                      ),
+                  ],
                 );
               },
             ),

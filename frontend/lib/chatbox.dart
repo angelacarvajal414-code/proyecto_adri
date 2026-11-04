@@ -5,6 +5,7 @@ import 'services/chatadri.dart';
 import 'services/pedido_cliente_service.dart';
 import 'services/session_service.dart';
 import 'components/whatsapp_contact_button.dart';
+import 'components/quick_replies_widget.dart';
 
 class ChatBox extends StatefulWidget {
   const ChatBox({super.key, this.idPedido, this.usuarioId});
@@ -34,11 +35,27 @@ class _ChatBoxState extends State<ChatBox> {
             ? '¡Hola! Soy Adri, la asistente virtual de El Rincón de Adri. Veo que consultas por el pedido #${widget.idPedido}. ¿En qué puedo ayudarte con mucho gusto?'
             : '¡Hola! Soy Adri, la asistente virtual de El Rincón de Adri. Con mucho gusto te ayudo con nuestro menú y servicios. ¿Qué te gustaría consultar?',
         'isUser': false,
+        if (widget.idPedido == null)
+          'quickReplies': const [
+            ChatQuickReply(
+              label: 'Menú del día',
+              icon: '🍽️',
+              payload: 'VER_MENU_DIA',
+            ),
+            ChatQuickReply(
+              label: 'Comunicación con el administrador',
+              icon: '📞',
+              payload: 'HABLAR_CON_ADMINISTRADOR',
+            ),
+          ],
       },
     ];
   }
 
-  Future<void> _enviarMensaje([String? textoPersonalizado]) async {
+  Future<void> _enviarMensaje([
+    String? textoPersonalizado,
+    String? payload,
+  ]) async {
     final texto = textoPersonalizado ?? _controller.text.trim();
     if (texto.isEmpty || _cargando) return;
 
@@ -52,7 +69,7 @@ class _ChatBoxState extends State<ChatBox> {
 
     try {
       final respuestaBot = await Chatadri.enviarMensaje(
-        texto,
+        payload ?? texto,
         sesionId: _sesionId,
         usuarioId: widget.usuarioId,
       );
@@ -65,6 +82,7 @@ class _ChatBoxState extends State<ChatBox> {
           'isUser': false,
           'showWhatsappButton': respuestaBot.showWhatsappButton,
           'whatsappUrl': respuestaBot.whatsappUrl,
+          'quickReplies': respuestaBot.quickReplies,
         });
       });
       _hacerScrollAlFinal();
@@ -316,6 +334,12 @@ class _ChatBoxState extends State<ChatBox> {
                   isUser: msg['isUser'] as bool,
                   showWhatsappButton: msg['showWhatsappButton'] == true,
                   whatsappUrl: msg['whatsappUrl'] as String?,
+                  quickReplies:
+                      (msg['quickReplies'] as List<ChatQuickReply>?) ??
+                      const [],
+                  onQuickReplySelected: (label, payload) =>
+                      _enviarMensaje(label, payload),
+                  quickRepliesEnabled: !_cargando,
                 );
               },
             ),
@@ -378,12 +402,18 @@ class _MessageBubble extends StatelessWidget {
   final bool isUser;
   final bool showWhatsappButton;
   final String? whatsappUrl;
+  final List<ChatQuickReply> quickReplies;
+  final void Function(String label, String payload)? onQuickReplySelected;
+  final bool quickRepliesEnabled;
 
   const _MessageBubble({
     required this.text,
     required this.isUser,
     this.showWhatsappButton = false,
     this.whatsappUrl,
+    this.quickReplies = const [],
+    this.onQuickReplySelected,
+    this.quickRepliesEnabled = true,
   });
 
   @override
@@ -416,6 +446,14 @@ class _MessageBubble extends StatelessWidget {
             if (!isUser && showWhatsappButton && whatsappUrl != null) ...[
               const SizedBox(height: 10),
               WhatsappContactButton(url: whatsappUrl!),
+            ],
+            if (!isUser && quickReplies.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              QuickRepliesWidget(
+                options: quickReplies,
+                enabled: quickRepliesEnabled,
+                onOptionSelected: onQuickReplySelected ?? (_, _) {},
+              ),
             ],
           ],
         ),
