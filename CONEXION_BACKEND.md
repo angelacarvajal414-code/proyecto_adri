@@ -109,7 +109,8 @@ Copia el contenido de este `lib/` y `assets/` dentro de `proyecto_adri/frontend/
 
 Configura estas variables en `backend/.env` con los datos de WhatsApp Business
 de Meta. El teléfono del administrador debe incluir el código de país, sin `+`
-ni espacios:
+ni espacios. `ADMIN_PHONE_NUMBER` también se utiliza para generar el botón de
+contacto directo de WhatsApp dentro del chat:
 
 ```env
 WHATSAPP_PHONE_ID=ID_DEL_TELEFONO_DE_WHATSAPP_BUSINESS

@@ -48,6 +48,20 @@ const RESPUESTA_HISTORIAL_NO_DISPONIBLE =
     "¡Con mucho gusto te atiendo! En este momento no tengo a la mano los detalles de la conversación anterior. ¿Puedes repetirme tu consulta sobre el menú o los servicios del restaurante?";
 const RESPUESTA_CONTENIDO_NO_APROPIADO =
     "Lo siento, solo puedo ayudarte con información y consultas relacionadas con nuestro menú y servicios en El Rincón de Adri. ¿Te gustaría consultar nuestros platos o servicios?";
+const RESPUESTA_CONTACTO_WHATSAPP =
+    "¡Con gusto! Puedes comunicarte directamente con nuestro administrador por WhatsApp usando el botón de abajo para recibir atención personalizada.";
+const RESPUESTA_WHATSAPP_NO_CONFIGURADO =
+    "¡Con gusto te orientamos! En este momento el contacto directo por WhatsApp no está disponible. ¿En qué más puedo ayudarte sobre nuestro restaurante?";
+
+const crearUrlWhatsAppAdministrador = () => {
+    const telefono = process.env.ADMIN_PHONE_NUMBER?.replace(/\D/g, "");
+    if (!telefono || !/^\d{8,15}$/.test(telefono)) {
+        return null;
+    }
+
+    const texto = "Hola, me comunico desde la app El Rincón de Adri para realizar una consulta.";
+    return `https://wa.me/${telefono}?text=${encodeURIComponent(texto)}`;
+};
 
 const guardarConversacion = async (sesionId, usuarioId, pregunta, respuesta) => {
     const { error } = await supabase
@@ -87,6 +101,55 @@ export const chatearConAdri = async (req, res) => {
 
         const mensajeLimpio = mensaje.trim();
         idSesionValido = sesionId || randomUUID();
+
+        const palabrasMensaje = mensajeLimpio
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(Boolean);
+        const palabrasContacto = new Set([
+            "administrador",
+            "asesor",
+            "asesora",
+            "whatsapp",
+            "humano",
+            "humana",
+            "comunicame",
+            "comunicarme",
+            "contacto",
+            "contactar",
+            "telefono",
+            "queja",
+            "quejas",
+            "reclamo",
+            "reclamos",
+            "reclamacion",
+            "reclamaciones",
+            "soporte"
+        ]);
+        const solicitaContactoHumano =
+            palabrasMensaje.some((palabra) => palabrasContacto.has(palabra)) ||
+            /\bcomunic(a|ame|arme)\b.{0,30}\b(administrador|asesor|asesora|humano|humana)\b/.test(
+                mensajeLimpio
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase()
+            );
+        if (solicitaContactoHumano) {
+            const whatsappUrl = crearUrlWhatsAppAdministrador();
+            const respuesta = whatsappUrl
+                ? RESPUESTA_CONTACTO_WHATSAPP
+                : RESPUESTA_WHATSAPP_NO_CONFIGURADO;
+
+            await guardarConversacion(idSesionValido, usuarioId, mensajeLimpio, respuesta);
+            return res.status(200).json({
+                respuesta,
+                sesionId: idSesionValido,
+                showWhatsappButton: Boolean(whatsappUrl),
+                ...(whatsappUrl ? { whatsappUrl } : {})
+            });
+        }
 
         // 1. Obtener catálogo de productos desde Supabase
         const { data: productos, error: errorProductos } = await supabase
