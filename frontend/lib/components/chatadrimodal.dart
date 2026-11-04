@@ -17,7 +17,7 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   String? _sesionId;
-  final List<Map<String, String>> _mensajes = [
+  final List<Map<String, dynamic>> _mensajes = [
     {
       'role': 'bot',
       'text':
@@ -39,6 +39,8 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
     _scrollHaciaAbajo();
 
     String respuesta;
+    var showWhatsappButton = false;
+    String? whatsappUrl;
     try {
       final chatReply = await Chatadri.enviarMensaje(
         texto,
@@ -46,6 +48,8 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
       );
       respuesta = chatReply.texto;
       _sesionId = chatReply.sesionId ?? _sesionId;
+      showWhatsappButton = chatReply.showWhatsappButton;
+      whatsappUrl = chatReply.whatsappUrl;
     } on ApiException catch (error) {
       respuesta = error.message;
     } catch (_) {
@@ -55,7 +59,12 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
 
     if (mounted) {
       setState(() {
-        _mensajes.add({'role': 'bot', 'text': respuesta});
+        _mensajes.add({
+          'role': 'bot',
+          'text': respuesta,
+          'showWhatsappButton': showWhatsappButton,
+          'whatsappUrl': whatsappUrl,
+        });
         _cargando = false;
       });
       _scrollHaciaAbajo();
@@ -105,6 +114,8 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
                 return ChatBurbuja(
                   texto: item['text']!,
                   esUsuario: item['role'] == 'user',
+                  mostrarBotonWhatsapp: item['showWhatsappButton'] == true,
+                  urlWhatsapp: item['whatsappUrl'] as String?,
                 );
               },
             ),

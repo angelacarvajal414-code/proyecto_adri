@@ -4,6 +4,7 @@ import 'services/api_service.dart';
 import 'services/chatadri.dart';
 import 'services/pedido_cliente_service.dart';
 import 'services/session_service.dart';
+import 'components/whatsapp_contact_button.dart';
 
 class ChatBox extends StatefulWidget {
   const ChatBox({super.key, this.idPedido, this.usuarioId});
@@ -59,7 +60,12 @@ class _ChatBoxState extends State<ChatBox> {
       if (!mounted) return;
       setState(() {
         _sesionId = respuestaBot.sesionId ?? _sesionId;
-        _mensajes.add({'texto': respuestaBot.texto, 'isUser': false});
+        _mensajes.add({
+          'texto': respuestaBot.texto,
+          'isUser': false,
+          'showWhatsappButton': respuestaBot.showWhatsappButton,
+          'whatsappUrl': respuestaBot.whatsappUrl,
+        });
       });
       _hacerScrollAlFinal();
     } on ApiException catch (error) {
@@ -308,6 +314,8 @@ class _ChatBoxState extends State<ChatBox> {
                 return _MessageBubble(
                   text: msg['texto'] as String,
                   isUser: msg['isUser'] as bool,
+                  showWhatsappButton: msg['showWhatsappButton'] == true,
+                  whatsappUrl: msg['whatsappUrl'] as String?,
                 );
               },
             ),
@@ -368,8 +376,15 @@ class _ChatBoxState extends State<ChatBox> {
 class _MessageBubble extends StatelessWidget {
   final String text;
   final bool isUser;
+  final bool showWhatsappButton;
+  final String? whatsappUrl;
 
-  const _MessageBubble({required this.text, required this.isUser});
+  const _MessageBubble({
+    required this.text,
+    required this.isUser,
+    this.showWhatsappButton = false,
+    this.whatsappUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -390,9 +405,19 @@ class _MessageBubble extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
-        child: Text(
-          text,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              text,
+              style: const TextStyle(color: Colors.white, fontSize: 14),
+            ),
+            if (!isUser && showWhatsappButton && whatsappUrl != null) ...[
+              const SizedBox(height: 10),
+              WhatsappContactButton(url: whatsappUrl!),
+            ],
+          ],
         ),
       ),
     );

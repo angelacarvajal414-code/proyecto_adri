@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'whatsapp_contact_button.dart';
+
 class ChatBurbuja extends StatelessWidget {
   final String texto;
   final bool esUsuario;
+  final bool mostrarBotonWhatsapp;
+  final String? urlWhatsapp;
 
   const ChatBurbuja({
     super.key,
     required this.texto,
     required this.esUsuario,
+    this.mostrarBotonWhatsapp = false,
+    this.urlWhatsapp,
   });
 
   @override
@@ -29,13 +35,23 @@ class ChatBurbuja extends StatelessWidget {
             bottomRight: Radius.circular(esUsuario ? 4 : 16),
           ),
         ),
-        child: Text(
-          texto,
-          style: TextStyle(
-            color: esUsuario ? Colors.white : Colors.black,
-            fontSize: 14,
-            height: 1.35,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              texto,
+              style: TextStyle(
+                color: esUsuario ? Colors.white : Colors.black,
+                fontSize: 14,
+                height: 1.35,
+              ),
+            ),
+            if (!esUsuario && mostrarBotonWhatsapp && urlWhatsapp != null) ...[
+              const SizedBox(height: 10),
+              WhatsappContactButton(url: urlWhatsapp!),
+            ],
+          ],
         ),
       ),
     );

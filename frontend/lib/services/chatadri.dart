@@ -19,13 +19,22 @@ class Chatadri {
           response['reply']?.toString() ??
           'No pude procesar tu mensaje.',
       sesionId: response['sesionId']?.toString(),
+      showWhatsappButton: response['showWhatsappButton'] == true,
+      whatsappUrl: response['whatsappUrl']?.toString(),
     );
   }
 }
 
 class ChatReply {
-  const ChatReply({required this.texto, this.sesionId});
+  const ChatReply({
+    required this.texto,
+    this.sesionId,
+    this.showWhatsappButton = false,
+    this.whatsappUrl,
+  });
 
   final String texto;
   final String? sesionId;
+  final bool showWhatsappButton;
+  final String? whatsappUrl;
 }
