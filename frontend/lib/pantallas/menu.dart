@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../components/bottom_nav_cliente.dart';
+import '../components/chat_borbuja.dart';
 import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/loading_view.dart';
@@ -145,6 +146,10 @@ class _MenuState extends State<Menu> {
           usuario: widget.usuario,
         ),
       ),
+      floatingActionButton: ChatFloatingButton(
+        usuarioId: widget.usuario?['id'],
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }

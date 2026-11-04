@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../services/api_service.dart';
 import '../services/chatadri.dart';
 import 'chatborbuja.dart';
 import 'chatinputfield.dart';
@@ -14,11 +16,13 @@ class ChatAdriModal extends StatefulWidget {
 class _ChatAdriModalState extends State<ChatAdriModal> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  String? _sesionId;
   final List<Map<String, String>> _mensajes = [
     {
       'role': 'bot',
-      'text': '¡Hola! Bienvenido al restaurante Rincón de Adri. ¿Qué plato o especialidad se te antoja conocer hoy?',
-    }
+      'text':
+          '¡Hola! Bienvenido al restaurante Rincón de Adri. ¿Qué plato o especialidad se te antoja conocer hoy?',
+    },
   ];
   bool _cargando = false;
 
@@ -34,7 +38,20 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
 
     _scrollHaciaAbajo();
 
-    final respuesta = await Chatadri.enviarMensaje(texto);
+    String respuesta;
+    try {
+      final chatReply = await Chatadri.enviarMensaje(
+        texto,
+        sesionId: _sesionId,
+      );
+      respuesta = chatReply.texto;
+      _sesionId = chatReply.sesionId ?? _sesionId;
+    } on ApiException catch (error) {
+      respuesta = error.message;
+    } catch (_) {
+      respuesta =
+          'No se pudo conectar con el chat. Revisa tu conexión e inténtalo de nuevo.';
+    }
 
     if (mounted) {
       setState(() {
@@ -101,13 +118,13 @@ class _ChatAdriModalState extends State<ChatAdriModal> {
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2, 
+                      strokeWidth: 2,
                       color: Color(0xFFB81418),
                     ),
                   ),
                   SizedBox(width: 8),
                   Text(
-                    'El asesor está respondiendo...', 
+                    'El asesor está respondiendo...',
                     style: TextStyle(color: Colors.black45, fontSize: 12),
                   ),
                 ],

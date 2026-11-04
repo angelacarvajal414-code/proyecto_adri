@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'services/api_service.dart';
 import 'services/chatadri.dart';
+import 'services/pedido_cliente_service.dart';
+import 'services/session_service.dart';
 
 class ChatBox extends StatefulWidget {
-  const ChatBox({super.key});
+  const ChatBox({super.key, this.idPedido, this.usuarioId});
+
+  final String? idPedido;
+  final Object? usuarioId;
 
   @override
   State<ChatBox> createState() => _ChatBoxState();
@@ -13,18 +19,26 @@ class _ChatBoxState extends State<ChatBox> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  final List<Map<String, dynamic>> _mensajes = [
-    {
-      'texto':
-          '¡Hola! Bienvenid@ al Rincón de Adri. ¿En qué te puedo ayudar hoy?',
-      'isUser': false,
-    },
-  ];
-
+  late final List<Map<String, dynamic>> _mensajes;
+  String? _sesionId;
   bool _cargando = false;
+  bool _reportandoRetraso = false;
 
-  Future<void> _enviarMensaje() async {
-    final texto = _controller.text.trim();
+  @override
+  void initState() {
+    super.initState();
+    _mensajes = [
+      {
+        'texto': widget.idPedido != null
+            ? '¡Hola! Soy Adri, la asistente virtual de El Rincón de Adri. Veo que consultas por el pedido #${widget.idPedido}. ¿En qué puedo ayudarte con mucho gusto?'
+            : '¡Hola! Soy Adri, la asistente virtual de El Rincón de Adri. Con mucho gusto te ayudo con nuestro menú y servicios. ¿Qué te gustaría consultar?',
+        'isUser': false,
+      },
+    ];
+  }
+
+  Future<void> _enviarMensaje([String? textoPersonalizado]) async {
+    final texto = textoPersonalizado ?? _controller.text.trim();
     if (texto.isEmpty || _cargando) return;
 
     setState(() {
@@ -32,22 +46,34 @@ class _ChatBoxState extends State<ChatBox> {
       _cargando = true;
     });
 
-    _controller.clear();
+    if (textoPersonalizado == null) _controller.clear();
     _hacerScrollAlFinal();
 
     try {
-      final respuestaBot = await Chatadri.enviarMensaje(texto);
+      final respuestaBot = await Chatadri.enviarMensaje(
+        texto,
+        sesionId: _sesionId,
+        usuarioId: widget.usuarioId,
+      );
 
       if (!mounted) return;
       setState(() {
-        _mensajes.add({'texto': respuestaBot, 'isUser': false});
+        _sesionId = respuestaBot.sesionId ?? _sesionId;
+        _mensajes.add({'texto': respuestaBot.texto, 'isUser': false});
       });
       _hacerScrollAlFinal();
-    } catch (e) {
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add({'texto': error.message, 'isUser': false});
+      });
+      _hacerScrollAlFinal();
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _mensajes.add({
-          'texto': 'Ocurrió un problema de conexión al procesar tu solicitud.',
+          'texto':
+              'No se pudo conectar con el chat. Revisa tu conexión e inténtalo de nuevo.',
           'isUser': false,
         });
       });
@@ -55,6 +81,76 @@ class _ChatBoxState extends State<ChatBox> {
     } finally {
       if (mounted) {
         setState(() => _cargando = false);
+      }
+    }
+  }
+
+  Future<void> _reportarRetraso() async {
+    if (_cargando) return;
+
+    final orderId = widget.idPedido?.trim();
+    final userId = SessionService.instancia.userId;
+    if (orderId == null || orderId.isEmpty || userId == null) {
+      setState(() {
+        _mensajes.add({
+          'texto':
+              'Inicia sesión y selecciona un pedido válido para reportar el retraso.',
+          'isUser': false,
+        });
+      });
+      _hacerScrollAlFinal();
+      return;
+    }
+
+    const reason = 'Mi pedido está tardando más de lo esperado.';
+    setState(() {
+      _mensajes.add({
+        'texto': 'Quiero reportar un retraso en mi pedido #$orderId.',
+        'isUser': true,
+      });
+      _cargando = true;
+      _reportandoRetraso = true;
+    });
+    _hacerScrollAlFinal();
+
+    try {
+      await PedidoClienteService.reportarRetraso(
+        orderId: orderId,
+        userId: userId,
+        message: reason,
+      );
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add({
+          'texto':
+              'Tu retraso fue notificado al administrador vía WhatsApp. Se pondrán en contacto contigo pronto.',
+          'isUser': false,
+        });
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add({
+          'texto': 'No se pudo enviar el reporte: ${error.message}',
+          'isUser': false,
+        });
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _mensajes.add({
+          'texto':
+              'No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.',
+          'isUser': false,
+        });
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cargando = false;
+          _reportandoRetraso = false;
+        });
+        _hacerScrollAlFinal();
       }
     }
   }
@@ -84,28 +180,93 @@ class _ChatBoxState extends State<ChatBox> {
       backgroundColor: const Color(0xFF111111),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1E1E1E),
-        centerTitle: false,
-        title: const Row(
+        elevation: 1,
+        title: Row(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: Color(0xFF2A2A2A),
-              backgroundImage: AssetImage('assets/imagenes/avatarchatBox.jpg'),
+            Stack(
+              children: [
+                const CircleAvatar(
+                  radius: 19,
+                  backgroundColor: Color(0xFF2A2A2A),
+                  backgroundImage: AssetImage(
+                    'assets/imagenes/avatarchatBox.jpg',
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4CAF50),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF1E1E1E),
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            SizedBox(width: 10),
-            Text(
-              'Rincón de Adri',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Rincón de Adri',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const Text(
+                  'Soporte activo',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF4CAF50)),
+                ),
+              ],
             ),
           ],
         ),
       ),
       body: Column(
         children: [
+          if (widget.idPedido != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              color: const Color(0xFF1E1E1E).withValues(alpha: 0.5),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, size: 16, color: Colors.grey),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      '¿Tu pedido presenta retraso?',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _cargando ? null : _reportarRetraso,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(50, 20),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'Reportar retraso',
+                      style: TextStyle(
+                        color: Color(0xFFB81418),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -113,13 +274,13 @@ class _ChatBoxState extends State<ChatBox> {
               itemCount: _mensajes.length + (_cargando ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == _mensajes.length && _cargando) {
-                  return const Align(
+                  return Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
                       child: Row(
                         children: [
-                          SizedBox(
+                          const SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
@@ -127,10 +288,15 @@ class _ChatBoxState extends State<ChatBox> {
                               color: Color(0xFFB81418),
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Text(
-                            'Adri está escribiendo...',
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                            _reportandoRetraso
+                                ? 'Enviando reporte...'
+                                : 'Adri está escribiendo...',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
@@ -147,40 +313,50 @@ class _ChatBoxState extends State<ChatBox> {
             ),
           ),
 
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            color: const Color(0xFF1E1E1E),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    enabled: !_cargando,
-                    style: const TextStyle(color: Colors.white),
-                    textInputAction: TextInputAction.send,
-                    minLines: 1,
-                    maxLines: 4,
-                    onSubmitted: (_) => _enviarMensaje(),
-                    decoration: InputDecoration(
-                      hintText: 'Escribe tu mensaje...',
-                      hintStyle: const TextStyle(color: Colors.grey),
-                      filled: true,
-                      fillColor: const Color(0xFF2A2A2A),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        borderSide: BorderSide.none,
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              color: const Color(0xFF1E1E1E),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      enabled: !_cargando,
+                      style: const TextStyle(color: Colors.white),
+                      textInputAction: TextInputAction.newline,
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText: 'Escribe tu mensaje...',
+                        hintStyle: const TextStyle(color: Colors.grey),
+                        filled: true,
+                        fillColor: const Color(0xFF2A2A2A),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                FloatingActionButton(
-                  mini: true,
-                  backgroundColor: const Color(0xFFB81418),
-                  onPressed: _cargando ? null : _enviarMensaje,
-                  child: const Icon(Icons.send, color: Colors.white),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'Enviar mensaje',
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFFB81418),
+                      disabledBackgroundColor: Colors.grey,
+                    ),
+                    onPressed: _cargando ? null : _enviarMensaje,
+                    icon: const Icon(Icons.send, color: Colors.white),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

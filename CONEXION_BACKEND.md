@@ -57,6 +57,25 @@ Las pantallas de autenticación usan las siguientes rutas:
 Las rutas también están declaradas en `ApiRoutes` dentro de
 `frontend/lib/services/api_service.dart`.
 
+## Chatbot
+
+El endpoint `POST /api/chat/` acepta `message` o `mensaje` en el JSON. Para
+probarlo en Postman, usa `http://localhost:3000/api/chat/`, selecciona **Body →
+raw → JSON** y envía:
+
+```json
+{
+  "message": "Hola, ¿qué platos tienen disponibles?"
+}
+```
+
+El backend necesita `GROQ_API_KEY` configurada en `backend/.env` o en las
+variables del entorno desplegado. Si falla el proveedor, el servidor registra
+un diagnóstico sin mostrar la clave y la aplicación muestra el detalle devuelto
+por la API. No compartas ni publiques la clave.
+La consulta del catálogo usa `productos.id_producto`, `nombre`, `descripcion` y
+`precio`, según el esquema que utiliza el resto del backend.
+
 ## 5. Registros pendientes de verificación
 
 Antes de desplegar el backend con este flujo, ejecuta

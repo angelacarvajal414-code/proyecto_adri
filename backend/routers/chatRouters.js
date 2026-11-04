@@ -21,9 +21,10 @@ export default router;
 // Body: JSON
 //
 // {
-//     "mensaje": "Hola, ¿qué productos tienen disponibles?"
+//     "message": "Hola, ¿qué productos tienen disponibles?"
 // }
 //
+// También acepta el campo "mensaje".
 // No requiere autenticación actualmente.
 
 

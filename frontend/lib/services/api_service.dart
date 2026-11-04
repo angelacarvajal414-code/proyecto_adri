@@ -123,6 +123,7 @@ class ApiService {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final msg =
           decoded['error']?.toString() ??
+          decoded['message']?.toString() ??
           decoded['mensaje']?.toString() ??
           'Error del servidor (${response.statusCode})';
       throw ApiException(msg, statusCode: response.statusCode);
