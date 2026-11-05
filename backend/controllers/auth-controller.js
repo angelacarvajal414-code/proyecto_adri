@@ -115,9 +115,20 @@ export const registro = async (
             });
 
         if (errorRegistroPendiente) {
-            console.error("Error al guardar el registro pendiente:", errorRegistroPendiente);
+            const codigoError = errorRegistroPendiente.code;
+            console.error("Error al guardar el registro pendiente:", {
+                code: codigoError,
+                message: errorRegistroPendiente.message
+            });
+            const mensajeError = codigoError === "42P01"
+                ? "Falta configurar la tabla de registros pendientes. Contacta al administrador."
+                : codigoError === "42501"
+                    ? "El backend no tiene permisos para iniciar registros. Contacta al administrador."
+                    : codigoError === "42703"
+                        ? "La tabla de registros pendientes no coincide con el esquema esperado. Contacta al administrador."
+                        : `No se pudo guardar el registro pendiente${codigoError ? ` (código ${codigoError})` : ""}.`;
             return res.status(500).json({
-                error: "No se pudo iniciar el registro. Intenta de nuevo."
+                error: mensajeError
             });
         }
 

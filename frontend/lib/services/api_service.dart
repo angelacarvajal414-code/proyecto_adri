@@ -62,6 +62,7 @@ class ApiService {
     String path,
     Map<String, dynamic> body, {
     String? token,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     final response = await http
         .post(
@@ -69,7 +70,7 @@ class ApiService {
           headers: _headers(token: token),
           body: jsonEncode(body),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(timeout);
     return _decode(response);
   }
 

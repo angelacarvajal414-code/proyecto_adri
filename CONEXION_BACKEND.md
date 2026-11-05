@@ -87,9 +87,13 @@ Antes de desplegar el backend con este flujo, ejecuta
 `backend/migrations/20261028_registros_pendientes.sql` desde el SQL Editor de
 Supabase. El script crea el almacenamiento temporal y la función que registra
 la cuenta en `usuarios` únicamente cuando el código es válido y no ha expirado.
-La variable `SUPABASE_KEY` del backend debe usar una clave secreta de servidor
-(`service_role` o `secret`), nunca una clave pública (`anon` o `publishable`),
-para que el servidor pueda acceder al almacenamiento temporal y ejecutar la función.
+Configura `SUPABASE_SERVICE_ROLE_KEY` en el backend con una clave secreta de
+servidor (`sb_secret_...` o el JWT cuyo rol sea `service_role`). Por
+compatibilidad, `SUPABASE_KEY` se acepta solo si también es una clave de
+servidor. No uses claves públicas (`anon` o `publishable`): no pueden escribir
+en `registros_pendientes`. Configura la variable tanto localmente en
+`backend/.env` como en **Environment** de Render, y reinicia/reimplementa el
+servicio. Nunca pongas esta clave en Flutter.
 
 ## 6. pubspec.yaml
 

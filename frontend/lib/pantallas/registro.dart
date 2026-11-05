@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../components/auth_text_field.dart';
@@ -59,7 +61,9 @@ class _RegistroState extends State<Registro> {
         !password.contains(RegExp(r'[A-Z]')) ||
         !password.contains(RegExp(r'[0-9]')) ||
         !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
-      setState(() => _error = 'La contraseña no cumple con todos los requisitos.');
+      setState(
+        () => _error = 'La contraseña no cumple con todos los requisitos.',
+      );
       return;
     }
     if (password != _confirmar.text) {
@@ -78,7 +82,7 @@ class _RegistroState extends State<Registro> {
         'correo': correo,
         'telefono': _telefono.text.trim(),
         'password': password,
-      });
+      }, timeout: const Duration(seconds: 90));
       if (!mounted) return;
       final emailEnviado = response['emailEnviado'] == true;
       Navigator.pushReplacement(
@@ -87,18 +91,30 @@ class _RegistroState extends State<Registro> {
           builder: (_) => Verificarcuenta(
             correo: correo,
             emailEnviado: emailEnviado,
-            mensajeInicial: response['mensaje']?.toString() ??
+            mensajeInicial:
+                response['mensaje']?.toString() ??
                 (emailEnviado
                     ? 'Enviamos un código de verificación a tu correo.'
                     : 'La cuenta se creó, pero no pudimos enviar el código.'),
           ),
         ),
       );
+    } on TimeoutException {
+      if (mounted) {
+        setState(
+          () => _error =
+              'El servidor está tardando más de lo esperado. Revisa si recibiste un código por correo antes de volver a registrarte; si no llegó, usa “Reenviar código”.',
+        );
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Registration request failed: ${error.runtimeType}');
       if (mounted) {
-        setState(() => _error = 'No se pudo registrar. Intenta de nuevo.');
+        setState(
+          () => _error =
+              'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+        );
       }
     } finally {
       if (mounted) setState(() => _cargando = false);
@@ -182,7 +198,10 @@ class _RegistroState extends State<Registro> {
                     const SizedBox(height: 2),
                     _buildRequisito('Al menos un número', num),
                     const SizedBox(height: 2),
-                    _buildRequisito('Al menos un signo especial (!@#\$...)', sig),
+                    _buildRequisito(
+                      'Al menos un signo especial (!@#\$...)',
+                      sig,
+                    ),
                   ],
                 ),
               ),
@@ -232,4 +251,3 @@ class _RegistroState extends State<Registro> {
     );
   }
 }
-
