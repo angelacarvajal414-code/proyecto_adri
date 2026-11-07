@@ -4,6 +4,9 @@ import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/screen_header.dart';
+import '../components/venta_pedido_tile.dart';
+import '../components/ventas_date_filters.dart';
+import '../components/ventas_top5.dart';
 import '../services/pedido_admin_service.dart';
 import '../theme/app_theme.dart';
 
@@ -16,16 +19,35 @@ class HistorialVentas extends StatefulWidget {
 }
 
 class _HistorialVentasState extends State<HistorialVentas> {
+  int? _anio;
+  int? _mes;
+  int? _dia;
   late Future<({List<Map<String, dynamic>> pedidos, double total})> _data;
 
   @override
   void initState() {
     super.initState();
-    _data = PedidoAdminService.historialVentas();
+    _data = _cargar();
   }
 
-  void _recargar() =>
-      setState(() => _data = PedidoAdminService.historialVentas());
+  Future<({List<Map<String, dynamic>> pedidos, double total})> _cargar() {
+    return PedidoAdminService.historialVentas(
+      anio: _anio,
+      mes: _mes,
+      dia: _dia,
+    );
+  }
+
+  void _aplicarFiltro(int? anio, int? mes, int? dia) {
+    setState(() {
+      _anio = anio;
+      _mes = mes;
+      _dia = dia;
+      _data = _cargar();
+    });
+  }
+
+  void _recargar() => setState(() => _data = _cargar());
 
   @override
   Widget build(BuildContext context) {
@@ -51,93 +73,86 @@ class _HistorialVentasState extends State<HistorialVentas> {
                   }
                   final list = snap.data?.pedidos ?? [];
                   final total = snap.data?.total ?? 0;
-                  return ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(14),
+                  final top5 = PedidoAdminService.top5Productos(list);
+
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: () async => _recargar(),
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        VentasDateFilters(
+                          anio: _anio,
+                          mes: _mes,
+                          dia: _dia,
+                          onChanged: _aplicarFiltro,
                         ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'TOTAL VENTAS (entregados)',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [AppColors.primaryDark, AppColors.primary],
+                            ),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusCard),
+                          ),
+                          child: Column(
+                            children: [
+                              const Text(
+                                'TOTAL VENTAS (entregados)',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                  letterSpacing: 0.8,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '\$${total.toStringAsFixed(0)} COP',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
+                              const SizedBox(height: 4),
+                              Text(
+                                '\$${total.toStringAsFixed(0)} COP',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${list.length} pedidos',
-                              style: const TextStyle(color: Colors.white70),
-                            ),
-                          ],
+                              Text(
+                                '${list.length} pedido${list.length == 1 ? '' : 's'}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (list.isEmpty)
-                        const EmptyView(message: 'Sin ventas registradas.')
-                      else
-                        ...list.map((p) {
-                          final fecha = p['fecha']?.toString() ??
-                              p['created_at']?.toString() ??
-                              '';
-                          final fechaCorta =
-                              fecha.length >= 10 ? fecha.substring(0, 10) : fecha;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardDark,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Pedido #${p['id']}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Text(
-                                        fechaCorta,
-                                        style: const TextStyle(
-                                          color: Colors.white54,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  '\$${p['total'] ?? 0}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                    ],
+                        const SizedBox(height: 14),
+                        VentasTop5(items: top5),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'PEDIDOS ENTREGADOS',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (list.isEmpty)
+                          const EmptyView(
+                            message: 'Sin ventas en este periodo.',
+                          )
+                        else
+                          ...list.map((p) {
+                            final fecha = p['fecha']?.toString() ??
+                                p['created_at']?.toString() ??
+                                '';
+                            return VentaPedidoTile(
+                              id: p['id'],
+                              fecha: fecha,
+                              total: p['total'],
+                            );
+                          }),
+                      ],
+                    ),
                   );
                 },
               ),
