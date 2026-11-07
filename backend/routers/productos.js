@@ -3,6 +3,7 @@ import { upload } from "../config/cloudinary.js"; // Importa tu configuración d
 import {
     crear,
     listarProductos,
+    listarInventario,
     listarDisponibles,
     obtenerProducto,
     editarProducto,
@@ -18,6 +19,9 @@ const router = Router();
 
 // Obtener todos los productos (Vista Admin/General)
 router.get("/", listarProductos);
+
+// Productos de inventario que aún no forman parte del menú.
+router.get("/inventario", listarInventario);
 
 // Obtener solo productos disponibles con stock > 0 (Vista Cliente / Catálogo)
 router.get("/disponibles", listarDisponibles);
@@ -130,4 +134,3 @@ export default router;
 // }
 //
 // No requiere autenticación actualmente.
-

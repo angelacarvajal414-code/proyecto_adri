@@ -8,9 +8,10 @@ import '../theme/app_theme.dart';
 import 'nuevacontrasena.dart';
 
 class RecuperarCuenta extends StatefulWidget {
-  const RecuperarCuenta({super.key, this.correoInicial = ''});
-
   final String correoInicial;
+  const RecuperarCuenta({super.key, this.correoInicial = ""});
+
+
 
   @override
   State<RecuperarCuenta> createState() => _RecuperarCuentaState();

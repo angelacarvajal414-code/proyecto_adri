@@ -57,6 +57,12 @@ Las pantallas de autenticación usan las siguientes rutas:
 Las rutas también están declaradas en `ApiRoutes` dentro de
 `frontend/lib/services/api_service.dart`.
 
+El inventario usa `GET /api/productos/inventario`, que devuelve productos que
+no están asociados al menú. Desde Flutter también se pueden crear artículos
+con stock y mínimo de alerta (`POST /api/productos`) y actualizar ambos valores
+con `PUT /api/productos/:id`. Los artículos creados desde inventario quedan
+inactivos y no se agregan automáticamente al menú.
+
 ## Chatbot
 
 El endpoint `POST /api/chat/` acepta `message` o `mensaje` en el JSON. Para
@@ -81,19 +87,31 @@ la segunda devuelve el botón de WhatsApp cuando `ADMIN_PHONE_NUMBER` está
 configurado. Al seleccionar una opción, Flutter muestra su etiqueta y envía el
 payload al backend.
 
-## 5. Registros pendientes de verificación
+## 5. Verificación de cuentas
 
-Antes de desplegar el backend con este flujo, ejecuta
-`backend/migrations/20261028_registros_pendientes.sql` desde el SQL Editor de
-Supabase. El script crea el almacenamiento temporal y la función que registra
-la cuenta en `usuarios` únicamente cuando el código es válido y no ha expirado.
+El registro guarda la cuenta sin verificar directamente en `public.usuarios`.
+Para este flujo ya no se necesita la migración antigua
+`backend/migrations/20261028_registros_pendientes.sql`, que corresponde al
+almacenamiento temporal y la función del flujo anterior. La tabla `usuarios`
+debe incluir las columnas usadas por el backend para el registro y la
+verificación: `nombre`, `correo`, `telefono`, `contraseña`, `rol`, `isverified`,
+`codigoverificacion` y `"codigoVerificacionExpiracion"`.
+
+Si aparece `PGRST205`, confirma que `public.usuarios` exista en el mismo
+proyecto de Supabase cuya URL usa el backend. Si aparece un error de permisos,
+revisa que el backend use una clave de servidor con acceso de escritura.
 Configura `SUPABASE_SERVICE_ROLE_KEY` en el backend con una clave secreta de
-servidor (`sb_secret_...` o el JWT cuyo rol sea `service_role`). Por
-compatibilidad, `SUPABASE_KEY` se acepta solo si también es una clave de
-servidor. No uses claves públicas (`anon` o `publishable`): no pueden escribir
-en `registros_pendientes`. Configura la variable tanto localmente en
-`backend/.env` como en **Environment** de Render, y reinicia/reimplementa el
-servicio. Nunca pongas esta clave en Flutter.
+servidor (`sb_secret_...` o el JWT cuyo rol sea `service_role`), obtenida desde
+**Supabase → Project Settings → API Keys → Secret keys**. Por compatibilidad,
+`SUPABASE_KEY` se acepta solo si también es una clave de servidor. Si el backend
+muestra que falta o no es válida la clave, no reemplaces esta variable por la
+clave `publishable`/`anon`: crea o copia una clave secreta de servidor y
+configúrala en `backend/.env` y en **Environment** de Render; después reinicia
+el backend. Nunca pongas esta clave en Flutter.
+
+Si una captura o registro compartido expuso claves privadas, revócalas en sus
+respectivos proveedores y configura reemplazos nuevos. No compartas los
+reemplazos por chat ni los agregues al repositorio.
 
 ## 6. pubspec.yaml
 
@@ -169,6 +187,11 @@ API key de Google ni la clave JWT en Flutter. Después de cambiar
 `GOOGLE_CLIENT_ID` en el backend, reinicia o vuelve a desplegar el servidor.
 
 ## 10. Recuperación de contraseña por correo
+
+Antes de habilitar la recuperación, ejecuta
+`backend/migrations/20261105_codigos_recuperacion.sql` en el SQL Editor del
+mismo proyecto de Supabase que usa el backend. La migración crea
+`recovery_codes`, que almacena los códigos por usuario y su vencimiento.
 
 El backend envía los códigos con la API de Brevo. Configura en `backend/.env`
 una API key activa y una dirección remitente verificada en Brevo:

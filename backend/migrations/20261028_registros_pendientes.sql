@@ -96,3 +96,5 @@ REVOKE ALL ON FUNCTION public.verificar_registro_pendiente(text, text)
     FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.verificar_registro_pendiente(text, text)
     TO service_role;
+
+NOTIFY pgrst, 'reload schema';

@@ -6,6 +6,7 @@ import '../components/loading_view.dart';
 import '../components/screen_header.dart';
 import '../services/producto_admin_service.dart';
 import '../theme/app_theme.dart';
+import 'inventario_producto_form.dart';
 import 'stock_actualizar.dart';
 
 class InventarioResumen extends StatefulWidget {
@@ -57,20 +58,17 @@ class _InventarioResumenState extends State<InventarioResumen>
   late Future<List<Map<String, dynamic>>> _productos;
   late TabController _tabController;
 
-  // Categorías principales del restaurante con sus íconos
-  final List<Map<String, dynamic>> _categorias = [
+  final List<Map<String, dynamic>> _filtros = [
     {'nombre': 'TODOS', 'icono': Icons.apps},
-    {'nombre': 'CARNES', 'icono': Icons.kebab_dining},
-    {'nombre': 'VERDURAS', 'icono': Icons.eco},
-    {'nombre': 'GRANOS', 'icono': Icons.grain},
-    {'nombre': 'ASEO', 'icono': Icons.cleaning_services},
+    {'nombre': 'STOCK BAJO', 'icono': Icons.warning_amber_rounded},
+    {'nombre': 'SIN STOCK', 'icono': Icons.remove_shopping_cart_outlined},
   ];
 
   @override
   void initState() {
     super.initState();
-    _productos = ProductoAdminService.listar();
-    _tabController = TabController(length: _categorias.length, vsync: this);
+    _productos = ProductoAdminService.listarInventario();
+    _tabController = TabController(length: _filtros.length, vsync: this);
   }
 
   @override
@@ -79,11 +77,24 @@ class _InventarioResumenState extends State<InventarioResumen>
     super.dispose();
   }
 
-  void _recargar() =>
-      setState(() => _productos = ProductoAdminService.listar());
+  Future<void> _recargar() async {
+    final productos = ProductoAdminService.listarInventario();
+    setState(() => _productos = productos);
+    try {
+      await productos;
+    } catch (_) {
+      // FutureBuilder muestra el error y ofrece la acción de reintento.
+    }
+  }
 
   int _stock(Map<String, dynamic> p) =>
-      int.tryParse(p['stock']?.toString() ?? '') ?? 0;
+      num.tryParse(p['stock']?.toString() ?? '')?.toInt() ?? 0;
+
+  int _stockMinimo(Map<String, dynamic> p) =>
+      num.tryParse(p['stock_minimo']?.toString() ?? '')?.toInt() ?? 5;
+
+  bool _stockBajo(Map<String, dynamic> p) =>
+      _stock(p) <= _stockMinimo(p);
 
   String _nombreProducto(Map<String, dynamic> p) {
     final raw = p['nombre']?.toString().trim();
@@ -125,9 +136,17 @@ class _InventarioResumenState extends State<InventarioResumen>
       body: SafeArea(
         child: Column(
           children: [
-            const ScreenHeader(title: 'INVENTARIO', showBack: true),
+            ScreenHeader(
+              title: 'INVENTARIO',
+              showBack: true,
+              trailing: IconButton(
+                tooltip: 'Agregar artículo',
+                onPressed: _agregarArticulo,
+                icon: const Icon(Icons.add, color: Colors.white),
+              ),
+            ),
 
-            // Barra de pestañas superior por categorías
+            // Filtros por estado del inventario
             Container(
               color: AppColors.background,
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -138,7 +157,7 @@ class _InventarioResumenState extends State<InventarioResumen>
                 unselectedLabelColor: Colors.white60,
                 indicatorColor: Colors.amber,
                 indicatorWeight: 3,
-                tabs: _categorias.map((cat) {
+                tabs: _filtros.map((cat) {
                   return Tab(
                     icon: Icon(cat['icono'] as IconData, size: 20),
                     text: cat['nombre'] as String,
@@ -162,10 +181,12 @@ class _InventarioResumenState extends State<InventarioResumen>
                     );
                   }
                   final list = snap.data ?? [];
-                  final bajos = list.where((p) => _stock(p) <= 5).length;
+                  final bajos = list.where(_stockBajo).length;
 
                   if (list.isEmpty) {
-                    return const EmptyView(message: 'Sin productos registrados.');
+                    return const EmptyView(
+                      message: 'No hay artículos de inventario fuera del menú.',
+                    );
                   }
 
                   return Column(
@@ -188,7 +209,7 @@ class _InventarioResumenState extends State<InventarioResumen>
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'ALERTA · $bajos producto(s) con stock bajo (≤5)',
+                                  'ALERTA · $bajos artículo(s) en su mínimo de stock',
                                   style: const TextStyle(
                                     color: Colors.orangeAccent,
                                     fontWeight: FontWeight.bold,
@@ -203,8 +224,8 @@ class _InventarioResumenState extends State<InventarioResumen>
                       Expanded(
                         child: TabBarView(
                           controller: _tabController,
-                          children: _categorias.map((cat) {
-                            return _buildGridCategoria(
+                          children: _filtros.map((cat) {
+                            return _buildGridFiltro(
                               list,
                               cat['nombre'] as String,
                             );
@@ -222,20 +243,26 @@ class _InventarioResumenState extends State<InventarioResumen>
     );
   }
 
-  // Cuadrícula que muestra la imagen, nombre y cantidad de cada artículo
-  Widget _buildGridCategoria(
-      List<Map<String, dynamic>> listaOriginal, String categoria) {
-    final list = categoria == 'TODOS'
-        ? listaOriginal
-        : listaOriginal.where((p) {
-            final cat = p['categoria']?.toString().toLowerCase() ?? '';
-            return cat == categoria.toLowerCase();
-          }).toList();
+  Future<void> _agregarArticulo() async {
+    final creado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const InventarioProductoForm()),
+    );
+    if (creado == true && mounted) await _recargar();
+  }
+
+  Widget _buildGridFiltro(
+      List<Map<String, dynamic>> listaOriginal, String filtro) {
+    final list = switch (filtro) {
+      'STOCK BAJO' => listaOriginal.where(_stockBajo).toList(),
+      'SIN STOCK' => listaOriginal.where((p) => _stock(p) == 0).toList(),
+      _ => listaOriginal,
+    };
 
     if (list.isEmpty) {
       return const Center(
         child: Text(
-          'No hay productos en esta categoría',
+          'No hay artículos para este filtro',
           style: TextStyle(color: Colors.white54, fontSize: 15),
         ),
       );
@@ -264,7 +291,7 @@ class _InventarioResumenState extends State<InventarioResumen>
               color: const Color(0xFF1E1E1E),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: cantStock <= 5
+                color: _stockBajo(p)
                     ? Colors.orangeAccent.withValues(alpha: 0.6)
                     : Colors.white10,
               ),
@@ -304,7 +331,7 @@ class _InventarioResumenState extends State<InventarioResumen>
                           Icon(
                             Icons.inventory_2_outlined,
                             size: 14,
-                            color: cantStock <= 5
+                            color: _stockBajo(p)
                                 ? Colors.orangeAccent
                                 : Colors.greenAccent,
                           ),
@@ -312,7 +339,7 @@ class _InventarioResumenState extends State<InventarioResumen>
                           Text(
                             'Stock: $cantStock',
                             style: TextStyle(
-                              color: cantStock <= 5
+                              color: _stockBajo(p)
                                   ? Colors.orangeAccent
                                   : Colors.greenAccent,
                               fontWeight: FontWeight.w600,

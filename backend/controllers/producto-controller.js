@@ -1,6 +1,7 @@
 import {
     crearProducto,
     obtenerProductos,
+    obtenerProductosInventario,
     obtenerProductoPorId,
     actualizarProducto,
     actualizarStock as actualizarStockModel,
@@ -31,21 +32,21 @@ export const crear = async (req, res) => {
             });
         }
 
-        if (Number(precio) < 0) {
+        if (!Number.isFinite(Number(precio)) || Number(precio) < 0) {
             return res.status(400).json({
-                error: "El precio no puede ser negativo"
+                error: "El precio debe ser un número válido igual o mayor que cero"
             });
         }
 
-        if (stock !== undefined && Number(stock) < 0) {
+        if (stock !== undefined && (!Number.isFinite(Number(stock)) || Number(stock) < 0)) {
             return res.status(400).json({
-                error: "El stock no puede ser negativo"
+                error: "El stock debe ser un número válido igual o mayor que cero"
             });
         }
 
-        if (stock_minimo !== undefined && Number(stock_minimo) < 0) {
+        if (stock_minimo !== undefined && (!Number.isFinite(Number(stock_minimo)) || Number(stock_minimo) < 0)) {
             return res.status(400).json({
-                error: "El stock mínimo no puede ser negativo"
+                error: "El stock mínimo debe ser un número válido igual o mayor que cero"
             });
         }
 
@@ -97,6 +98,26 @@ export const listarProductos = async (req, res) => {
 
     } catch (error) {
         console.error("Error al obtener productos:", error);
+        return res.status(500).json({
+            error: "Error interno del servidor"
+        });
+    }
+};
+
+// ==========================================
+// OBTENER PRODUCTOS DE INVENTARIO FUERA DEL MENÚ
+// ==========================================
+export const listarInventario = async (req, res) => {
+    try {
+        const { data, error } = await obtenerProductosInventario();
+
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        return res.status(200).json({ productos: data });
+    } catch (error) {
+        console.error("Error al obtener productos del inventario:", error);
         return res.status(500).json({
             error: "Error interno del servidor"
         });
@@ -172,7 +193,8 @@ export const editarProducto = async (req, res) => {
             descripcion,
             precio,
             stock_minimo,
-            disponibilidad
+            disponibilidad,
+            stock
         } = req.body;
 
         const camposActualizar = {};
@@ -191,18 +213,27 @@ export const editarProducto = async (req, res) => {
         }
 
         if (precio !== undefined) {
-            if (Number(precio) < 0) {
+            if (!Number.isFinite(Number(precio)) || Number(precio) < 0) {
                 return res.status(400).json({
-                    error: "El precio no puede ser negativo"
+                    error: "El precio debe ser un número válido igual o mayor que cero"
                 });
             }
             camposActualizar.precio = Number(precio);
         }
 
-        if (stock_minimo !== undefined) {
-            if (Number(stock_minimo) < 0) {
+        if (stock !== undefined) {
+            if (!Number.isFinite(Number(stock)) || Number(stock) < 0) {
                 return res.status(400).json({
-                    error: "El stock mínimo no puede ser negativo"
+                    error: "El stock debe ser un número válido igual o mayor que cero"
+                });
+            }
+            camposActualizar.stock = Number(stock);
+        }
+
+        if (stock_minimo !== undefined) {
+            if (!Number.isFinite(Number(stock_minimo)) || Number(stock_minimo) < 0) {
+                return res.status(400).json({
+                    error: "El stock mínimo debe ser un número válido igual o mayor que cero"
                 });
             }
             camposActualizar.stock_minimo = Number(stock_minimo);
@@ -259,9 +290,9 @@ export const actualizarStock = async (req, res) => {
             });
         }
 
-        if (Number(stock) < 0) {
+        if (!Number.isFinite(Number(stock)) || Number(stock) < 0) {
             return res.status(400).json({
-                error: "El stock no puede ser negativo"
+                error: "El stock debe ser un número válido igual o mayor que cero"
             });
         }
 

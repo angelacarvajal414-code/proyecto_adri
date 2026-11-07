@@ -1,6 +1,19 @@
 import bcrypt from "bcrypt";
 import {obtenerUsuarios, obtenerUsuarioPorId, actualizarUsuario, eliminarUsuario} from "../models/user-model.js";
 
+const esCorreoValido = (correo) =>
+    typeof correo === "string" &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim());
+
+const sinContrasena = (usuario) => {
+    const {
+        password,
+        contraseña,
+        ...usuarioSeguro
+    } = usuario;
+    return usuarioSeguro;
+};
+
 // OBTENER TODOS LOS USUARIOS
 
 export const listarUsuarios = async (req, res) => {
@@ -14,13 +27,7 @@ export const listarUsuarios = async (req, res) => {
         }
 
         // Nunca devolver contraseñas
-        const usuarios = data.map((usuario) => {
-            const {
-                password,
-                ...usuarioSinPassword
-            } = usuario;
-            return usuarioSinPassword;
-        });
+        const usuarios = data.map(sinContrasena);
 
         return res.status(200).json({
             usuarios
@@ -54,13 +61,8 @@ export const obtenerUsuario = async (req, res) => {
             });
         }
 
-        const {
-            password,
-            ...usuarioSinPassword
-        } = data;
-
         return res.status(200).json({
-            usuario: usuarioSinPassword
+            usuario: sinContrasena(data)
         });
 
     } catch (error) {
@@ -91,7 +93,12 @@ export const editarUsuario = async (req, res) => {
         }
 
         if (correo !== undefined) {
-            camposActualizar.correo = correo;
+            if (!esCorreoValido(correo)) {
+                return res.status(400).json({
+                    error: "Ingresa un correo electrónico válido"
+                });
+            }
+            camposActualizar.correo = correo.trim().toLowerCase();
         }
 
         if (telefono !== undefined) {
@@ -110,8 +117,12 @@ export const editarUsuario = async (req, res) => {
         // Si se envía una nueva contraseña,
         // también se encripta
         if (password !== undefined) {
-            camposActualizar.password =
-                await bcrypt.hash(password, 10);
+            if (typeof password !== "string" || password.length < 6) {
+                return res.status(400).json({
+                    error: "La contraseña debe tener mínimo 6 caracteres"
+                });
+            }
+            camposActualizar.contraseña = await bcrypt.hash(password, 10);
         }
 
         if (Object.keys(camposActualizar).length === 0) {
@@ -140,17 +151,11 @@ export const editarUsuario = async (req, res) => {
         }
 
 
-        const {
-            password: passwordOculta,
-            ...usuarioSinPassword
-        } = data;
-
-
         return res.status(200).json({
 
             mensaje: "Usuario actualizado correctamente",
 
-            usuario: usuarioSinPassword
+            usuario: sinContrasena(data)
 
         });
 
@@ -201,17 +206,11 @@ export const eliminar = async (req, res) => {
         }
 
 
-        const {
-            password,
-            ...usuarioSinPassword
-        } = data;
-
-
         return res.status(200).json({
 
             mensaje: "Usuario eliminado correctamente",
 
-            usuario: usuarioSinPassword
+            usuario: sinContrasena(data)
 
         });
 

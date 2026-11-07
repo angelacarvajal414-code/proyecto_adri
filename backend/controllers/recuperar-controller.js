@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { randomInt } from "node:crypto";
 
 import {
     crearCodigoRecuperacion,
@@ -16,6 +17,10 @@ import {
     enviarCorreoTransaccional
 } from "../services/emailServices.js";
 
+const esCorreoValido = (correo) =>
+    typeof correo === "string" &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim());
+
 
 // ==========================================
 // SOLICITAR RECUPERACIÓN
@@ -28,17 +33,16 @@ export const forgotPassword = async (
 
     try {
 
-        const correo =
-            req.body.correo
-                ?.trim()
-                .toLowerCase();
+        const correo = typeof req.body?.correo === "string"
+            ? req.body.correo.trim().toLowerCase()
+            : "";
 
 
         // ======================================
         // VALIDAR CORREO
         // ======================================
 
-        if (!correo) {
+        if (!esCorreoValido(correo)) {
 
             return res.status(400).json({
 
@@ -96,11 +100,7 @@ export const forgotPassword = async (
         // GENERAR CÓDIGO
         // ======================================
 
-        const codigo =
-            Math.floor(
-                100000 +
-                Math.random() * 900000
-            );
+        const codigo = randomInt(100000, 1000000).toString();
 
 
         // ======================================
@@ -274,18 +274,16 @@ export const verifyCode = async (
 
     try {
 
-        const correo =
-            req.body.correo
-                ?.trim()
-                .toLowerCase();
+        const correo = typeof req.body?.correo === "string"
+            ? req.body.correo.trim().toLowerCase()
+            : "";
 
 
-        const codigo =
-            req.body.codigo;
+        const codigo = typeof req.body?.codigo === "string"
+            ? req.body.codigo.trim()
+            : String(req.body?.codigo ?? "");
 
-
-        const nuevaContrasena =
-            req.body.nuevaContrasena;
+        const nuevaContrasena = req.body?.nuevaContrasena;
 
 
         // ======================================
@@ -293,8 +291,9 @@ export const verifyCode = async (
         // ======================================
 
         if (
-            !correo ||
+            !esCorreoValido(correo) ||
             !codigo ||
+            typeof nuevaContrasena !== "string" ||
             !nuevaContrasena
         ) {
 
@@ -323,6 +322,12 @@ export const verifyCode = async (
 
             });
 
+        }
+
+        if (!/^\d{6}$/.test(codigo)) {
+            return res.status(400).json({
+                error: "El código debe tener 6 dígitos"
+            });
         }
 
 
@@ -414,57 +419,39 @@ export const verifyCode = async (
 
 
         // ======================================
-        // ACTUALIZAR CONTRASEÑA
-        // ======================================
-
-        const {
-            error: errorActualizacion
-        } = await actualizarUsuario(
-
-            usuario.id,
-
-            {
-
-                contraseña:
-                    hashedPassword
-
-            }
-
-        );
-
-
-        if (errorActualizacion) {
-
-            return res.status(500).json({
-
-                error:
-                    "No se pudo actualizar la contraseña"
-
-            });
-
-        }
-
-
-        // ======================================
         // MARCAR CÓDIGO COMO USADO
         // ======================================
 
         const {
+            data: codigoUsado,
             error: errorMarcar
         } = await marcarComoUsado(
-
             codigoRecord.id_recuperacion
-
         );
 
-
-        if (errorMarcar) {
-
+        if (errorMarcar || !codigoUsado) {
             console.error(
                 "Error al marcar código como usado:",
-                errorMarcar
+                errorMarcar ?? "El código ya fue utilizado"
             );
+            return res.status(400).json({
+                error: "El código de recuperación es inválido o ya fue utilizado"
+            });
+        }
 
+        // ======================================
+        // ACTUALIZAR CONTRASEÑA
+        // ======================================
+
+        const { error: errorActualizacion } = await actualizarUsuario(
+            usuario.id,
+            { contraseña: hashedPassword }
+        );
+
+        if (errorActualizacion) {
+            return res.status(500).json({
+                error: "No se pudo actualizar la contraseña. Solicita un nuevo código."
+            });
         }
 
 

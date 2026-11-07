@@ -100,8 +100,8 @@ export const registro = async (
             Date.now() + 15 * 60 * 1000
         ).toISOString();
 
-        const { error: errorRegistroPendiente } = await supabase
-            .from("registros_pendientes")
+        const { error: errorUsuarios } = await supabase
+            .from("usuarios")
             .upsert({
                 nombre,
                 correo,
@@ -114,19 +114,19 @@ export const registro = async (
                 onConflict: "correo"
             });
 
-        if (errorRegistroPendiente) {
-            const codigoError = errorRegistroPendiente.code;
-            console.error("Error al guardar el registro pendiente:", {
+        if (errorUsuarios) {
+            const codigoError = errorUsuarios.code;
+            console.error("Error al guardar el usuario sin verificar:", {
                 code: codigoError,
-                message: errorRegistroPendiente.message
+                message: errorUsuarios.message
             });
-            const mensajeError = codigoError === "42P01"
-                ? "Falta configurar la tabla de registros pendientes. Contacta al administrador."
+            const mensajeError = codigoError === "PGRST205" || codigoError === "42P01"
+                ? "Supabase no encuentra la tabla usuarios. Verifica que exista en el proyecto configurado en el backend."
                 : codigoError === "42501"
-                    ? "El backend no tiene permisos para iniciar registros. Contacta al administrador."
+                    ? "El backend no tiene permisos para guardar usuarios. Verifica la clave de servidor de Supabase."
                     : codigoError === "42703"
-                        ? "La tabla de registros pendientes no coincide con el esquema esperado. Contacta al administrador."
-                        : `No se pudo guardar el registro pendiente${codigoError ? ` (código ${codigoError})` : ""}.`;
+                        ? "La tabla usuarios no coincide con el esquema esperado. Verifica sus columnas de registro y verificación."
+                        : `No se pudo guardar el usuario${codigoError ? ` (código ${codigoError})` : ""}.`;
             return res.status(500).json({
                 error: mensajeError
             });
@@ -140,8 +140,8 @@ export const registro = async (
 
         return res.status(201).json({
             mensaje: resultadoEnvio.exito
-                ? "Te enviamos un código de verificación. Tu cuenta se creará cuando lo ingreses."
-                : "No se pudo enviar el código. Tu cuenta aún no se ha creado; usa “Reenviar código” para solicitar otro.",
+                ? "Te enviamos un código de verificación. Tu cuenta quedará activada cuando lo ingreses."
+                : "No se pudo enviar el código. Tu cuenta aún no está verificada; usa “Reenviar código” para solicitar otro.",
             emailEnviado: resultadoEnvio.exito
         });
 
@@ -410,53 +410,6 @@ export const verificarCuenta = async (
         const correoNormalizado = correo.trim().toLowerCase();
         const codigoNormalizado = String(codigo).trim();
         const {
-            data: resultadoPendiente,
-            error: errorPendiente
-        } = await supabase.rpc("verificar_registro_pendiente", {
-            p_correo: correoNormalizado,
-            p_codigo: codigoNormalizado
-        });
-
-        if (errorPendiente) {
-            console.error("Error al verificar el registro pendiente:", errorPendiente);
-            return res.status(500).json({
-                error: "No se pudo completar la verificación de la cuenta"
-            });
-        }
-
-        if (resultadoPendiente === "verificado") {
-            return res.status(200).json({
-                mensaje: "Cuenta verificada exitosamente. Ya puedes iniciar sesión en El Rincón de Adri."
-            });
-        }
-
-        if (resultadoPendiente === "codigo_incorrecto") {
-            return res.status(400).json({
-                error: "El código de verificación es incorrecto"
-            });
-        }
-
-        if (resultadoPendiente === "codigo_expirado") {
-            return res.status(400).json({
-                error: "El código ha expirado. Por favor solicita uno nuevo"
-            });
-        }
-
-        if (resultadoPendiente === "correo_registrado") {
-            return res.status(400).json({
-                error: "Ya existe una cuenta registrada con ese correo"
-            });
-        }
-
-        if (resultadoPendiente !== "no_encontrado") {
-            console.error("Resultado inesperado al verificar registro:", resultadoPendiente);
-            return res.status(500).json({
-                error: "No se pudo completar la verificación de la cuenta"
-            });
-        }
-
-        // Mantiene la verificación de cuentas creadas antes de este cambio.
-        const {
             data: usuario,
             error: errorUsuario
         } = await supabase
@@ -468,13 +421,13 @@ export const verificarCuenta = async (
         if (errorUsuario) {
             console.error("Error al buscar usuario para verificar:", errorUsuario);
             return res.status(500).json({
-                error: "No se pudo consultar la cuenta"
+                error: "No se pudo completar la verificación de la cuenta"
             });
         }
 
         if (!usuario) {
             return res.status(404).json({
-                error: "No existe un registro pendiente para ese correo"
+                error: "No existe una cuenta pendiente de verificación para ese correo"
             });
         }
 
@@ -490,7 +443,12 @@ export const verificarCuenta = async (
             });
         }
 
-        if (new Date() > new Date(usuario.codigoVerificacionExpiracion)) {
+        const expiracionCodigo = new Date(usuario.codigoVerificacionExpiracion);
+        if (
+            !usuario.codigoVerificacionExpiracion ||
+            Number.isNaN(expiracionCodigo.getTime()) ||
+            new Date() > expiracionCodigo
+        ) {
             return res.status(400).json({
                 error: "El código ha expirado. Por favor solicita uno nuevo"
             });
@@ -582,55 +540,25 @@ export const reenviarCodigoVerificacion = async (
             });
         }
 
-        let nombreDestino = usuario?.nombre;
+        if (!usuario) {
+            return res.status(404).json({
+                error: "No existe una cuenta pendiente de verificación para ese correo"
+            });
+        }
+
+        const nombreDestino = usuario.nombre;
         const codigoVerificacion =
             randomInt(100000, 1000000).toString();
         const codigoVerificacionExpiracion =
             new Date(Date.now() + 15 * 60 * 1000).toISOString();
-        let errorUpdate;
 
-        if (usuario) {
-            const result = await supabase
-                .from("usuarios")
-                .update({
-                    codigoverificacion: codigoVerificacion,
-                    codigoVerificacionExpiracion
-                })
-                .eq("id", usuario.id);
-            errorUpdate = result.error;
-        } else {
-            const {
-                data: registroPendiente,
-                error: errorRegistroPendiente
-            } = await supabase
-                .from("registros_pendientes")
-                .select("nombre")
-                .eq("correo", correoNormalizado)
-                .maybeSingle();
-
-            if (errorRegistroPendiente) {
-                console.error("Error al buscar el registro pendiente:", errorRegistroPendiente);
-                return res.status(500).json({
-                    error: "No se pudo consultar el registro pendiente"
-                });
-            }
-
-            if (!registroPendiente) {
-                return res.status(404).json({
-                    error: "No existe un registro pendiente para ese correo"
-                });
-            }
-
-            nombreDestino = registroPendiente.nombre;
-            const result = await supabase
-                .from("registros_pendientes")
-                .update({
-                    codigoverificacion: codigoVerificacion,
-                    codigoVerificacionExpiracion
-                })
-                .eq("correo", correoNormalizado);
-            errorUpdate = result.error;
-        }
+        const { error: errorUpdate } = await supabase
+            .from("usuarios")
+            .update({
+                codigoverificacion: codigoVerificacion,
+                codigoVerificacionExpiracion
+            })
+            .eq("id", usuario.id);
 
         if (errorUpdate) {
             console.error("Error al actualizar el código de verificación:", errorUpdate);

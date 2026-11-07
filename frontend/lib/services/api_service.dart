@@ -7,13 +7,11 @@ import 'session_service.dart';
 
 /// Cliente HTTP (Express + Supabase).
 ///
-/// Uses the deployed API by default. Set [useRemote] to false for local testing:
+/// Uses the local API in debug and the deployed API in release builds.
 /// - Android emulator: http://10.0.2.2:3000
 /// - Web / iOS / desktop: http://localhost:3000
 /// - Physical device: ApiService.overrideBaseUrl = 'http://IP:3000'
 class ApiService {
-  // Cambia a false cuando quieras probar el backend local de Node.js.
-  static const bool useRemote = true;
   // URL de tu backend desplegado en Render (sin duplicar /api en las rutas).
   static const String _remoteUrl = 'https://rincon-de-adri.onrender.com';
   static const String _localUrl = 'http://localhost:3000';
@@ -24,7 +22,7 @@ class ApiService {
     if (overrideBaseUrl != null && overrideBaseUrl!.trim().isNotEmpty) {
       return overrideBaseUrl!.trim().replaceFirst(RegExp(r'\/$'), '');
     }
-    if (useRemote) {
+    if (kReleaseMode) {
       return _remoteUrl;
     }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -153,6 +151,7 @@ abstract class ApiRoutes {
   static const usuarios = '/api/usuarios/';
   static String usuario(Object id) => '/api/usuarios/$id';
   static const productos = '/api/productos/';
+  static const productosInventario = '/api/productos/inventario';
   static const productosDisponibles = '/api/productos/disponibles';
   static String producto(Object id) => '/api/productos/$id';
   static String productoStock(Object id) => '/api/productos/$id/stock';

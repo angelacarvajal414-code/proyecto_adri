@@ -112,6 +112,7 @@ export const obtenerUsuarioPorId = async (
 export const obtenerUsuarioPorCorreo = async (
     correo
 ) => {
+    const correoNormalizado = correo.trim().toLowerCase();
 
     const {
 
@@ -126,7 +127,7 @@ export const obtenerUsuarioPorCorreo = async (
 
         .eq(
             "correo",
-            correo
+            correoNormalizado
         )
 
         .maybeSingle();

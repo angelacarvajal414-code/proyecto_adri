@@ -25,7 +25,7 @@ export const crearCodigoRecuperacion = async (
 
         .insert({
 
-            usuario_id: usuario_id,
+            usuario_id: String(usuario_id),
 
             codigo:
                 String(codigo),
@@ -78,7 +78,7 @@ export const obtenerCodigoValido = async (
 
         .eq(
             "usuario_id",
-            usuario_id
+            String(usuario_id)
         );
 
 
@@ -162,10 +162,13 @@ export const marcarComoUsado = async (
         })
 
         .eq(
-            "id",
+            "id_recuperacion",
             id
         )
-
+        .eq(
+            "usado",
+            false
+        )
         .select("*")
 
         .maybeSingle();

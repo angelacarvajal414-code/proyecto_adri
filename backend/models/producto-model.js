@@ -25,6 +25,33 @@ export const obtenerProductos = async () => {
 };
 
 // ==========================================
+// OBTENER PRODUCTOS QUE NO ESTÁN EN EL MENÚ
+// ==========================================
+export const obtenerProductosInventario = async () => {
+    const [{ data: productos, error: errorProductos }, { data: menus, error: errorMenus }] =
+        await Promise.all([
+            supabase
+                .from("productos")
+                .select("*")
+                .order("fecha_registro", { ascending: false }),
+            supabase.from("menu").select("producto_id")
+        ]);
+
+    if (errorProductos) return { data: null, error: errorProductos };
+    if (errorMenus) return { data: null, error: errorMenus };
+
+    const idsEnMenu = new Set(
+        (menus || []).map((item) => String(item.producto_id))
+    );
+    return {
+        data: (productos || []).filter(
+            (producto) => !idsEnMenu.has(String(producto.id_producto))
+        ),
+        error: null
+    };
+};
+
+// ==========================================
 // OBTENER PRODUCTO POR ID
 // ==========================================
 export const obtenerProductoPorId = async (id_producto) => {

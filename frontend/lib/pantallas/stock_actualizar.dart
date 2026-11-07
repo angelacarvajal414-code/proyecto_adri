@@ -16,6 +16,7 @@ class StockActualizar extends StatefulWidget {
 
 class _StockActualizarState extends State<StockActualizar> {
   late final TextEditingController _stock;
+  late final TextEditingController _stockMinimo;
   bool _guardando = false;
 
   @override
@@ -24,11 +25,15 @@ class _StockActualizarState extends State<StockActualizar> {
     _stock = TextEditingController(
       text: widget.producto['stock']?.toString() ?? '0',
     );
+    _stockMinimo = TextEditingController(
+      text: widget.producto['stock_minimo']?.toString() ?? '5',
+    );
   }
 
   @override
   void dispose() {
     _stock.dispose();
+    _stockMinimo.dispose();
     super.dispose();
   }
 
@@ -39,13 +44,22 @@ class _StockActualizarState extends State<StockActualizar> {
       return;
     }
     final stock = int.tryParse(_stock.text.trim());
+    final stockMinimo = int.tryParse(_stockMinimo.text.trim());
     if (stock == null || stock < 0) {
       mostrarMensajeApp(context, 'Ingresa un stock válido (0 o mayor).');
       return;
     }
+    if (stockMinimo == null || stockMinimo < 0) {
+      mostrarMensajeApp(context, 'Ingresa un mínimo válido (0 o mayor).');
+      return;
+    }
     setState(() => _guardando = true);
     try {
-      await ProductoAdminService.actualizarStock(id, stock);
+      await ProductoAdminService.actualizarStock(
+        id,
+        stock,
+        stockMinimo: stockMinimo,
+      );
       if (!mounted) return;
       mostrarMensajeApp(context, 'Stock actualizado.');
       Navigator.pop(context, true);
@@ -88,6 +102,14 @@ class _StockActualizarState extends State<StockActualizar> {
                 style: const TextStyle(color: Colors.white, fontSize: 20),
                 textAlign: TextAlign.center,
                 decoration: AppTheme.redInput(hint: 'Cantidad'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _stockMinimo,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: Colors.white, fontSize: 20),
+                textAlign: TextAlign.center,
+                decoration: AppTheme.redInput(hint: 'Mínimo para alerta'),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
