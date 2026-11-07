@@ -116,3 +116,5 @@ router.delete(
     verificarRol("administrador"),
     eliminar
 );
+
+export default router;
