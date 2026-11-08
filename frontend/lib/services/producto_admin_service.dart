@@ -1,4 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
 import 'api_service.dart';
+import 'session_service.dart';
 
 class ProductoAdminService {
   static Future<List<Map<String, dynamic>>> listarInventario() async {
@@ -39,7 +46,6 @@ class ProductoAdminService {
     return 'Sin nombre';
   }
 
-  /// Coincide producto con categoría (id o nombre).
   static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) {
     if (categoriaId == null && (nombreCat == null || nombreCat.isEmpty)) {
       return true;
@@ -50,7 +56,6 @@ class ProductoAdminService {
           '',
     );
     if (categoriaId != null && pid != null) return pid == categoriaId;
-
     final pNombre =
         (p['categoria'] ?? p['categoria_nombre'] ?? p['nombre_categoria'])
             ?.toString()
@@ -79,20 +84,69 @@ class ProductoAdminService {
     });
   }
 
+  /// Crea artículo de inventario. Si [imagenBytes] no es null, envía multipart
+  /// con campo "imagen" (como espera Multer en el backend).
   static Future<void> crearInventario({
     required String nombre,
     required String descripcion,
     required int stock,
     required int stockMinimo,
+    Uint8List? imagenBytes,
+    String imagenNombre = 'foto.jpg',
   }) async {
-    await ApiService.post(ApiRoutes.productos, {
-      'nombre': nombre,
-      'precio': 0,
-      'descripcion': descripcion,
-      'stock': stock,
-      'stock_minimo': stockMinimo,
-      'disponibilidad': false,
-    });
+    if (imagenBytes == null || imagenBytes.isEmpty) {
+      await ApiService.post(ApiRoutes.productos, {
+        'nombre': nombre,
+        'precio': 0,
+        'descripcion': descripcion,
+        'stock': stock,
+        'stock_minimo': stockMinimo,
+        'disponibilidad': false,
+      });
+      return;
+    }
+
+    final uri = Uri.parse('${ApiService.baseUrl}${ApiRoutes.productos}');
+    final req = http.MultipartRequest('POST', uri);
+    final token = SessionService.instancia.token;
+    if (token != null && token.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $token';
+    }
+    req.fields['nombre'] = nombre;
+    req.fields['precio'] = '0';
+    req.fields['descripcion'] = descripcion;
+    req.fields['stock'] = '$stock';
+    req.fields['stock_minimo'] = '$stockMinimo';
+    req.fields['disponibilidad'] = 'false';
+
+    final lower = imagenNombre.toLowerCase();
+    final mime = lower.endsWith('.png')
+        ? MediaType('image', 'png')
+        : lower.endsWith('.webp')
+            ? MediaType('image', 'webp')
+            : MediaType('image', 'jpeg');
+
+    req.files.add(http.MultipartFile.fromBytes(
+      'imagen',
+      imagenBytes,
+      filename: imagenNombre,
+      contentType: mime,
+    ));
+
+    final streamed = await req.send().timeout(const Duration(seconds: 60));
+    final body = await streamed.stream.bytesToString();
+    Map<String, dynamic> decoded = {};
+    try {
+      if (body.isNotEmpty) {
+        decoded = jsonDecode(body) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+      final msg = decoded['error']?.toString() ??
+          decoded['mensaje']?.toString() ??
+          'Error al subir el artículo (${streamed.statusCode})';
+      throw ApiException(msg, statusCode: streamed.statusCode);
+    }
   }
 
   static Future<void> actualizar({

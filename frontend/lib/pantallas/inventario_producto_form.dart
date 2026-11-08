@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import '../components/inventario_imagen_picker.dart';
 import '../components/mensaje_app.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
@@ -20,6 +23,8 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
   final _stock = TextEditingController(text: '0');
   final _stockMinimo = TextEditingController(text: '5');
   bool _guardando = false;
+  Uint8List? _imagenBytes;
+  String _imagenNombre = 'foto.jpg';
 
   @override
   void dispose() {
@@ -32,7 +37,6 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
 
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _guardando = true);
     try {
       await ProductoAdminService.crearInventario(
@@ -40,6 +44,8 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
         descripcion: _descripcion.text.trim(),
         stock: int.parse(_stock.text.trim()),
         stockMinimo: int.parse(_stockMinimo.text.trim()),
+        imagenBytes: _imagenBytes,
+        imagenNombre: _imagenNombre,
       );
       if (!mounted) return;
       mostrarMensajeApp(context, 'Artículo agregado al inventario.');
@@ -76,12 +82,25 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
                 showBack: true,
               ),
               const SizedBox(height: 16),
+              InventarioImagenPicker(
+                bytes: _imagenBytes,
+                onChanged: (data) {
+                  setState(() {
+                    if (data == null) {
+                      _imagenBytes = null;
+                      _imagenNombre = 'foto.jpg';
+                    } else {
+                      _imagenBytes = data.bytes;
+                      _imagenNombre = data.nombre;
+                    }
+                  });
+                },
+              ),
               _campo(
                 label: 'Nombre',
                 controller: _nombre,
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'El nombre es obligatorio.'
-                    : null,
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'El nombre es obligatorio.' : null,
               ),
               _campo(
                 label: 'Descripción (opcional)',
