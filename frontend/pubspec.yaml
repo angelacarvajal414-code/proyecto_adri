@@ -37,8 +37,14 @@ flutter:
 
   uses-material-design: true
   assets:
-    - assets/imagenes/
-    
+    - assets/imagenes/logo.png
+    - assets/imagenes/avatarchatBox.jpg
+    - assets/imagenes/arrozpollo.jpg
+    - assets/imagenes/paisita.jpg
+    - assets/imagenes/pasta.jpg
+    - assets/imagenes/pescadofrito.jpg
+    - assets/imagenes/lentejas.jpg
+    - assets/imagenes/ajiaco.jpg
   
 flutter_launcher_icons:
   android: "launcher_icon"

@@ -19,6 +19,7 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
   late final TextEditingController _correo;
   late final TextEditingController _telefono;
   late String _rol;
+  bool _eraAdmin = false;
   bool _guardando = false;
   bool get _esNuevo => widget.usuario == null;
 
@@ -29,7 +30,12 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
     _nombre = TextEditingController(text: u['nombre']?.toString() ?? '');
     _correo = TextEditingController(text: u['correo']?.toString() ?? '');
     _telefono = TextEditingController(text: u['telefono']?.toString() ?? '');
-    _rol = UsuarioAdminService.normalizarRol(u['rol']?.toString());
+    final actual = UsuarioAdminService.normalizarRol(u['rol']?.toString());
+    _eraAdmin = actual == 'administrador';
+    // Dropdown solo con roles asignables (sin admin)
+    _rol = UsuarioAdminService.rolesAsignables.contains(actual)
+        ? actual
+        : 'cliente';
   }
 
   @override
@@ -108,6 +114,23 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
                 decoration: AppTheme.redInput(hint: 'Teléfono'),
               ),
               const SizedBox(height: 12),
+              const Text(
+                'Rol',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (_eraAdmin)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Este usuario era administrador. Al guardar se asignará '
+                    'el rol elegido (cliente, mesero o cocina).',
+                    style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+                  ),
+                ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
@@ -120,7 +143,7 @@ class _UsuarioEditarState extends State<UsuarioEditar> {
                     isExpanded: true,
                     dropdownColor: AppColors.primaryDark,
                     style: const TextStyle(color: Colors.white),
-                    items: UsuarioAdminService.roles
+                    items: UsuarioAdminService.rolesAsignables
                         .map(
                           (r) => DropdownMenuItem(
                             value: r,

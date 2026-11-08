@@ -1,7 +1,10 @@
 import 'api_service.dart';
 
 class UsuarioAdminService {
-  /// Roles que acepta el backend en rutas protegidas.
+  /// Roles que se pueden asignar al crear/editar (sin administrador).
+  static const rolesAsignables = ['cliente', 'mesero', 'cocina'];
+
+  /// Todos los roles conocidos (solo lectura / normalización).
   static const roles = ['cliente', 'mesero', 'cocina', 'administrador'];
 
   static String normalizarRol(String? rol) {
@@ -9,6 +12,14 @@ class UsuarioAdminService {
     if (r == 'admin') return 'administrador';
     if (r == 'cocinero') return 'cocina';
     if (roles.contains(r)) return r;
+    return 'cliente';
+  }
+
+  /// Rol válido para enviar al actualizar (nunca administrador).
+  static String rolParaActualizar(String? rol) {
+    final r = normalizarRol(rol);
+    if (r == 'administrador') return 'cliente';
+    if (rolesAsignables.contains(r)) return r;
     return 'cliente';
   }
 
@@ -36,7 +47,7 @@ class UsuarioAdminService {
       'correo': correo,
       'telefono': telefono,
       'password': password,
-      'rol': normalizarRol(rol),
+      'rol': rolParaActualizar(rol),
     });
   }
 
@@ -51,7 +62,7 @@ class UsuarioAdminService {
       'nombre': nombre,
       'correo': correo,
       'telefono': telefono,
-      'rol': normalizarRol(rol),
+      'rol': rolParaActualizar(rol),
     });
   }
 }

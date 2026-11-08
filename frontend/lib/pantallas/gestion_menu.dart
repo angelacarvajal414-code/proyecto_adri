@@ -75,10 +75,10 @@ class _GestionMenuState extends State<GestionMenu> {
     );
     if (ok != true || !mounted) return;
     try {
-      await MenuAdminService.quitarDelMenu(menuId);
+      final msg = await MenuAdminService.quitarDelMenu(menuId);
       if (!mounted) return;
-      _recargar();
-      _snack('Se quitó del menú.');
+      await _recargarAsync();
+      if (mounted) _snack(msg);
     } on ApiException catch (e) {
       if (mounted) _snack(e.message);
     } catch (e) {
@@ -91,8 +91,8 @@ class _GestionMenuState extends State<GestionMenu> {
     try {
       final msg = await MenuAdminService.sincronizarProductos();
       if (!mounted) return;
-      _recargar();
-      _snack(msg);
+      await _recargarAsync();
+      if (mounted) _snack(msg);
     } on ApiException catch (e) {
       if (mounted) _snack(e.message);
     } catch (e) {
@@ -113,7 +113,7 @@ class _GestionMenuState extends State<GestionMenu> {
         ),
       ),
     );
-    if (ok == true && mounted) _recargar();
+    if (ok == true && mounted) await _recargarAsync();
   }
 
   @override

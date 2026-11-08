@@ -28,6 +28,9 @@ class MenuAdminService {
     return m['imagen']?.toString();
   }
 
+  static bool _estaActivo(Map e) => e['disponible'] != false;
+
+  /// Solo ítems activos del menú (oculta soft-delete).
   static Future<List<Map<String, dynamic>>> listarMenu() async {
     final respuesta = await ApiService.get(ApiRoutes.menu);
     final datos =
@@ -38,14 +41,19 @@ class MenuAdminService {
     return datos
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
+        .where(_estaActivo)
         .toList();
   }
 
-  static Future<void> quitarDelMenu(int menuId) async {
-    await ApiService.delete(ApiRoutes.menuItem(menuId));
+  static Future<String> quitarDelMenu(int menuId) async {
+    final r = await ApiService.delete(ApiRoutes.menuItem(menuId));
+    final msg = r['mensaje']?.toString();
+    if (msg != null && msg.isNotEmpty) return msg;
+    return 'Se quitó del menú.';
   }
 
-  /// Sincroniza todos los productos al menú (agrega o reactiva).
+  /// Agrega al menú solo productos que NUNCA han tenido fila en menu.
+  /// No reactiva los que el admin quitó (disponible=false).
   static Future<String> sincronizarProductos() async {
     final respuesta = await ApiService.get(ApiRoutes.productos);
     final datos = respuesta['productos'];
@@ -53,7 +61,16 @@ class MenuAdminService {
       throw const FormatException('La respuesta de productos no es válida.');
     }
 
-    final menuActual = await listarMenu();
+    final respuestaMenu = await ApiService.get(ApiRoutes.menu);
+    final rawMenu = respuestaMenu['menu'] ??
+        respuestaMenu['data'] ??
+        respuestaMenu['productos'];
+    final menuActual = (rawMenu is List ? rawMenu : const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+
+    // producto_id → fila de menú (activa o no)
     final menuPorProducto = <int, Map<String, dynamic>>{};
     for (final menuItem in menuActual) {
       final pid = productoId(menuItem);
@@ -70,13 +87,29 @@ class MenuAdminService {
     }
 
     var agregados = 0;
-    var reactivados = 0;
     var yaActivos = 0;
+    var omitidos = 0; // quitados a propósito (disponible=false)
     var errores = 0;
 
     for (final producto in productos) {
       final pid = productoId(producto);
       if (pid == null) continue;
+
+      final menuItem = menuPorProducto[pid];
+
+      // Ya existió en menú y fue quitado → no reactivar
+      if (menuItem != null && menuItem['disponible'] == false) {
+        omitidos++;
+        continue;
+      }
+
+      // Ya está activo en el menú
+      if (menuItem != null && menuItem['disponible'] != false) {
+        yaActivos++;
+        continue;
+      }
+
+      // Sin fila en menú → agregar por primera vez
       try {
         if (producto['disponibilidad'] != true) {
           await ApiService.put(
@@ -84,30 +117,18 @@ class MenuAdminService {
             {'disponibilidad': true},
           );
         }
-        final menuItem = menuPorProducto[pid];
-        if (menuItem == null) {
-          await ApiService.post(ApiRoutes.menu, {
-            'producto_id': pid,
-            'disponible': true,
-          });
-          agregados++;
-        } else if (menuItem['disponible'] != true) {
-          final menuId = int.tryParse(menuItem['id']?.toString() ?? '');
-          if (menuId == null) throw const FormatException('ID menú inválido');
-          await ApiService.put(ApiRoutes.menuItem(menuId), {
-            'disponible': true,
-          });
-          reactivados++;
-        } else {
-          yaActivos++;
-        }
+        await ApiService.post(ApiRoutes.menu, {
+          'producto_id': pid,
+          'disponible': true,
+        });
+        agregados++;
       } catch (_) {
         errores++;
       }
     }
 
-    return '$agregados agregados, $reactivados reactivados, '
-        '$yaActivos activos'
+    return '$agregados agregados, $yaActivos ya en menú, '
+        '$omitidos omitidos (quitados antes)'
         '${errores > 0 ? ', $errores con error' : ''}';
   }
 }

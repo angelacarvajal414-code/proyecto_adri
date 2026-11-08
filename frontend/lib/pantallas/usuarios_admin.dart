@@ -26,8 +26,12 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
     _usuarios = UsuarioAdminService.listar();
   }
 
-  void _recargar() =>
-      setState(() => _usuarios = UsuarioAdminService.listar());
+  void _recargar() {
+    final f = UsuarioAdminService.listar();
+    setState(() {
+      _usuarios = f;
+    });
+  }
 
   Future<void> _abrirEditar([Map<String, dynamic>? u]) async {
     final ok = await Navigator.push<bool>(
@@ -74,7 +78,12 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async => _recargar(),
+                    onRefresh: () async {
+                      _recargar();
+                      try {
+                        await _usuarios;
+                      } catch (_) {}
+                    },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,

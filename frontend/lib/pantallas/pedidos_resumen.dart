@@ -4,6 +4,8 @@ import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/mensaje_app.dart';
+import '../components/pedido_admin_tile.dart';
+import '../components/pedidos_estado_chips.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/pedido_admin_service.dart';
@@ -20,6 +22,7 @@ class PedidosResumen extends StatefulWidget {
 
 class _PedidosResumenState extends State<PedidosResumen> {
   late Future<List<Map<String, dynamic>>> _pedidos;
+  String? _filtroEstado; // null = Todos
 
   @override
   void initState() {
@@ -32,6 +35,17 @@ class _PedidosResumenState extends State<PedidosResumen> {
     setState(() {
       _pedidos = f;
     });
+  }
+
+  List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
+    if (_filtroEstado == null) return list;
+    return list
+        .where(
+          (p) =>
+              PedidoEstados.normalizar(p['estado']?.toString()) ==
+              _filtroEstado,
+        )
+        .toList();
   }
 
   Future<void> _cambiarEstado(Map p, String estado) async {
@@ -55,6 +69,10 @@ class _PedidosResumenState extends State<PedidosResumen> {
         child: Column(
           children: [
             const ScreenHeader(title: 'TODOS LOS PEDIDOS', showBack: true),
+            PedidosEstadoChips(
+              selected: _filtroEstado,
+              onSelected: (v) => setState(() => _filtroEstado = v),
+            ),
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
                 future: _pedidos,
@@ -69,9 +87,13 @@ class _PedidosResumenState extends State<PedidosResumen> {
                       onRetry: _recargar,
                     );
                   }
-                  final list = snap.data ?? [];
-                  if (list.isEmpty) {
-                    return const EmptyView(message: 'Sin pedidos.');
+                  final filtrados = _filtrar(snap.data ?? []);
+                  if (filtrados.isEmpty) {
+                    return EmptyView(
+                      message: _filtroEstado == null
+                          ? 'Sin pedidos.'
+                          : 'No hay pedidos en “$_filtroEstado”.',
+                    );
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
@@ -83,54 +105,12 @@ class _PedidosResumenState extends State<PedidosResumen> {
                     },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
-                      itemCount: list.length,
+                      itemCount: filtrados.length,
                       itemBuilder: (_, i) {
-                        final p = list[i];
-                        final estado = PedidoEstados.normalizar(
-                          p['estado']?.toString(),
-                        );
-                        final siguiente = PedidoEstados.siguiente(estado);
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardDark,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.cardBorder),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Pedido #${p['id']}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'Total: \$${p['total'] ?? 0} · $estado',
-                                style: const TextStyle(color: Colors.white70),
-                              ),
-                              if (siguiente != null) ...[
-                                const SizedBox(height: 8),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: ElevatedButton(
-                                    onPressed: () =>
-                                        _cambiarEstado(p, siguiente),
-                                    style: AppTheme.primaryButtonStyle(
-                                      height: 40,
-                                    ),
-                                    child: Text(
-                                      '→ $siguiente',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                        final p = filtrados[i];
+                        return PedidoAdminTile(
+                          pedido: p,
+                          onAvanzar: (s) => _cambiarEstado(p, s),
                         );
                       },
                     ),
