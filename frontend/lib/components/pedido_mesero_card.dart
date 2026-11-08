@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 
 class PedidoMeseroCard extends StatelessWidget {
@@ -8,16 +9,16 @@ class PedidoMeseroCard extends StatelessWidget {
     required this.estado,
     required this.total,
     this.mesa,
-    this.siguiente,
-    this.onAvanzar,
+    required this.acciones,
+    required this.onAccion,
   });
 
   final dynamic id;
   final String estado;
   final dynamic total;
   final dynamic mesa;
-  final String? siguiente;
-  final VoidCallback? onAvanzar;
+  final List<({String label, String estado})> acciones;
+  final void Function(String nuevoEstado) onAccion;
 
   @override
   Widget build(BuildContext context) {
@@ -44,24 +45,34 @@ class PedidoMeseroCard extends StatelessWidget {
             style: const TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                estado,
-                style: const TextStyle(color: Colors.orangeAccent),
-              ),
-              if (siguiente != null && onAvanzar != null)
-                ElevatedButton(
-                  onPressed: onAvanzar,
-                  style: AppTheme.primaryButtonStyle(height: 36),
-                  child: Text(
-                    '→ $siguiente',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-            ],
+          Text(
+            PedidoEstados.normalizar(estado),
+            style: const TextStyle(color: Colors.orangeAccent),
           ),
+          if (acciones.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: acciones.map((a) {
+                final esCancel = a.estado == PedidoEstados.cancelado;
+                return ElevatedButton(
+                  onPressed: () => onAccion(a.estado),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        esCancel ? Colors.redAccent : AppColors.primary,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  child: Text(a.label, style: const TextStyle(fontSize: 12)),
+                );
+              }).toList(),
+            ),
+          ],
         ],
       ),
     );

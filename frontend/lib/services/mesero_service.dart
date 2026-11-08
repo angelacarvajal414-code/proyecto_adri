@@ -2,7 +2,6 @@ import 'api_service.dart';
 import 'pedido_estados.dart';
 
 class MeseroService {
-  /// Estados de mesa alineados al backend (crear usa "Libre").
   static const estadosMesa = ['Libre', 'Ocupada', 'Reservada'];
 
   static Future<List<Map<String, dynamic>>> listarMesas() async {
@@ -40,21 +39,26 @@ class MeseroService {
         .toList();
   }
 
-  /// Pedidos activos para servir (no entregados ni cancelados).
+  /// Pedidos donde el mesero actúa o supervisa (no finales).
   static Future<List<Map<String, dynamic>>> pedidosActivos() async {
     final todos = await listarPedidos();
     return todos.where((p) {
-      final e = (p['estado']?.toString() ?? '').toLowerCase();
-      return !e.contains('entreg') && !e.contains('cancel');
+      final e = p['estado']?.toString() ?? '';
+      return !PedidoEstados.esFinal(e);
+    }).toList();
+  }
+
+  /// Solo los que requieren acción del mesero ahora.
+  static Future<List<Map<String, dynamic>>> pedidosParaMesero() async {
+    final todos = await listarPedidos();
+    return todos.where((p) {
+      final e = p['estado']?.toString() ?? '';
+      return PedidoEstados.accionesMesero(e).isNotEmpty;
     }).toList();
   }
 
   static Future<void> cambiarEstadoPedido(dynamic id, String estado) async {
     await ApiService.put(ApiRoutes.pedidoEstado(id), {'estado': estado});
-  }
-
-  static String? siguienteEstadoPedido(String actual) {
-    return PedidoEstados.siguiente(actual);
   }
 
   static ColorLabel colorEstadoMesa(String estado) {

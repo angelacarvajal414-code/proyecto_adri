@@ -8,6 +8,7 @@ import '../components/pedido_card.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/cocina_service.dart';
+import '../services/pedido_estados.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
@@ -31,12 +32,17 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
     _pedidos = CocinaService.cola();
   }
 
-  void _recargar() => setState(() => _pedidos = CocinaService.cola());
+  void _recargar() {
+    final f = CocinaService.cola();
+    setState(() {
+      _pedidos = f;
+    });
+  }
 
-  Future<void> _avanzar(Map<String, dynamic> pedido) async {
+  Future<void> _marcarListo(Map<String, dynamic> pedido) async {
     final id = pedido['id']?.toString();
     final siguiente = CocinaService.siguiente(
-      pedido['estado']?.toString() ?? 'Preparando',
+      pedido['estado']?.toString() ?? PedidoEstados.preparando,
     );
     if (id == null || siguiente == null || _actualizando.contains(id)) return;
     setState(() => _actualizando.add(id));
@@ -68,7 +74,7 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
         child: Column(
           children: [
             ScreenHeader(
-              title: 'COCINA · PEDIDOS',
+              title: 'COCINA · EN PRODUCCIÓN',
               trailing: IconButton(
                 onPressed: () {
                   Navigator.push(
@@ -100,43 +106,46 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                   }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
-                    return const EmptyView(message: 'No hay pedidos pendientes.');
+                    return const EmptyView(
+                      message: 'No hay pedidos en producción.',
+                    );
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async => _recargar(),
+                    onRefresh: () async {
+                      _recargar();
+                      try {
+                        await _pedidos;
+                      } catch (_) {}
+                    },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
                       itemBuilder: (_, i) {
                         final p = list[i];
                         final id = p['id']?.toString() ?? '';
-                        final estado = p['estado']?.toString() ?? 'Preparando';
-                        final siguiente = CocinaService.siguiente(estado);
+                        final estado =
+                            p['estado']?.toString() ?? PedidoEstados.preparando;
                         final actualizando = _actualizando.contains(id);
                         return PedidoCard(
                           id: p['id'],
                           estado: estado,
                           total: p['total'],
                           mesa: CocinaService.mesaDe(p),
-                          actions: siguiente == null
-                              ? null
-                              : SizedBox(
-                                  width: double.infinity,
-                                  child: ElevatedButton(
-                                    onPressed:
-                                        actualizando ? null : () => _avanzar(p),
-                                    style: AppTheme.primaryButtonStyle(
-                                      height: 40,
-                                    ),
-                                    child: Text(
-                                      actualizando
-                                          ? 'ACTUALIZANDO...'
-                                          : siguiente.toUpperCase(),
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                  ),
-                                ),
+                          actions: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed:
+                                  actualizando ? null : () => _marcarListo(p),
+                              style: AppTheme.primaryButtonStyle(height: 40),
+                              child: Text(
+                                actualizando
+                                    ? 'ACTUALIZANDO...'
+                                    : 'MARCAR LISTO',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
                         );
                       },
                     ),

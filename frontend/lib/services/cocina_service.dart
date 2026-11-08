@@ -1,7 +1,7 @@
-import '../services/api_service.dart';
-import '../components/pedido_estados.dart';
+import 'api_service.dart';
+import 'pedido_estados.dart';
 
-/// Cola de cocina: pedidos no entregados ni cancelados.
+/// Cola de cocina: pedidos en preparación.
 class CocinaService {
   static Future<List<Map<String, dynamic>>> cola() async {
     final respuesta = await ApiService.get(ApiRoutes.pedidos);
@@ -13,8 +13,8 @@ class CocinaService {
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
         .where((pedido) {
-          final estado = (pedido['estado']?.toString() ?? '').toLowerCase();
-          return !estado.contains('entreg') && !estado.contains('cancel');
+          final estado = pedido['estado']?.toString() ?? '';
+          return PedidoEstados.esPreparando(estado);
         })
         .toList();
   }
@@ -23,8 +23,9 @@ class CocinaService {
     await ApiService.put(ApiRoutes.pedidoEstado(id), {'estado': estado});
   }
 
+  /// Cocina solo marca Listo.
   static String? siguiente(String estadoActual) {
-    return PedidoEstados.siguiente(estadoActual);
+    return PedidoEstados.accionCocina(estadoActual);
   }
 
   static dynamic mesaDe(Map pedido) {

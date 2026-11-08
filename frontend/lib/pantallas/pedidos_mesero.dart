@@ -8,6 +8,7 @@ import '../components/pedido_mesero_card.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/mesero_service.dart';
+import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 
 class PedidosMesero extends StatefulWidget {
@@ -20,7 +21,7 @@ class PedidosMesero extends StatefulWidget {
 
 class _PedidosMeseroState extends State<PedidosMesero> {
   late Future<List<Map<String, dynamic>>> _pedidos;
-  bool _soloActivos = true;
+  bool _soloAccion = true;
 
   @override
   void initState() {
@@ -29,17 +30,25 @@ class _PedidosMeseroState extends State<PedidosMesero> {
   }
 
   Future<List<Map<String, dynamic>>> _cargar() async {
-    if (_soloActivos) return MeseroService.pedidosActivos();
-    return MeseroService.listarPedidos();
+    if (_soloAccion) return MeseroService.pedidosParaMesero();
+    return MeseroService.pedidosActivos();
   }
 
-  void _recargar() => setState(() => _pedidos = _cargar());
+  void _recargar() {
+    final f = _cargar();
+    setState(() {
+      _pedidos = f;
+    });
+  }
 
-  Future<void> _avanzar(Map p, String siguiente) async {
+  Future<void> _aplicar(Map p, String nuevoEstado) async {
     try {
-      await MeseroService.cambiarEstadoPedido(p['id'], siguiente);
+      await MeseroService.cambiarEstadoPedido(p['id'], nuevoEstado);
       if (!mounted) return;
-      mostrarMensajeApp(context, 'Pedido #${p['id']} → $siguiente');
+      mostrarMensajeApp(
+        context,
+        'Pedido #${p['id']} → ${PedidoEstados.normalizar(nuevoEstado)}',
+      );
       _recargar();
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
@@ -61,32 +70,28 @@ class _PedidosMeseroState extends State<PedidosMesero> {
               child: Row(
                 children: [
                   FilterChip(
-                    label: const Text('Activos'),
-                    selected: _soloActivos,
+                    label: const Text('Por atender'),
+                    selected: _soloAccion,
                     onSelected: (_) {
-                      setState(() {
-                        _soloActivos = true;
-                        _pedidos = _cargar();
-                      });
+                      setState(() => _soloAccion = true);
+                      _recargar();
                     },
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
-                      color: _soloActivos ? Colors.white : Colors.white70,
+                      color: _soloAccion ? Colors.white : Colors.white70,
                     ),
                   ),
                   const SizedBox(width: 8),
                   FilterChip(
-                    label: const Text('Todos'),
-                    selected: !_soloActivos,
+                    label: const Text('En curso'),
+                    selected: !_soloAccion,
                     onSelected: (_) {
-                      setState(() {
-                        _soloActivos = false;
-                        _pedidos = _cargar();
-                      });
+                      setState(() => _soloAccion = false);
+                      _recargar();
                     },
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
-                      color: !_soloActivos ? Colors.white : Colors.white70,
+                      color: !_soloAccion ? Colors.white : Colors.white70,
                     ),
                   ),
                 ],
@@ -109,22 +114,25 @@ class _PedidosMeseroState extends State<PedidosMesero> {
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
                     return EmptyView(
-                      message: _soloActivos
-                          ? 'No hay pedidos activos.'
-                          : 'Sin pedidos.',
+                      message: _soloAccion
+                          ? 'No hay pedidos por atender.'
+                          : 'No hay pedidos en curso.',
                     );
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async => _recargar(),
+                    onRefresh: () async {
+                      _recargar();
+                      try {
+                        await _pedidos;
+                      } catch (_) {}
+                    },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
                       itemBuilder: (_, i) {
                         final p = list[i];
-                        final estado = p['estado']?.toString() ?? '—';
-                        final siguiente =
-                            MeseroService.siguienteEstadoPedido(estado);
+                        final estado = p['estado']?.toString() ?? 'Pendiente';
                         final mesa = p['mesas'] is Map
                             ? (p['mesas'] as Map)['numero']
                             : p['mesa'];
@@ -133,10 +141,8 @@ class _PedidosMeseroState extends State<PedidosMesero> {
                           estado: estado,
                           total: p['total'],
                           mesa: mesa,
-                          siguiente: siguiente,
-                          onAvanzar: siguiente == null
-                              ? null
-                              : () => _avanzar(p, siguiente),
+                          acciones: PedidoEstados.accionesMesero(estado),
+                          onAccion: (e) => _aplicar(p, e),
                         );
                       },
                     ),
