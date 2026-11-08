@@ -28,7 +28,19 @@ class _GestionMenuState extends State<GestionMenu> {
     _items = MenuAdminService.listarMenu();
   }
 
-  void _recargar() => setState(() => _items = MenuAdminService.listarMenu());
+  void _recargar() {
+    final future = MenuAdminService.listarMenu();
+    setState(() {
+      _items = future;
+    });
+  }
+
+  Future<void> _recargarAsync() async {
+    _recargar();
+    try {
+      await _items;
+    } catch (_) {}
+  }
 
   void _snack(String m) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
@@ -36,22 +48,28 @@ class _GestionMenuState extends State<GestionMenu> {
 
   Future<void> _eliminar(Map<String, dynamic> item) async {
     final menuId = int.tryParse(item['id']?.toString() ?? '');
-    if (menuId == null) return _snack('No se encontró el ID del menú.');
+    if (menuId == null) {
+      _snack('No se encontró el ID del menú.');
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardDark,
-        title: const Text('Quitar del menú', style: TextStyle(color: Colors.white)),
+        title: const Text('Quitar del menú',
+            style: TextStyle(color: Colors.white)),
         content: Text(
           '¿Quitar ${MenuAdminService.nombre(item)} del menú?',
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('CANCELAR')),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('QUITAR', style: TextStyle(color: Colors.redAccent)),
-          ),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('CANCELAR')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('QUITAR',
+                  style: TextStyle(color: Colors.redAccent))),
         ],
       ),
     );
@@ -95,7 +113,7 @@ class _GestionMenuState extends State<GestionMenu> {
         ),
       ),
     );
-    if (ok == true) _recargar();
+    if (ok == true && mounted) _recargar();
   }
 
   @override
@@ -125,10 +143,13 @@ class _GestionMenuState extends State<GestionMenu> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2),
                         )
                       : const Icon(Icons.playlist_add),
-                  label: Text(_sincronizando ? 'SINCRONIZANDO...' : 'SINCRONIZAR PRODUCTOS'),
+                  label: Text(_sincronizando
+                      ? 'SINCRONIZANDO...'
+                      : 'SINCRONIZAR PRODUCTOS'),
                 ),
               ),
             ),
@@ -152,7 +173,7 @@ class _GestionMenuState extends State<GestionMenu> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async => _recargar(),
+                    onRefresh: _recargarAsync,
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
