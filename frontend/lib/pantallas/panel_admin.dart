@@ -9,6 +9,7 @@ import '../components/screen_header.dart';
 import '../services/admin_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
+import 'categorias_admin.dart';
 import 'gestion_menu.dart';
 import 'gestion_productos.dart';
 import 'historial_ventas.dart';
@@ -134,6 +135,11 @@ class _PanelAdminState extends State<PanelAdmin> {
                 icon: Icons.inventory_2_outlined,
                 title: 'Inventario (insumos)',
                 onTap: () => _go(InventarioResumen(token: t, usuario: u)),
+              ),
+              AdminMenuTile(
+                icon: Icons.category_outlined,
+                title: 'Categorías',
+                onTap: () => _go(CategoriasAdmin(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.receipt_long,

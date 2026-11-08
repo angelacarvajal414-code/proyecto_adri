@@ -20,12 +20,52 @@ Archivo: `lib/services/api_service.dart`
 | iOS / Desktop / Web | `http://localhost:3000` |
 | Dispositivo físico | Cambia `ApiService.overrideBaseUrl` |
 
+En modo debug se usa una URL local; en modo release se usa Render. Para probar
+Render desde cualquier modo, define `API_BASE_URL` al ejecutar o compilar:
+
+```powershell
+cd frontend
+flutter run -d chrome --dart-define=API_BASE_URL=https://rincon-de-adri.onrender.com
+flutter build web --dart-define=API_BASE_URL=https://rincon-de-adri.onrender.com
+```
+
+La misma opción funciona con `flutter build apk` y otros destinos Flutter.
+`API_BASE_URL` debe ser solo el origen (sin `/api` al final); las rutas ya
+incluyen `/api`. También puedes configurar `ApiService.overrideBaseUrl` en
+tiempo de ejecución.
+
 Ejemplo dispositivo físico (misma WiFi):
 
 ```dart
 // En main.dart, antes de runApp:
 ApiService.overrideBaseUrl = 'http://192.168.1.10:3000';
 ```
+
+## 2.1 Verificar Render
+
+El servicio configurado responde en `https://rincon-de-adri.onrender.com`.
+Comprueba `GET /health` (debe devolver `ok`) y `GET /` (debe indicar que está
+en línea). En Render, el directorio raíz del servicio debe ser `backend`, el
+comando de instalación `npm install` y el comando de inicio `npm start`. El
+servidor escucha el puerto que Render entrega mediante `PORT`.
+
+Configura las variables en **Render → Environment**, nunca en Flutter ni en el
+repositorio:
+
+- Necesarias para arrancar: `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`
+  (también se acepta la variable heredada `SUPABASE_KEY` si contiene una clave
+  de servidor válida).
+- Necesaria para autenticar usuarios: `JWT_SECRET`.
+- Según las funciones que se utilicen: `CLOUDINARY_CLOUD_NAME`,
+  `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `GROQ_API_KEY`,
+  `GOOGLE_CLIENT_ID`, `BREVO_API_KEY` y `EMAIL_FROM_USER` (o `EMAIL_USER`).
+- Para las funciones de WhatsApp: `WHATSAPP_PHONE_ID`,
+  `WHATSAPP_ACCESS_TOKEN` y `ADMIN_PHONE_NUMBER`.
+
+Tras cambiar variables, reinicia o vuelve a desplegar el servicio. `GET /health`
+confirma que el proceso responde, pero no sustituye la verificación de una
+función concreta; las rutas administrativas requieren un token y pueden
+responder `401` si se consultan sin iniciar sesión.
 
 ## 3. Autenticación
 

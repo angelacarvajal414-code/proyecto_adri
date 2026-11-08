@@ -6,6 +6,18 @@ import {
     eliminarCategoria
 } from "../models/categoria-model.js";
 
+// Tipos permitidos: productos (venta) | inventario (insumos)
+const tiposValidos = ["productos", "inventario"];
+
+const normalizarTipo = (tipo) => {
+    const t = String(tipo ?? "productos").toLowerCase().trim();
+    if (t === "insumos" || t === "inventario") return "inventario";
+    if (t === "producto" || t === "productos" || t === "menu" || t === "menú") {
+        return "productos";
+    }
+    return t;
+};
+
 
 // ==========================================
 // CREAR CATEGORÍA
@@ -15,7 +27,7 @@ export const crear = async (req, res) => {
 
     try {
 
-        const { nombre } = req.body;
+        const { nombre, tipo } = req.body;
 
 
         // ======================================
@@ -30,6 +42,13 @@ export const crear = async (req, res) => {
 
         }
 
+        const tipoNorm = normalizarTipo(tipo);
+        if (!tiposValidos.includes(tipoNorm)) {
+            return res.status(400).json({
+                error: "El tipo debe ser \"productos\" o \"inventario\""
+            });
+        }
+
 
         // ======================================
         // CREAR CATEGORÍA
@@ -39,7 +58,8 @@ export const crear = async (req, res) => {
             data,
             error
         } = await crearCategoria({
-            nombre: nombre.trim()
+            nombre: nombre.trim(),
+            tipo: tipoNorm
         });
 
 
@@ -188,23 +208,38 @@ export const editar = async (req, res) => {
 
         const { id } = req.params;
 
-        const { nombre } = req.body;
+        const { nombre, tipo } = req.body;
+
+        const campos = {};
 
 
         // ======================================
         // VALIDAR NOMBRE
         // ======================================
 
-        if (
-            nombre === undefined ||
-            nombre.trim() === ""
-        ) {
+        if (nombre !== undefined) {
+            if (String(nombre).trim() === "") {
+                return res.status(400).json({
+                    error: "El nombre de la categoría es obligatorio"
+                });
+            }
+            campos.nombre = String(nombre).trim();
+        }
 
+        if (tipo !== undefined) {
+            const tipoNorm = normalizarTipo(tipo);
+            if (!tiposValidos.includes(tipoNorm)) {
+                return res.status(400).json({
+                    error: "El tipo debe ser \"productos\" o \"inventario\""
+                });
+            }
+            campos.tipo = tipoNorm;
+        }
+
+        if (Object.keys(campos).length === 0) {
             return res.status(400).json({
-                error:
-                    "El nombre de la categoría es obligatorio"
+                error: "Debes enviar nombre y/o tipo para actualizar"
             });
-
         }
 
 
@@ -217,9 +252,7 @@ export const editar = async (req, res) => {
             error
         } = await actualizarCategoria(
             id,
-            {
-                nombre: nombre.trim()
-            }
+            campos
         );
 
 

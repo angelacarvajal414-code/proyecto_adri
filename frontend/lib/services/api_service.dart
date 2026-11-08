@@ -7,7 +7,8 @@ import 'session_service.dart';
 
 /// Cliente HTTP (Express + Supabase).
 ///
-/// Uses the local API in debug and the deployed API in release builds.
+/// Uses the local API in debug and the deployed API in release builds unless
+/// API_BASE_URL is provided with --dart-define.
 /// - Android emulator: http://10.0.2.2:3000
 /// - Web / iOS / desktop: http://localhost:3000
 /// - Physical device: ApiService.overrideBaseUrl = 'http://IP:3000'
@@ -16,11 +17,17 @@ class ApiService {
   static const String _remoteUrl = 'https://rincon-de-adri.onrender.com';
   static const String _localUrl = 'http://localhost:3000';
   static const String _androidEmulatorUrl = 'http://10.0.2.2:3000';
+  static const String _configuredBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+  );
   static String? overrideBaseUrl;
 
   static String get baseUrl {
     if (overrideBaseUrl != null && overrideBaseUrl!.trim().isNotEmpty) {
       return overrideBaseUrl!.trim().replaceFirst(RegExp(r'\/$'), '');
+    }
+    if (_configuredBaseUrl.trim().isNotEmpty) {
+      return _configuredBaseUrl.trim().replaceFirst(RegExp(r'\/$'), '');
     }
     if (kReleaseMode) {
       return _remoteUrl;

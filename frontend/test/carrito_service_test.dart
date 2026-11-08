@@ -21,7 +21,22 @@ void main() {
     expect(carrito.total, 48000);
   });
 
-  test('quita una unidad y elimina el producto al llegar a cero', () {
+  test('resta una unidad y elimina el producto al llegar a cero', () {
+    final arroz = {
+      'id': 4,
+      'productos': {'nombre': 'Arroz con pollo', 'precio': 24000},
+    };
+
+    carrito.agregar(arroz);
+    carrito.agregar(arroz);
+    carrito.cambiarCantidad(4, carrito.items.single.cantidad - 1);
+
+    expect(carrito.items.single.cantidad, 1);
+    carrito.cambiarCantidad(4, carrito.items.single.cantidad - 1);
+    expect(carrito.items, isEmpty);
+  });
+
+  test('elimina el producto completo del carrito', () {
     final arroz = {
       'id': 4,
       'productos': {'nombre': 'Arroz con pollo', 'precio': 24000},
@@ -31,8 +46,6 @@ void main() {
     carrito.agregar(arroz);
     carrito.eliminar(4);
 
-    expect(carrito.items.single.cantidad, 1);
-    carrito.eliminar(4);
     expect(carrito.items, isEmpty);
   });
 }
