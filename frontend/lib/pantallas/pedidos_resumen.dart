@@ -27,8 +27,12 @@ class _PedidosResumenState extends State<PedidosResumen> {
     _pedidos = PedidoAdminService.listarTodos();
   }
 
-  void _recargar() =>
-      setState(() => _pedidos = PedidoAdminService.listarTodos());
+  void _recargar() {
+    final f = PedidoAdminService.listarTodos();
+    setState(() {
+      _pedidos = f;
+    });
+  }
 
   Future<void> _cambiarEstado(Map p, String estado) async {
     try {
@@ -71,13 +75,20 @@ class _PedidosResumenState extends State<PedidosResumen> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async => _recargar(),
+                    onRefresh: () async {
+                      _recargar();
+                      try {
+                        await _pedidos;
+                      } catch (_) {}
+                    },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
                       itemBuilder: (_, i) {
                         final p = list[i];
-                        final estado = p['estado']?.toString() ?? '—';
+                        final estado = PedidoEstados.normalizar(
+                          p['estado']?.toString(),
+                        );
                         final siguiente = PedidoEstados.siguiente(estado);
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
@@ -98,34 +109,26 @@ class _PedidosResumenState extends State<PedidosResumen> {
                                 ),
                               ),
                               Text(
-                                'Total: \$${p['total'] ?? 0}',
+                                'Total: \$${p['total'] ?? 0} · $estado',
                                 style: const TextStyle(color: Colors.white70),
                               ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  ElevatedButton(
-                                    onPressed: siguiente == null
-                                        ? null
-                                        : () => _cambiarEstado(p, siguiente),
+                              if (siguiente != null) ...[
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: ElevatedButton(
+                                    onPressed: () =>
+                                        _cambiarEstado(p, siguiente),
                                     style: AppTheme.primaryButtonStyle(
                                       height: 40,
                                     ),
                                     child: Text(
-                                      siguiente ?? estado,
+                                      '→ $siguiente',
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                   ),
-                                  Text(
-                                    estado,
-                                    style: const TextStyle(
-                                      color: Colors.orangeAccent,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ],
                           ),
                         );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../components/primary_button.dart';
 import '../components/screen_header.dart';
+import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 import 'estado_pedido.dart';
 import 'menu.dart';
@@ -23,6 +24,7 @@ class PedidoConfirmado extends StatelessWidget {
     final mesa = pedido['mesas'] is Map
         ? (pedido['mesas'] as Map)['numero']
         : pedido['mesa'];
+    final estado = PedidoEstados.normalizar(pedido['estado']?.toString());
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -33,7 +35,11 @@ class PedidoConfirmado extends StatelessWidget {
             children: [
               const ScreenHeader(title: 'PEDIDO CONFIRMADO'),
               const Spacer(),
-              const Icon(Icons.check_circle, color: AppColors.available, size: 80),
+              const Icon(
+                Icons.check_circle,
+                color: AppColors.available,
+                size: 80,
+              ),
               const SizedBox(height: 16),
               Text(
                 'Pedido #${pedido['id'] ?? '—'}',
@@ -51,6 +57,12 @@ class PedidoConfirmado extends StatelessWidget {
               Text(
                 'Total: \$${pedido['total'] ?? 0} COP',
                 style: const TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                PedidoEstados.mensajeCliente(estado),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white60, fontSize: 14),
               ),
               const Spacer(),
               PrimaryButton(

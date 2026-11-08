@@ -9,7 +9,6 @@ class PedidoEstados {
   static const entregado = 'Entregado';
   static const cancelado = 'Cancelado';
 
-  /// Timeline visible al cliente.
   static const flujoCliente = [
     pendiente,
     preparando,
@@ -29,24 +28,37 @@ class PedidoEstados {
     return estado?.trim().isNotEmpty == true ? estado!.trim() : pendiente;
   }
 
+  /// Mensaje legible para el cliente según el estado.
+  static String mensajeCliente(String? estado) {
+    switch (normalizar(estado)) {
+      case pendiente:
+        return 'Tu pedido fue recibido. Esperando confirmación del mesero.';
+      case preparando:
+        return 'El mesero aceptó el pedido. Cocina lo está preparando.';
+      case listo:
+        return 'Tu pedido está listo. El mesero lo retirará en breve.';
+      case enCamino:
+        return 'El mesero va en camino a tu mesa.';
+      case entregado:
+        return 'Pedido entregado. ¡Buen provecho!';
+      case cancelado:
+        return 'Este pedido fue cancelado.';
+      default:
+        return 'Consultando estado del pedido…';
+    }
+  }
+
   static bool esFinal(String estado) {
     final n = normalizar(estado);
     return n == entregado || n == cancelado;
   }
 
-  static bool esPendiente(String estado) =>
-      normalizar(estado) == pendiente;
-
-  static bool esPreparando(String estado) =>
-      normalizar(estado) == preparando;
-
+  static bool esPendiente(String estado) => normalizar(estado) == pendiente;
+  static bool esPreparando(String estado) => normalizar(estado) == preparando;
   static bool esListo(String estado) => normalizar(estado) == listo;
-
   static bool esEnCamino(String estado) => normalizar(estado) == enCamino;
-
   static bool esEntregado(String estado) => normalizar(estado) == entregado;
 
-  /// Siguiente estado global (una sola transición).
   static String? siguiente(String estadoActual) {
     switch (normalizar(estadoActual)) {
       case pendiente:
@@ -62,7 +74,6 @@ class PedidoEstados {
     }
   }
 
-  /// Acciones del mesero sobre un pedido.
   static List<({String label, String estado})> accionesMesero(
     String estadoActual,
   ) {
@@ -82,7 +93,6 @@ class PedidoEstados {
     return const [];
   }
 
-  /// Acción de cocina: solo Preparando → Listo.
   static String? accionCocina(String estadoActual) {
     if (esPreparando(estadoActual)) return listo;
     return null;

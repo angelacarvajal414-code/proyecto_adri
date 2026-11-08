@@ -8,6 +8,7 @@ import '../components/nav_cliente_actions.dart';
 import '../components/pedido_card.dart';
 import '../components/screen_header.dart';
 import '../services/pedido_cliente_service.dart';
+import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
 import 'estado_pedido.dart';
 
@@ -29,8 +30,12 @@ class _PedidosState extends State<Pedidos> {
     _pedidos = PedidoClienteService.misPedidos();
   }
 
-  void _recargar() =>
-      setState(() => _pedidos = PedidoClienteService.misPedidos());
+  void _recargar() {
+    final f = PedidoClienteService.misPedidos();
+    setState(() {
+      _pedidos = f;
+    });
+  }
 
   String _fecha(dynamic v) {
     final s = v?.toString() ?? '';
@@ -65,7 +70,12 @@ class _PedidosState extends State<Pedidos> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async => _recargar(),
+                    onRefresh: () async {
+                      _recargar();
+                      try {
+                        await _pedidos;
+                      } catch (_) {}
+                    },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
@@ -74,9 +84,12 @@ class _PedidosState extends State<Pedidos> {
                         final mesa = p['mesas'] is Map
                             ? (p['mesas'] as Map)['numero']
                             : p['mesa'];
+                        final estado = PedidoEstados.normalizar(
+                          p['estado']?.toString(),
+                        );
                         return PedidoCard(
                           id: p['id'],
-                          estado: p['estado']?.toString() ?? '—',
+                          estado: estado,
                           total: p['total'],
                           mesa: mesa,
                           fecha: _fecha(p['fecha'] ?? p['created_at']),
@@ -90,7 +103,7 @@ class _PedidosState extends State<Pedidos> {
                                   usuario: widget.usuario,
                                 ),
                               ),
-                            );
+                            ).then((_) => _recargar());
                           },
                         );
                       },

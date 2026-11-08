@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../components/primary_button.dart';
 import '../components/order_delay_chatbox.dart';
+import '../components/primary_button.dart';
 import '../components/screen_header.dart';
 import '../components/timeline_estado.dart';
 import '../services/api_service.dart';
 import '../services/pedido_cliente_service.dart';
+import '../services/pedido_estados.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'menu.dart';
@@ -66,7 +67,6 @@ class _EstadoPedidoState extends State<EstadoPedido> {
       );
       return;
     }
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -77,10 +77,11 @@ class _EstadoPedidoState extends State<EstadoPedido> {
 
   @override
   Widget build(BuildContext context) {
-    final estado = _pedido['estado']?.toString() ?? 'Preparando';
+    final estado = PedidoEstados.normalizar(_pedido['estado']?.toString());
     final mesa = _pedido['mesas'] is Map
         ? (_pedido['mesas'] as Map)['numero']
         : _pedido['mesa'];
+    final finalizado = PedidoEstados.esFinal(estado);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -106,7 +107,13 @@ class _EstadoPedidoState extends State<EstadoPedido> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white70),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
+              Text(
+                PedidoEstados.mensajeCliente(estado),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white60, fontSize: 13),
+              ),
+              const SizedBox(height: 20),
               if (_cargando)
                 const Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
@@ -120,11 +127,12 @@ class _EstadoPedidoState extends State<EstadoPedido> {
               else
                 TimelineEstado(estadoActual: estado),
               const Spacer(),
-              PrimaryButton(
-                label: 'REPORTAR RETRASO',
-                onPressed: _abrirChatRetraso,
-              ),
-              const SizedBox(height: 10),
+              if (!finalizado)
+                PrimaryButton(
+                  label: 'REPORTAR RETRASO',
+                  onPressed: _abrirChatRetraso,
+                ),
+              if (!finalizado) const SizedBox(height: 10),
               PrimaryButton(label: 'ACTUALIZAR', onPressed: _refrescar),
               const SizedBox(height: 10),
               PrimaryButton(
