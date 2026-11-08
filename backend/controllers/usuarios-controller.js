@@ -14,6 +14,21 @@ const sinContrasena = (usuario) => {
     return usuarioSeguro;
 };
 
+// Roles que un administrador puede asignar al editar (sin administrador)
+const rolesAsignables = ["cliente", "mesero", "cocina"];
+
+const normalizarRol = (rol) => {
+    let r = String(rol ?? "").toLowerCase().trim();
+    if (r === "admin") r = "administrador";
+    if (r === "cocinero") r = "cocina";
+    return r;
+};
+
+const esAdmin = (rol) => {
+    const r = normalizarRol(rol);
+    return r === "administrador";
+};
+
 // OBTENER TODOS LOS USUARIOS
 
 export const listarUsuarios = async (req, res) => {
@@ -83,7 +98,8 @@ export const editarUsuario = async (req, res) => {
             correo,
             telefono,
             password,
-            turno
+            turno,
+            rol
         } = req.body;
 
         const camposActualizar = {};
@@ -108,10 +124,28 @@ export const editarUsuario = async (req, res) => {
         // El turno solamente puede ser modificado
         // por un administrador
         if (
-        turno !== undefined &&
-        req.usuario.rol === "administrador"
+            turno !== undefined &&
+            esAdmin(req.usuario?.rol)
         ) {
-        camposActualizar.turno = turno;
+            camposActualizar.turno = turno;
+        }
+
+        // Rol: solo un administrador puede cambiarlo.
+        // Valores permitidos: cliente, mesero, cocina.
+        // No se permite asignar administrador por esta vía.
+        if (rol !== undefined) {
+            if (!esAdmin(req.usuario?.rol)) {
+                return res.status(403).json({
+                    error: "Solo un administrador puede cambiar el rol"
+                });
+            }
+            const r = normalizarRol(rol);
+            if (!rolesAsignables.includes(r)) {
+                return res.status(400).json({
+                    error: "Solo se permiten roles: cliente, mesero o cocina"
+                });
+            }
+            camposActualizar.rol = r;
         }
 
         // Si se envía una nueva contraseña,
@@ -147,7 +181,6 @@ export const editarUsuario = async (req, res) => {
             return res.status(404).json({
                 error: "Usuario no encontrado"
             });
-
         }
 
 

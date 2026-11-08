@@ -1,10 +1,9 @@
 import 'api_service.dart';
 
 class UsuarioAdminService {
-  /// Roles que se pueden asignar al crear/editar (sin administrador).
+  /// Roles asignables al crear/editar (sin administrador).
   static const rolesAsignables = ['cliente', 'mesero', 'cocina'];
 
-  /// Todos los roles conocidos (solo lectura / normalización).
   static const roles = ['cliente', 'mesero', 'cocina', 'administrador'];
 
   static String normalizarRol(String? rol) {
@@ -15,7 +14,6 @@ class UsuarioAdminService {
     return 'cliente';
   }
 
-  /// Rol válido para enviar al actualizar (nunca administrador).
   static String rolParaActualizar(String? rol) {
     final r = normalizarRol(rol);
     if (r == 'administrador') return 'cliente';

@@ -5,6 +5,7 @@ import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/screen_header.dart';
 import '../components/usuario_admin_tile.dart';
+import '../components/usuarios_rol_chips.dart';
 import '../services/usuario_admin_service.dart';
 import '../theme/app_theme.dart';
 import 'usuario_editar.dart';
@@ -19,6 +20,7 @@ class UsuariosAdmin extends StatefulWidget {
 
 class _UsuariosAdminState extends State<UsuariosAdmin> {
   late Future<List<Map<String, dynamic>>> _usuarios;
+  String? _filtroRol; // null = Todos
 
   @override
   void initState() {
@@ -31,6 +33,18 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
     setState(() {
       _usuarios = f;
     });
+  }
+
+  List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
+    if (_filtroRol == null) return list;
+    final objetivo = UsuarioAdminService.normalizarRol(_filtroRol);
+    return list
+        .where(
+          (u) =>
+              UsuarioAdminService.normalizarRol(u['rol']?.toString()) ==
+              objetivo,
+        )
+        .toList();
   }
 
   Future<void> _abrirEditar([Map<String, dynamic>? u]) async {
@@ -58,6 +72,10 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
                 icon: const Icon(Icons.person_add, color: Colors.white),
               ),
             ),
+            UsuariosRolChips(
+              selected: _filtroRol,
+              onSelected: (v) => setState(() => _filtroRol = v),
+            ),
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
                 future: _usuarios,
@@ -72,9 +90,13 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
                       onRetry: _recargar,
                     );
                   }
-                  final list = snap.data ?? [];
-                  if (list.isEmpty) {
-                    return const EmptyView(message: 'No hay usuarios.');
+                  final filtrados = _filtrar(snap.data ?? []);
+                  if (filtrados.isEmpty) {
+                    return EmptyView(
+                      message: _filtroRol == null
+                          ? 'No hay usuarios.'
+                          : 'No hay usuarios con rol “$_filtroRol”.',
+                    );
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
@@ -86,9 +108,9 @@ class _UsuariosAdminState extends State<UsuariosAdmin> {
                     },
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
-                      itemCount: list.length,
+                      itemCount: filtrados.length,
                       itemBuilder: (_, i) {
-                        final u = list[i];
+                        final u = filtrados[i];
                         return UsuarioAdminTile(
                           nombre: u['nombre']?.toString() ?? '—',
                           correo: u['correo']?.toString() ?? '',
