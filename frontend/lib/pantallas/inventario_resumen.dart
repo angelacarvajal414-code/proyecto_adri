@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/inventario_categoria_chips.dart';
@@ -11,7 +10,6 @@ import '../services/producto_admin_service.dart';
 import '../theme/app_theme.dart';
 import 'inventario_producto_form.dart';
 import 'stock_actualizar.dart';
-
 class InventarioResumen extends StatefulWidget {
   const InventarioResumen({super.key, this.token, this.usuario});
   final String? token;
@@ -19,17 +17,13 @@ class InventarioResumen extends StatefulWidget {
   @override
   State<InventarioResumen> createState() => _InventarioResumenState();
 }
-
 class _InventarioResumenState extends State<InventarioResumen>
     with SingleTickerProviderStateMixin {
-  static const _filtrosStock = ['TODOS', 'STOCK BAJO', 'SIN STOCK'];
-
   late Future<List<Map<String, dynamic>>> _productos;
   late TabController _tabs;
   List<Map<String, dynamic>> _categorias = [];
   bool _cargandoCats = true;
   int? _categoriaId;
-
   @override
   void initState() {
     super.initState();
@@ -40,7 +34,6 @@ class _InventarioResumenState extends State<InventarioResumen>
       });
     _cargarCategorias();
   }
-
   Future<void> _cargarCategorias() async {
     try {
       final list = await CategoriaService.listar();
@@ -54,13 +47,11 @@ class _InventarioResumenState extends State<InventarioResumen>
       if (mounted) setState(() => _cargandoCats = false);
     }
   }
-
   @override
   void dispose() {
     _tabs.dispose();
     super.dispose();
   }
-
   Future<void> _recargar() async {
     final f = ProductoAdminService.listarInventario();
     setState(() => _productos = f);
@@ -68,7 +59,6 @@ class _InventarioResumenState extends State<InventarioResumen>
       await f;
     } catch (_) {}
   }
-
   String? _nombreCat() {
     if (_categoriaId == null) return null;
     for (final c in _categorias) {
@@ -78,21 +68,19 @@ class _InventarioResumenState extends State<InventarioResumen>
     }
     return null;
   }
-
   List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
-    final stock = switch (_filtrosStock[_tabs.index]) {
-      'STOCK BAJO' => list.where(ProductoAdminService.stockBajo).toList(),
-      'SIN STOCK' =>
-        list.where((p) => ProductoAdminService.stockDe(p) == 0).toList(),
-      _ => list,
-    };
+    var stock = list;
+    if (_tabs.index == 1) {
+      stock = list.where(ProductoAdminService.stockBajo).toList();
+    } else if (_tabs.index == 2) {
+      stock = list.where((p) => ProductoAdminService.stockDe(p) == 0).toList();
+    }
     final nom = _nombreCat();
     return stock
-        .where((p) =>
-            ProductoAdminService.perteneceCategoria(p, _categoriaId, nom))
+        .where((p) => ProductoAdminService.perteneceCategoria(
+            p, _categoriaId, nom))
         .toList();
   }
-
   Future<void> _agregar() async {
     final ok = await Navigator.push<bool>(
       context,
@@ -100,7 +88,6 @@ class _InventarioResumenState extends State<InventarioResumen>
     );
     if (ok == true && mounted) await _recargar();
   }
-
   Future<void> _actualizar(Map<String, dynamic> p) async {
     final ok = await Navigator.push<bool>(
       context,
@@ -110,7 +97,6 @@ class _InventarioResumenState extends State<InventarioResumen>
     );
     if (ok == true) _recargar();
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,11 +105,18 @@ class _InventarioResumenState extends State<InventarioResumen>
         child: Column(
           children: [
             ScreenHeader(
-              title: 'INVENTARIO',
+              title: 'INVENTARIO · INSUMOS',
               showBack: true,
               trailing: IconButton(
                 onPressed: _agregar,
                 icon: const Icon(Icons.add, color: Colors.white),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                'Insumos (carnes, aseo…). No van al menú de venta.',
+                style: TextStyle(color: Colors.white54, fontSize: 12),
               ),
             ),
             TabBar(
@@ -161,7 +154,7 @@ class _InventarioResumenState extends State<InventarioResumen>
                   final all = snap.data ?? [];
                   if (all.isEmpty) {
                     return const EmptyView(
-                        message: 'No hay artículos de inventario.');
+                        message: 'No hay insumos de inventario.');
                   }
                   final bajos =
                       all.where(ProductoAdminService.stockBajo).length;

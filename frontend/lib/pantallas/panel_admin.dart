@@ -7,10 +7,10 @@ import '../components/loading_view.dart';
 import '../components/primary_button.dart';
 import '../components/screen_header.dart';
 import '../services/admin_service.dart';
-import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'gestion_menu.dart';
+import 'gestion_productos.dart';
 import 'historial_ventas.dart';
 import 'iniciosesion.dart';
 import 'inventario_resumen.dart';
@@ -21,16 +21,14 @@ import 'usuarios_admin.dart';
 
 class PanelAdmin extends StatefulWidget {
   const PanelAdmin({super.key, this.token, this.usuario});
-
   final String? token;
   final Map<String, dynamic>? usuario;
-
   @override
   State<PanelAdmin> createState() => _PanelAdminState();
 }
 
 class _PanelAdminState extends State<PanelAdmin> {
-  AdminResumen? _resumen;
+  dynamic _resumen;
   Object? _error;
   bool _cargando = true;
 
@@ -66,6 +64,8 @@ class _PanelAdminState extends State<PanelAdmin> {
   Widget build(BuildContext context) {
     final nombre =
         widget.usuario?['nombre']?.toString() ?? SessionService.instancia.nombre;
+    final t = widget.token;
+    final u = widget.usuario;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -123,44 +123,42 @@ class _PanelAdminState extends State<PanelAdmin> {
               AdminMenuTile(
                 icon: Icons.restaurant_menu,
                 title: 'Gestión de menú',
-                onTap: () => _go(GestionMenu(
-                    token: widget.token, usuario: widget.usuario)),
+                onTap: () => _go(GestionMenu(token: t, usuario: u)),
+              ),
+              AdminMenuTile(
+                icon: Icons.fastfood_outlined,
+                title: 'Gestión de productos',
+                onTap: () => _go(GestionProductos(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.inventory_2_outlined,
-                title: 'Inventario',
-                onTap: () => _go(InventarioResumen(
-                    token: widget.token, usuario: widget.usuario)),
+                title: 'Inventario (insumos)',
+                onTap: () => _go(InventarioResumen(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.receipt_long,
                 title: 'Pedidos',
-                onTap: () => _go(PedidosResumen(
-                    token: widget.token, usuario: widget.usuario)),
+                onTap: () => _go(PedidosResumen(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.table_bar,
                 title: 'Mesas',
-                onTap: () => _go(
-                    MesasScreen(token: widget.token, usuario: widget.usuario)),
+                onTap: () => _go(MesasScreen(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.people_outline,
                 title: 'Usuarios',
-                onTap: () => _go(UsuariosAdmin(
-                    token: widget.token, usuario: widget.usuario)),
+                onTap: () => _go(UsuariosAdmin(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.bar_chart,
                 title: 'Historial de ventas',
-                onTap: () => _go(HistorialVentas(
-                    token: widget.token, usuario: widget.usuario)),
+                onTap: () => _go(HistorialVentas(token: t, usuario: u)),
               ),
               AdminMenuTile(
                 icon: Icons.person_outline,
                 title: 'Mi perfil',
-                onTap: () => _go(
-                    PerfilAdmin(token: widget.token, usuario: widget.usuario)),
+                onTap: () => _go(PerfilAdmin(token: t, usuario: u)),
               ),
               const SizedBox(height: 12),
               PrimaryButton(

@@ -25,14 +25,12 @@ export const obtenerProductos = async () => {
 };
 
 // ==========================================
-// OBTENER PRODUCTOS DE INVENTARIO (ADMIN)
+// OBTENER PRODUCTOS DE INVENTARIO (INSUMOS)
 // ==========================================
-// Antes: solo productos que NO estaban en la tabla menu.
-// Problema: si todos los platos ya están en el menú, /inventario
-// devolvía [] y la pantalla quedaba vacía (aunque hubiera stock).
-// Ahora: devuelve todos los productos para gestionar stock.
-// Los artículos nuevos de inventario (disponibilidad false) siguen
-// apareciendo aquí aunque no estén en el menú.
+// Solo productos que NO están en la tabla menu
+// (carnes, aseo, insumos del negocio, etc.).
+// Los platos/bebidas a la venta se gestionan en
+// "Gestión de productos" / menú.
 export const obtenerProductosInventario = async () => {
     const { data: productos, error: errorProductos } = await supabase
         .from("productos")
@@ -41,26 +39,26 @@ export const obtenerProductosInventario = async () => {
 
     if (errorProductos) return { data: null, error: errorProductos };
 
-    // Marcamos si cada producto está en el menú (útil para la UI)
     const { data: menus, error: errorMenus } = await supabase
         .from("menu")
         .select("producto_id");
 
     if (errorMenus) {
-        // Si falla el menú, igual devolvemos productos sin el flag
-        return { data: productos || [], error: null };
+        return { data: null, error: errorMenus };
     }
 
     const idsEnMenu = new Set(
         (menus || []).map((item) => String(item.producto_id))
     );
 
-    const conFlag = (productos || []).map((producto) => ({
-        ...producto,
-        en_menu: idsEnMenu.has(String(producto.id_producto))
-    }));
+    const insumos = (productos || [])
+        .filter((producto) => !idsEnMenu.has(String(producto.id_producto)))
+        .map((producto) => ({
+            ...producto,
+            en_menu: false
+        }));
 
-    return { data: conFlag, error: null };
+    return { data: insumos, error: null };
 };
 
 // ==========================================
