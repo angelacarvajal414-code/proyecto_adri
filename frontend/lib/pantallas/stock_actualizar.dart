@@ -15,25 +15,21 @@ class StockActualizar extends StatefulWidget {
 }
 
 class _StockActualizarState extends State<StockActualizar> {
-  late final TextEditingController _stock;
-  late final TextEditingController _stockMinimo;
+  late final int _stockActual;
+  late final TextEditingController _nuevoStock;
   bool _guardando = false;
 
   @override
   void initState() {
     super.initState();
-    _stock = TextEditingController(
-      text: widget.producto['stock']?.toString() ?? '0',
-    );
-    _stockMinimo = TextEditingController(
-      text: widget.producto['stock_minimo']?.toString() ?? '5',
-    );
+    _stockActual =
+        num.tryParse(widget.producto['stock']?.toString() ?? '')?.toInt() ?? 0;
+    _nuevoStock = TextEditingController(text: '$_stockActual');
   }
 
   @override
   void dispose() {
-    _stock.dispose();
-    _stockMinimo.dispose();
+    _nuevoStock.dispose();
     super.dispose();
   }
 
@@ -43,25 +39,17 @@ class _StockActualizarState extends State<StockActualizar> {
       mostrarMensajeApp(context, 'No se encontró el ID del producto.');
       return;
     }
-    final stock = int.tryParse(_stock.text.trim());
-    final stockMinimo = int.tryParse(_stockMinimo.text.trim());
-    if (stock == null || stock < 0) {
+    final nuevo = int.tryParse(_nuevoStock.text.trim());
+    if (nuevo == null || nuevo < 0) {
       mostrarMensajeApp(context, 'Ingresa un stock válido (0 o mayor).');
-      return;
-    }
-    if (stockMinimo == null || stockMinimo < 0) {
-      mostrarMensajeApp(context, 'Ingresa un mínimo válido (0 o mayor).');
       return;
     }
     setState(() => _guardando = true);
     try {
-      await ProductoAdminService.actualizarStock(
-        id,
-        stock,
-        stockMinimo: stockMinimo,
-      );
+      await ProductoAdminService.actualizarStock(id, nuevo);
       if (!mounted) return;
-      mostrarMensajeApp(context, 'Stock actualizado.');
+      mostrarMensajeApp(context, 'Stock actualizado a $nuevo.');
+      // true → inventario y otras pantallas recargan al volver
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
@@ -76,6 +64,8 @@ class _StockActualizarState extends State<StockActualizar> {
 
   @override
   Widget build(BuildContext context) {
+    final nombre = widget.producto['nombre']?.toString() ?? 'Producto';
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -87,7 +77,7 @@ class _StockActualizarState extends State<StockActualizar> {
               const ScreenHeader(title: 'ACTUALIZAR STOCK', showBack: true),
               const SizedBox(height: 24),
               Text(
-                widget.producto['nombre']?.toString() ?? 'Producto',
+                nombre,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
@@ -95,23 +85,45 @@ class _StockActualizarState extends State<StockActualizar> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
+              const Text(
+                'Stock actual',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E1E1E),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusInput),
+                  border: Border.all(color: const Color(0xFF2A2A2A)),
+                ),
+                child: Text(
+                  '$_stockActual',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 20),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Nuevo stock',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
               TextField(
-                controller: _stock,
+                controller: _nuevoStock,
                 keyboardType: TextInputType.number,
                 style: const TextStyle(color: Colors.white, fontSize: 20),
                 textAlign: TextAlign.center,
-                decoration: AppTheme.redInput(hint: 'Cantidad'),
+                decoration: AppTheme.redInput(hint: 'Nuevo stock'),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _stockMinimo,
-                keyboardType: TextInputType.number,
-                style: const TextStyle(color: Colors.white, fontSize: 20),
-                textAlign: TextAlign.center,
-                decoration: AppTheme.redInput(hint: 'Mínimo para alerta'),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _guardando ? null : _guardar,
                 style: AppTheme.primaryButtonStyle(height: 54),

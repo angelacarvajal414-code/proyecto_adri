@@ -84,8 +84,6 @@ class ProductoAdminService {
     });
   }
 
-  /// Crea artículo de inventario. Si [imagenBytes] no es null, envía multipart
-  /// con campo "imagen" (como espera Multer en el backend).
   static Future<void> crearInventario({
     required String nombre,
     required String descripcion,
@@ -172,14 +170,28 @@ class ProductoAdminService {
     }
   }
 
+  /// Actualiza stock vía PUT /api/productos/:id/stock (endpoint dedicado).
+  /// Si falla, intenta PUT /api/productos/:id con campo stock.
   static Future<void> actualizarStock(
     dynamic id,
     int stock, {
     int? stockMinimo,
   }) async {
-    await ApiService.put(ApiRoutes.producto(id), {
-      'stock': stock,
-      if (stockMinimo != null) 'stock_minimo': stockMinimo,
-    });
+    try {
+      await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
+    } on ApiException {
+      await ApiService.put(ApiRoutes.producto(id), {
+        'stock': stock,
+        if (stockMinimo != null) 'stock_minimo': stockMinimo,
+      });
+      return;
+    }
+    if (stockMinimo != null) {
+      try {
+        await ApiService.put(ApiRoutes.producto(id), {
+          'stock_minimo': stockMinimo,
+        });
+      } catch (_) {}
+    }
   }
 }
