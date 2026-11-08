@@ -35,7 +35,7 @@ class _GestionProductosState extends State<GestionProductos> {
     });
   }
 
-  Future<void> _toggle(Map item, bool visible) async {
+  Future<void> _toggle(Map<String, dynamic> item, bool visible) async {
     final id = ProductoVentaService.menuId(item);
     if (id == null) return;
     try {
@@ -53,7 +53,7 @@ class _GestionProductosState extends State<GestionProductos> {
     }
   }
 
-  Future<void> _editar(Map item) async {
+  Future<void> _editar(Map<String, dynamic> item) async {
     final ok = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -116,8 +116,9 @@ class _GestionProductosState extends State<GestionProductos> {
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
                     return const EmptyView(
-                      message: 'No hay productos de venta. Agrega uno o '
-                          'sincroniza desde Gestión de menú.',
+                      message:
+                          'No hay productos de venta. Agrega uno o sincroniza '
+                          'desde Gestión de menú.',
                     );
                   }
                   return RefreshIndicator(

@@ -1,23 +1,43 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
 import 'api_service.dart';
 import 'menu_admin_service.dart';
+import 'session_service.dart';
 
-/// Productos a la venta (filas del menú + datos del producto).
 class ProductoVentaService {
+  /// Todos los ítems del menú, activos u ocultos al cliente.
+  /// Los eliminados (producto.disponibilidad == false) no se listan.
   static Future<List<Map<String, dynamic>>> listar() async {
     final r = await ApiService.get(ApiRoutes.menu);
     final datos = r['menu'] ?? r['data'];
     if (datos is! List) {
       throw const FormatException('Respuesta del menú inválida.');
     }
-    // Incluye disponibles e inactivos para poder reactivar
     return datos
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
+        .where(_noEliminado)
         .toList();
   }
 
-  static int? menuId(Map item) =>
-      int.tryParse(item['id']?.toString() ?? '');
+  /// Un producto "eliminado" de venta tiene disponibilidad false.
+  /// menu.disponible false = solo oculto al cliente (sigue en esta pantalla).
+  static bool _noEliminado(Map e) {
+    final p = e['productos'];
+    if (p is Map) {
+      final d = p['disponibilidad'] ?? p['disponible'];
+      if (d == false) return false;
+    }
+    final d2 = e['disponibilidad'];
+    if (d2 == false) return false;
+    return true;
+  }
+
+  static int? menuId(Map item) => int.tryParse(item['id']?.toString() ?? '');
 
   static int? productoId(Map item) => MenuAdminService.productoId(item);
 
@@ -27,6 +47,7 @@ class ProductoVentaService {
 
   static String? imagen(Map item) => MenuAdminService.imagen(item);
 
+  /// Visible para el cliente (campo menu.disponible).
   static bool visibleEnMenu(Map item) => item['disponible'] != false;
 
   static int stockDe(Map item) {
@@ -37,11 +58,29 @@ class ProductoVentaService {
     return num.tryParse(item['stock']?.toString() ?? '')?.toInt() ?? 0;
   }
 
-  /// Alterna visibilidad en el menú (disponible true/false).
+  /// Solo oculta/muestra en el menú del cliente (y Gestión de menú).
+  /// NO quita el ítem de Gestión de productos.
   static Future<void> setVisibleEnMenu(int menuId, bool visible) async {
     await ApiService.put(ApiRoutes.menuItem(menuId), {
       'disponible': visible,
     });
+  }
+
+  /// Eliminar de venta: quita del menú + desactiva el producto.
+  /// Así deja de listarse en Gestión de productos.
+  static Future<String> eliminarDeVenta({
+    required int menuId,
+    int? productoId,
+  }) async {
+    final msg = await MenuAdminService.quitarDelMenu(menuId);
+    if (productoId != null) {
+      try {
+        await ApiService.put(ApiRoutes.productoDisponibilidad(productoId), {
+          'disponibilidad': false,
+        });
+      } catch (_) {}
+    }
+    return msg;
   }
 
   static Future<void> actualizarProducto({
@@ -53,20 +92,88 @@ class ProductoVentaService {
     required bool disponibleProducto,
     int? menuId,
     bool? visibleEnMenu,
+    Uint8List? imagenBytes,
+    String imagenNombre = 'foto.jpg',
   }) async {
-    await ApiService.put(ApiRoutes.producto(productoId), {
-      'nombre': nombre,
-      'precio': precio,
-      'descripcion': descripcion,
-      'disponibilidad': disponibleProducto,
-    });
-    await ApiService.put(ApiRoutes.productoStock(productoId), {
-      'stock': stock,
-    });
+    if (imagenBytes != null && imagenBytes.isNotEmpty) {
+      await _putMultipart(
+        productoId: productoId,
+        nombre: nombre,
+        precio: precio,
+        descripcion: descripcion,
+        stock: stock,
+        disponible: disponibleProducto,
+        imagenBytes: imagenBytes,
+        imagenNombre: imagenNombre,
+      );
+    } else {
+      await ApiService.put(ApiRoutes.producto(productoId), {
+        'nombre': nombre,
+        'precio': precio,
+        'descripcion': descripcion,
+        'disponibilidad': disponibleProducto,
+      });
+      await ApiService.put(ApiRoutes.productoStock(productoId), {
+        'stock': stock,
+      });
+    }
     if (menuId != null && visibleEnMenu != null) {
       await ApiService.put(ApiRoutes.menuItem(menuId), {
         'disponible': visibleEnMenu,
       });
+    }
+  }
+
+  static Future<void> _putMultipart({
+    required int productoId,
+    required String nombre,
+    required double precio,
+    required String descripcion,
+    required int stock,
+    required bool disponible,
+    required Uint8List imagenBytes,
+    required String imagenNombre,
+  }) async {
+    final uri =
+        Uri.parse('${ApiService.baseUrl}${ApiRoutes.producto(productoId)}');
+    final req = http.MultipartRequest('PUT', uri);
+    final token = SessionService.instancia.token;
+    if (token != null && token.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $token';
+    }
+    req.fields['nombre'] = nombre;
+    req.fields['precio'] = '$precio';
+    req.fields['descripcion'] = descripcion;
+    req.fields['stock'] = '$stock';
+    req.fields['disponibilidad'] = '$disponible';
+
+    final lower = imagenNombre.toLowerCase();
+    final mime = lower.endsWith('.png')
+        ? MediaType('image', 'png')
+        : lower.endsWith('.webp')
+            ? MediaType('image', 'webp')
+            : MediaType('image', 'jpeg');
+
+    req.files.add(http.MultipartFile.fromBytes(
+      'imagen',
+      imagenBytes,
+      filename: imagenNombre,
+      contentType: mime,
+    ));
+
+    final streamed = await req.send().timeout(const Duration(seconds: 60));
+    final body = await streamed.stream.bytesToString();
+    Map<String, dynamic> decoded = {};
+    try {
+      if (body.isNotEmpty) {
+        decoded = jsonDecode(body) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+      final msg = decoded['error']?.toString() ??
+          decoded['mensaje']?.toString() ??
+          'Error al actualizar (${streamed.statusCode})';
+      throw ApiException(msg, statusCode: streamed.statusCode);
     }
   }
 }

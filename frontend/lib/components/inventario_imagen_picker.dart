@@ -11,9 +11,11 @@ class InventarioImagenPicker extends StatelessWidget {
     super.key,
     required this.bytes,
     required this.onChanged,
+    this.imagenUrl,
   });
 
   final Uint8List? bytes;
+  final String? imagenUrl;
   final ValueChanged<({Uint8List bytes, String nombre})?> onChanged;
 
   Future<void> _elegir(BuildContext context, ImageSource source) async {
@@ -41,7 +43,8 @@ class InventarioImagenPicker extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library, color: AppColors.primary),
+              leading:
+                  const Icon(Icons.photo_library, color: AppColors.primary),
               title: const Text(
                 'Galería',
                 style: TextStyle(color: Colors.white),
@@ -52,7 +55,8 @@ class InventarioImagenPicker extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera, color: AppColors.primary),
+              leading:
+                  const Icon(Icons.photo_camera, color: AppColors.primary),
               title: const Text(
                 'Cámara',
                 style: TextStyle(color: Colors.white),
@@ -62,9 +66,10 @@ class InventarioImagenPicker extends StatelessWidget {
                 _elegir(context, ImageSource.camera);
               },
             ),
-            if (bytes != null)
+            if (bytes != null || (imagenUrl != null && imagenUrl!.isNotEmpty))
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                leading:
+                    const Icon(Icons.delete_outline, color: Colors.redAccent),
                 title: const Text(
                   'Quitar imagen',
                   style: TextStyle(color: Colors.redAccent),
@@ -82,11 +87,15 @@ class InventarioImagenPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tieneLocal = bytes != null;
+    final tieneRemota =
+        !tieneLocal && imagenUrl != null && imagenUrl!.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Imagen (opcional)',
+          'Imagen',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
@@ -101,7 +110,7 @@ class InventarioImagenPicker extends StatelessWidget {
               border: Border.all(color: AppColors.cardBorder),
             ),
             clipBehavior: Clip.antiAlias,
-            child: bytes == null
+            child: !tieneLocal && !tieneRemota
                 ? const Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -117,7 +126,17 @@ class InventarioImagenPicker extends StatelessWidget {
                 : Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.memory(bytes!, fit: BoxFit.cover),
+                      if (tieneLocal)
+                        Image.memory(bytes!, fit: BoxFit.cover)
+                      else
+                        Image.network(
+                          imagenUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.broken_image,
+                                color: Colors.white38),
+                          ),
+                        ),
                       Positioned(
                         top: 8,
                         right: 8,
