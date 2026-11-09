@@ -26,23 +26,6 @@ const router = express.Router();
 // POST - Crear un pedido
 // URL: http://localhost:3000/api/pedidos/
 // Autenticación: Bearer Token
-//
-// Body:
-// {
-//     "mesa_id": 1, // Obligatorio: ID numérico real de una mesa disponible.
-//     "productos": [
-//         {
-//             "menu_id": 1,
-//             "cantidad": 2,
-//             "adicionales": [
-//                 {
-//                     "adicional_id": 1,
-//                     "cantidad": 1
-//                 }
-//             ]
-//         }
-//     ]
-// }
 // ============================================================
 
 router.post(
@@ -56,8 +39,6 @@ router.post(
 // GET - Obtener los pedidos del usuario autenticado
 // URL: http://localhost:3000/api/pedidos/mis-pedidos
 // Autenticación: Bearer Token
-//
-// Body: No requiere
 // ============================================================
 
 router.get(
@@ -72,8 +53,6 @@ router.get(
 // URL: http://localhost:3000/api/pedidos/
 // Autenticación: Bearer Token
 // Roles permitidos: administrador, mesero, cocina
-//
-// Body: No requiere
 // ============================================================
 
 router.get(
@@ -92,11 +71,6 @@ router.get(
 // GET - Obtener un pedido por ID
 // URL: http://localhost:3000/api/pedidos/:id
 // Autenticación: Bearer Token
-//
-// Ejemplo:
-// http://localhost:3000/api/pedidos/1
-//
-// Body: No requiere
 // ============================================================
 
 router.get(
@@ -110,18 +84,14 @@ router.get(
 // PUT - Actualizar estado de un pedido
 // URL: http://localhost:3000/api/pedidos/:id/estado
 // Autenticación: Bearer Token
-// Roles permitidos: administrador, mesero, cocina
+// Roles: administrador, mesero, cocina, cliente
+// - Staff: avance del flujo habitual
+// - Cliente: solo puede enviar estado "Cancelado" si el pedido
+//   está Pendiente y le pertenece
 //
-// Ejemplo:
-// http://localhost:3000/api/pedidos/1/estado
-//
-// Body:
-// {
-//     "estado": "En camino"
-// }
-//
-// Transiciones permitidas (una por solicitud):
-// - Pendiente → Preparando → Listo → En camino → Entregado
+// Body: { "estado": "Cancelado" }  (cliente)
+// Transiciones: Pendiente → Preparando → Listo → En camino → Entregado
+//               Pendiente → Cancelado
 // ============================================================
 
 router.put(
@@ -130,7 +100,8 @@ router.put(
     verificarRol(
         "administrador",
         "mesero",
-        "cocina"
+        "cocina",
+        "cliente"
     ),
     cambiarEstado
 );

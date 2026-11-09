@@ -1,28 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-
 import 'session_service.dart';
-
-/// Cliente HTTP (Express + Supabase).
-///
-/// Uses the deployed API in Android and web builds unless API_BASE_URL is
-/// provided with --dart-define.
-/// - Android emulator: https://rincon-de-adri.onrender.com
-/// - Web: https://rincon-de-adri.onrender.com
-/// - iOS / desktop: http://localhost:3000 in debug
-/// - Physical device: ApiService.overrideBaseUrl = 'http://IP:3000'
+/// Cliente HTTP Express + Supabase.
 class ApiService {
-  // URL de tu backend desplegado en Render (sin duplicar /api en las rutas).
   static const String _remoteUrl = 'https://rincon-de-adri.onrender.com';
   static const String _localUrl = 'http://localhost:3000';
   static const Duration _requestTimeout = Duration(seconds: 60);
+  /// Render free tier puede tardar >60s al despertar.
+  static const Duration loginTimeout = Duration(seconds: 120);
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
   static String? overrideBaseUrl;
-
   static String get baseUrl {
     if (overrideBaseUrl != null && overrideBaseUrl!.trim().isNotEmpty) {
       return overrideBaseUrl!.trim().replaceFirst(RegExp(r'\/$'), '');
@@ -41,9 +32,7 @@ class ApiService {
     }
     return _localUrl;
   }
-
   static String? get _token => SessionService.instancia.token;
-
   static Map<String, String> _headers({String? token, bool json = true}) {
     final t = token ?? _token;
     return {
@@ -51,7 +40,6 @@ class ApiService {
       if (t != null && t.isNotEmpty) 'Authorization': 'Bearer $t',
     };
   }
-
   static Future<Map<String, dynamic>> get(
     String path, {
     String? token,
@@ -67,7 +55,6 @@ class ApiService {
         .timeout(timeout);
     return _decode(response);
   }
-
   static Future<Map<String, dynamic>> post(
     String path,
     Map<String, dynamic> body, {
@@ -83,7 +70,6 @@ class ApiService {
         .timeout(timeout);
     return _decode(response);
   }
-
   static Future<Map<String, dynamic>> put(
     String path,
     Map<String, dynamic> body, {
@@ -95,31 +81,36 @@ class ApiService {
           headers: _headers(token: token),
           body: jsonEncode(body),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return _decode(response);
   }
-
   static Future<Map<String, dynamic>> delete(
     String path, {
     String? token,
   }) async {
     final response = await http
         .delete(Uri.parse('$baseUrl$path'), headers: _headers(token: token))
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return _decode(response);
   }
-
+  /// Despierta el servidor de Render (cold start) antes del login.
+  static Future<void> wakeUp({Duration timeout = const Duration(seconds: 90)}) async {
+    try {
+      await http.get(Uri.parse('$baseUrl/')).timeout(timeout);
+    } catch (_) {
+      // Si falla, el login igual lo intentará.
+    }
+  }
   static Future<bool> ping() async {
     try {
       final response = await http
           .get(Uri.parse('$baseUrl/'))
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 8));
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (_) {
       return false;
     }
   }
-
   static Map<String, dynamic> _decode(http.Response response) {
     Map<String, dynamic> decoded;
     try {
@@ -142,7 +133,6 @@ class ApiService {
     return decoded;
   }
 }
-
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode});
   final String message;
@@ -150,7 +140,6 @@ class ApiException implements Exception {
   @override
   String toString() => message;
 }
-
 abstract class ApiRoutes {
   static const register = '/api/auth/register';
   static const login = '/api/auth/login';

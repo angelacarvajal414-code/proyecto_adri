@@ -1,5 +1,6 @@
 import 'api_service.dart';
 import 'carrito_service.dart';
+import 'pedido_estados.dart';
 
 class PedidoClienteService {
   static Future<Map<String, dynamic>> crear({
@@ -40,6 +41,16 @@ class PedidoClienteService {
     final p = r['pedido'] ?? r['data'] ?? r;
     if (p is Map) return Map<String, dynamic>.from(p);
     throw const FormatException('Pedido inválido.');
+  }
+
+  /// Cancela un pedido pendiente. Estado queda "Cancelado" para todos.
+  static Future<Map<String, dynamic>> cancelar(dynamic id) async {
+    final r = await ApiService.put(ApiRoutes.pedidoEstado(id), {
+      'estado': PedidoEstados.cancelado,
+    });
+    final p = r['pedido'] ?? r['data'];
+    if (p is Map) return Map<String, dynamic>.from(p);
+    return Map<String, dynamic>.from(r);
   }
 
   static Future<Map<String, dynamic>> reportarRetraso({

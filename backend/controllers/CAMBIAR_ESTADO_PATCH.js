@@ -5,9 +5,11 @@ export const cambiarEstado = async (req, res) => {
     try {
         const { id } = req.params;
         const { estado } = req.body;
+        const rol = String(req.usuario?.rol ?? "").toLowerCase().trim();
+        const esCliente = rol === "cliente";
 
         // Flujo: Pendiente → Preparando → Listo → En camino → Entregado
-        // Extra: Pendiente → Cancelado (mesero)
+        // Extra: Pendiente → Cancelado (mesero, admin o el cliente dueño)
         const siguienteEstado = {
             "Pendiente": "Preparando",
             "Preparando": "Listo",
@@ -30,6 +32,13 @@ export const cambiarEstado = async (req, res) => {
             });
         }
 
+        // Cliente solo puede cancelar
+        if (esCliente && estado !== "Cancelado") {
+            return res.status(403).json({
+                error: "El cliente solo puede cancelar un pedido pendiente."
+            });
+        }
+
         const {
             data: pedidoActual,
             error: errorPedido
@@ -41,6 +50,22 @@ export const cambiarEstado = async (req, res) => {
 
         if (!pedidoActual) {
             return res.status(404).json({ error: "Pedido no encontrado" });
+        }
+
+        // Cliente: solo su propio pedido
+        if (esCliente) {
+            const uid = String(req.usuario?.id ?? "");
+            const pid = String(
+                pedidoActual.usuario_id ??
+                pedidoActual.id_usuario ??
+                pedidoActual.cliente_id ??
+                ""
+            );
+            if (!uid || uid !== pid) {
+                return res.status(403).json({
+                    error: "Solo puedes cancelar tus propios pedidos."
+                });
+            }
         }
 
         if (estado === "Cancelado") {
