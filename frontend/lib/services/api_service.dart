@@ -7,16 +7,17 @@ import 'session_service.dart';
 
 /// Cliente HTTP (Express + Supabase).
 ///
-/// Uses the local API in debug and the deployed API in release builds unless
-/// API_BASE_URL is provided with --dart-define.
-/// - Android emulator: http://10.0.2.2:3000
-/// - Web / iOS / desktop: http://localhost:3000
+/// Uses the deployed API in Android and web builds unless API_BASE_URL is
+/// provided with --dart-define.
+/// - Android emulator: https://rincon-de-adri.onrender.com
+/// - Web: https://rincon-de-adri.onrender.com
+/// - iOS / desktop: http://localhost:3000 in debug
 /// - Physical device: ApiService.overrideBaseUrl = 'http://IP:3000'
 class ApiService {
   // URL de tu backend desplegado en Render (sin duplicar /api en las rutas).
   static const String _remoteUrl = 'https://rincon-de-adri.onrender.com';
   static const String _localUrl = 'http://localhost:3000';
-  static const String _androidEmulatorUrl = 'http://10.0.2.2:3000';
+  static const Duration _requestTimeout = Duration(seconds: 60);
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
@@ -29,11 +30,14 @@ class ApiService {
     if (_configuredBaseUrl.trim().isNotEmpty) {
       return _configuredBaseUrl.trim().replaceFirst(RegExp(r'\/$'), '');
     }
-    if (kReleaseMode) {
+    if (kIsWeb) {
       return _remoteUrl;
     }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return _androidEmulatorUrl;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return _remoteUrl;
+    }
+    if (kReleaseMode) {
+      return _remoteUrl;
     }
     return _localUrl;
   }
@@ -52,6 +56,7 @@ class ApiService {
     String path, {
     String? token,
     Map<String, String>? query,
+    Duration timeout = _requestTimeout,
   }) async {
     var uri = Uri.parse('$baseUrl$path');
     if (query != null && query.isNotEmpty) {
@@ -59,7 +64,7 @@ class ApiService {
     }
     final response = await http
         .get(uri, headers: _headers(token: token))
-        .timeout(const Duration(seconds: 15));
+        .timeout(timeout);
     return _decode(response);
   }
 
@@ -67,7 +72,7 @@ class ApiService {
     String path,
     Map<String, dynamic> body, {
     String? token,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = _requestTimeout,
   }) async {
     final response = await http
         .post(

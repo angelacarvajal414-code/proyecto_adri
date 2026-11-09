@@ -19,11 +19,6 @@ class Iniciosesion extends StatefulWidget {
 }
 
 class _IniciosesionState extends State<Iniciosesion> {
-  static const _googleServerClientId = String.fromEnvironment(
-    'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue:
-        '929559927183-d8qndb2b0ejqdu3hl5c013rq7906mkj7.apps.googleusercontent.com',
-  );
   static const _googleWebClientId = String.fromEnvironment(
     'GOOGLE_WEB_CLIENT_ID',
     defaultValue:
@@ -56,9 +51,9 @@ class _IniciosesionState extends State<Iniciosesion> {
         clientId: _googleWebClientId,
       );
     } else {
-      if (_googleServerClientId.isEmpty) {
+      if (_googleWebClientId.isEmpty) {
         throw StateError(
-          'Falta configurar GOOGLE_SERVER_CLIENT_ID para validar el token en el backend.',
+          'Falta configurar GOOGLE_WEB_CLIENT_ID para validar el token en el backend.',
         );
       }
 
@@ -79,7 +74,7 @@ class _IniciosesionState extends State<Iniciosesion> {
 
       nextInitialization = _googleSignIn.initialize(
         clientId: clientId,
-        serverClientId: _googleServerClientId,
+        serverClientId: _googleWebClientId,
       );
     }
 
@@ -204,7 +199,8 @@ class _IniciosesionState extends State<Iniciosesion> {
           setState(() => _errorMensaje = error.message);
         }
       }
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Error al iniciar sesión: $error');
       if (mounted) {
         setState(() => _errorMensaje = 'No se pudo conectar con el servidor.');
       }

@@ -16,20 +16,25 @@ Archivo: `lib/services/api_service.dart`
 
 | Plataforma | URL automática |
 |------------|----------------|
-| Android emulador | `http://10.0.2.2:3000` |
-| iOS / Desktop / Web | `http://localhost:3000` |
+| Android emulador (debug y release) | `https://rincon-de-adri.onrender.com` |
+| Flutter Web (debug y release) | `https://rincon-de-adri.onrender.com` |
+| iOS / Desktop (debug) | `http://localhost:3000` |
+| iOS / Desktop (release) | `https://rincon-de-adri.onrender.com` |
 | Dispositivo físico | Cambia `ApiService.overrideBaseUrl` |
 
-En modo debug se usa una URL local; en modo release se usa Render. Para probar
-Render desde cualquier modo, define `API_BASE_URL` al ejecutar o compilar:
+Android y Flutter Web usan Render por defecto, incluso en debug. Para que Web
+use un backend local, define `API_BASE_URL` como `http://localhost:3000`; para
+usar un backend local desde el emulador Android, usa `http://10.0.2.2:3000`.
+Para seleccionar otra URL, define `API_BASE_URL` al ejecutar o compilar:
 
 ```powershell
 cd frontend
-flutter run -d chrome --dart-define=API_BASE_URL=https://rincon-de-adri.onrender.com
-flutter build web --dart-define=API_BASE_URL=https://rincon-de-adri.onrender.com
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000
+flutter run -d android --dart-define=API_BASE_URL=http://10.0.2.2:3000
+flutter build apk --dart-define=API_BASE_URL=https://rincon-de-adri.onrender.com
 ```
 
-La misma opción funciona con `flutter build apk` y otros destinos Flutter.
+La misma opción funciona con otros destinos Flutter.
 `API_BASE_URL` debe ser solo el origen (sin `/api` al final); las rutas ya
 incluyen `/api`. También puedes configurar `ApiService.overrideBaseUrl` en
 tiempo de ejecución.
@@ -195,23 +200,73 @@ consumidores.
 
 ## 9. Inicio de sesión con Google
 
-El botón Flutter obtiene un ID token de Google y lo envía a
-`POST /api/auth/google` como `idToken`. El backend verifica la firma y audiencia,
-registra o busca al usuario en Supabase y devuelve el JWT de la aplicación.
-`GOOGLE_CLIENT_ID` en `backend/.env` debe ser el ID OAuth de tipo aplicación
-web que se usa como audiencia del servidor. Flutter usa este mismo ID como
-valor predeterminado para web y como client ID del servidor en Android; se
-puede reemplazar con `--dart-define` para otros entornos.
+El inicio de sesión usa `google_sign_in` 7.x. En Android e iOS, configura el
+cliente OAuth de tipo **Aplicación web** como `serverClientId`; no uses el
+client ID de Android allí. El mismo ID web debe estar en `GOOGLE_CLIENT_ID` en
+`backend/.env`, porque el backend lo compara con la audiencia del ID token.
+En Flutter se configura una sola variable, `GOOGLE_WEB_CLIENT_ID`, para evitar
+que el ID del cliente servidor y el de backend queden desincronizados.
 
-En web ya está listo con el valor predeterminado. Registra el origen de la app
-(por ejemplo, `http://localhost:8769` en desarrollo) como origen JavaScript
-autorizado del cliente OAuth. Para Android, configura el paquete y la huella
-SHA-1 en Google Cloud Console:
+En Android, el flujo del frontend con `google_sign_in` 7.x es:
+
+```dart
+const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+await GoogleSignIn.instance.initialize(
+  serverClientId: googleWebClientId, // ID OAuth de tipo Aplicación web
+);
+final googleUser = await GoogleSignIn.instance.authenticate();
+final idToken = googleUser.authentication.idToken;
+if (idToken == null || idToken.isEmpty) {
+  throw StateError('Google no devolvió un ID token; revisa los client IDs OAuth.');
+}
+
+final response = await http.post(
+  Uri.parse('$apiBaseUrl/api/auth/google'),
+  headers: {'Content-Type': 'application/json'},
+  body: jsonEncode({'idToken': idToken}),
+);
+```
+
+El proyecto ya realiza este intercambio en `Iniciosesion`: `idToken` se envía
+a `POST /api/auth/google`; el controlador valida firma y audiencia con
+`google-auth-library`, busca o registra al usuario en Supabase y devuelve el
+JWT propio de la aplicación. Esto no crea una sesión de Supabase Auth. Para
+este endpoint no envíes el access token: el ID token es la credencial que el
+backend valida.
+
+En `google_sign_in` 7.x el access token se solicita por separado y solo hace
+falta si la app va a llamar una API de Google. Después de autenticar, se obtiene
+con scopes autorizados explícitamente:
+
+```dart
+final authorization = await googleUser.authorizationClient.authorizeScopes(
+  const ['https://www.googleapis.com/auth/userinfo.email'],
+);
+final accessToken = authorization.accessToken;
+```
+
+Esta llamada puede mostrar una solicitud adicional de consentimiento. Solicita
+únicamente los scopes que la API realmente necesita y no registres ni compartas
+tokens en logs. Para el endpoint de login, envía solo `idToken`.
+
+En web, registra el origen de la app (por ejemplo, `http://localhost:8769` en
+desarrollo) como origen JavaScript autorizado del cliente OAuth.
+
+Para Android, en Google Cloud Console crea un cliente OAuth de tipo Android
+con el application ID `com.example.rincon_de_adri` (el valor de `applicationId`
+en `frontend/android/app/build.gradle.kts`) y la huella SHA-1 correspondiente.
+Obtén las huellas locales desde PowerShell:
 
 ```powershell
-# Android (com.example.rincon_de_adri y SHA-1 de la firma correspondiente)
-flutter run -d android
+cd frontend
+.\android\gradlew signingReport
 ```
+
+Registra al menos la huella SHA-1 de debug para desarrollo y la de release para
+producción. Si distribuyes mediante Google Play, registra también la huella del
+certificado de **Play App Signing** (no solo la del keystore de subida). Todos
+los clientes OAuth (Android y Aplicación web) deben pertenecer al mismo
+proyecto de Google Cloud y la pantalla de consentimiento debe estar configurada.
 
 En iOS/macOS, además del ID web del servidor, configura el ID OAuth nativo de
 iOS y el URL scheme `REVERSED_CLIENT_ID` que Google proporciona en
@@ -221,10 +276,11 @@ iOS y el URL scheme `REVERSED_CLIENT_ID` que Google proporciona en
 flutter run -d ios --dart-define="GOOGLE_IOS_CLIENT_ID=ID_IOS_DE_GOOGLE"
 ```
 
-Para una compilación desplegada, incluye los mismos `--dart-define` en el
-comando de build. Los client IDs no son claves secretas; no incluyas nunca la
-API key de Google ni la clave JWT en Flutter. Después de cambiar
-`GOOGLE_CLIENT_ID` en el backend, reinicia o vuelve a desplegar el servidor.
+Para otro entorno, pasa `--dart-define="GOOGLE_WEB_CLIENT_ID=ID_WEB_DE_GOOGLE"`
+al comando de ejecución o build. Los client IDs son identificadores públicos,
+no secretos. Nunca incluyas la API key de Google ni la clave JWT en Flutter.
+Después de cambiar `GOOGLE_CLIENT_ID` en el backend, reinicia o vuelve a
+desplegar el servidor.
 
 ## 10. Recuperación de contraseña por correo
 

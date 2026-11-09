@@ -30,6 +30,13 @@ class CategoriaService {
         .toList();
   }
 
+  /// Solo categorías del tipo indicado (productos | inventario).
+  static Future<List<Map<String, dynamic>>> listarPorTipo(String tipo) async {
+    final t = normalizarTipo(tipo);
+    final todas = await listar();
+    return todas.where((c) => tipoDe(c) == t).toList();
+  }
+
   static int? idDe(Map c) {
     final id = c['id'] ?? c['id_categoria'] ?? c['categoria_id'];
     return int.tryParse(id?.toString() ?? '');

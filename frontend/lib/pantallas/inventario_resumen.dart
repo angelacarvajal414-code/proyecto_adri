@@ -36,7 +36,9 @@ class _InventarioResumenState extends State<InventarioResumen>
   }
   Future<void> _cargarCategorias() async {
     try {
-      final list = await CategoriaService.listar();
+      final list = await CategoriaService.listarPorTipo(
+        CategoriaService.tipoInventario,
+      );
       if (mounted) {
         setState(() {
           _categorias = list;
@@ -77,8 +79,8 @@ class _InventarioResumenState extends State<InventarioResumen>
     }
     final nom = _nombreCat();
     return stock
-        .where((p) => ProductoAdminService.perteneceCategoria(
-            p, _categoriaId, nom))
+        .where((p) =>
+            ProductoAdminService.perteneceCategoria(p, _categoriaId, nom))
         .toList();
   }
   Future<void> _agregar() async {
