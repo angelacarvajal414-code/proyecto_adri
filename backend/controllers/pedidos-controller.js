@@ -1062,7 +1062,7 @@ export const cambiarEstado = async (req, res) => {
         // ESTADOS PERMITIDOS
         // ======================================
         // Flujo: Pendiente → Preparando → Listo → En camino → Entregado
-        // Extra: Pendiente → Cancelado (mesero, admin o cliente dueño)
+        // Cancelado / Cancelado por cocina desde Pendiente o Preparando
 
         const siguienteEstado = {
             "Pendiente": "Preparando",
@@ -1076,7 +1076,8 @@ export const cambiarEstado = async (req, res) => {
             "Listo",
             "En camino",
             "Entregado",
-            "Cancelado"
+            "Cancelado",
+            "Cancelado por cocina"
         ];
 
 
@@ -1088,12 +1089,16 @@ export const cambiarEstado = async (req, res) => {
 
             return res.status(400).json({
                 error:
-                    "Estado no válido. Flujo: Pendiente → Preparando → Listo → En camino → Entregado (o Cancelado desde Pendiente)."
+                    "Estado no válido. Usa: Preparando, Listo, En camino, Entregado, Cancelado o Cancelado por cocina."
             });
 
         }
 
-        // Cliente solo puede cancelar
+        const esCancelacion =
+            estado === "Cancelado" ||
+            estado === "Cancelado por cocina";
+
+        // Cliente solo Cancelado (no "por cocina")
         if (esCliente && estado !== "Cancelado") {
             return res.status(403).json({
                 error:
@@ -1137,11 +1142,15 @@ export const cambiarEstado = async (req, res) => {
             }
         }
 
-        if (estado === "Cancelado") {
-            if (pedidoActual.estado !== "Pendiente") {
+        if (esCancelacion) {
+            const actual = pedidoActual.estado;
+            const ok =
+                actual === "Pendiente" ||
+                actual === "Preparando";
+            if (!ok) {
                 return res.status(409).json({
                     error:
-                        `Solo se puede cancelar un pedido Pendiente (actual: ${pedidoActual.estado}).`
+                        `Solo se puede cancelar desde Pendiente o Preparando (actual: ${actual}).`
                 });
             }
         } else if (siguienteEstado[pedidoActual.estado] !== estado) {
@@ -1210,4 +1219,4 @@ export const cambiarEstado = async (req, res) => {
 
     }
 
-};;
+};;;
