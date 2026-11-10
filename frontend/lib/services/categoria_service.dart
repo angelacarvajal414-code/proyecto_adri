@@ -1,20 +1,31 @@
 import 'api_service.dart';
 
 class CategoriaService {
+  /// Platos/bebidas: menú y gestión de productos.
   static const tipoProductos = 'productos';
-  static const tipoInventario = 'inventario';
 
-  static const tipos = [tipoProductos, tipoInventario];
+  /// Extras al crear/pedir un producto.
+  static const tipoAdicionales = 'adicionales';
+
+  /// Inventario de insumos (solo admin).
+  static const tipoInsumos = 'insumos';
+
+  /// Alias legado (antes se usaba "inventario").
+  static const tipoInventario = tipoInsumos;
+
+  static const tipos = [tipoProductos, tipoAdicionales, tipoInsumos];
 
   static String etiquetaTipo(String? tipo) {
     final t = normalizarTipo(tipo);
-    if (t == tipoInventario) return 'Inventario (insumos)';
-    return 'Gestión de productos';
+    if (t == tipoAdicionales) return 'Adicionales';
+    if (t == tipoInsumos) return 'Insumos';
+    return 'Productos (platos)';
   }
 
   static String normalizarTipo(String? tipo) {
     final t = (tipo ?? tipoProductos).toLowerCase().trim();
-    if (t.contains('insum') || t.contains('invent')) return tipoInventario;
+    if (t.contains('adicion') || t.contains('extra')) return tipoAdicionales;
+    if (t.contains('insum') || t.contains('invent')) return tipoInsumos;
     return tipoProductos;
   }
 
@@ -30,7 +41,7 @@ class CategoriaService {
         .toList();
   }
 
-  /// Solo categorías del tipo indicado (productos | inventario).
+  /// Solo categorías del tipo indicado.
   static Future<List<Map<String, dynamic>>> listarPorTipo(String tipo) async {
     final t = normalizarTipo(tipo);
     final todas = await listar();

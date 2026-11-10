@@ -68,6 +68,17 @@ class _CategoriaEditarState extends State<CategoriaEditar> {
     }
   }
 
+  String get _ayudaTipo {
+    switch (_tipo) {
+      case CategoriaService.tipoAdicionales:
+        return 'Extras disponibles al pedir un producto (queso, salsa…).';
+      case CategoriaService.tipoInsumos:
+        return 'Solo inventario de insumos (carnes, aseo…). No van al menú.';
+      default:
+        return 'Platos y bebidas visibles en el menú y en gestión de productos.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -132,10 +143,9 @@ class _CategoriaEditarState extends State<CategoriaEditar> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Define si la categoría aplica a productos de venta '
-                'o a insumos de inventario.',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+              Text(
+                _ayudaTipo,
+                style: const TextStyle(color: Colors.white54, fontSize: 12),
               ),
               const SizedBox(height: 24),
               ElevatedButton(

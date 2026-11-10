@@ -21,7 +21,7 @@ class CategoriasAdmin extends StatefulWidget {
 
 class _CategoriasAdminState extends State<CategoriasAdmin> {
   late Future<List<Map<String, dynamic>>> _categorias;
-  String? _filtroTipo; // null = todas
+  String? _filtroTipo;
 
   @override
   void initState() {
@@ -31,9 +31,7 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
 
   void _recargar() {
     final f = CategoriaService.listar();
-    setState(() {
-      _categorias = f;
-    });
+    setState(() => _categorias = f);
   }
 
   List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
@@ -118,7 +116,8 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
                   children: [
                     _chip('Todas', null),
                     _chip('Productos', CategoriaService.tipoProductos),
-                    _chip('Inventario', CategoriaService.tipoInventario),
+                    _chip('Adicionales', CategoriaService.tipoAdicionales),
+                    _chip('Insumos', CategoriaService.tipoInsumos),
                   ],
                 ),
               ),

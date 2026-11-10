@@ -6,13 +6,38 @@ import {
     eliminarCategoria
 } from "../models/categoria-model.js";
 
-// Tipos permitidos: productos (venta) | inventario (insumos)
-const tiposValidos = ["productos", "inventario"];
+// Tipos:
+// - productos  → platos/bebidas (menú y gestión de productos)
+// - adicionales → extras al pedir un producto
+// - insumos    → inventario de insumos (solo admin)
+const tiposValidos = ["productos", "adicionales", "insumos"];
 
 const normalizarTipo = (tipo) => {
     const t = String(tipo ?? "productos").toLowerCase().trim();
-    if (t === "insumos" || t === "inventario") return "inventario";
-    if (t === "producto" || t === "productos" || t === "menu" || t === "menú") {
+    if (
+        t === "insumos" ||
+        t === "insumo" ||
+        t === "inventario" ||
+        t.includes("invent")
+    ) {
+        return "insumos";
+    }
+    if (
+        t === "adicional" ||
+        t === "adicionales" ||
+        t === "extra" ||
+        t === "extras"
+    ) {
+        return "adicionales";
+    }
+    if (
+        t === "producto" ||
+        t === "productos" ||
+        t === "plato" ||
+        t === "platos" ||
+        t === "menu" ||
+        t === "menú"
+    ) {
         return "productos";
     }
     return t;
@@ -45,7 +70,8 @@ export const crear = async (req, res) => {
         const tipoNorm = normalizarTipo(tipo);
         if (!tiposValidos.includes(tipoNorm)) {
             return res.status(400).json({
-                error: "El tipo debe ser \"productos\" o \"inventario\""
+                error:
+                    "El tipo debe ser \"productos\", \"adicionales\" o \"insumos\""
             });
         }
 
@@ -230,7 +256,8 @@ export const editar = async (req, res) => {
             const tipoNorm = normalizarTipo(tipo);
             if (!tiposValidos.includes(tipoNorm)) {
                 return res.status(400).json({
-                    error: "El tipo debe ser \"productos\" o \"inventario\""
+                    error:
+                        "El tipo debe ser \"productos\", \"adicionales\" o \"insumos\""
                 });
             }
             campos.tipo = tipoNorm;
