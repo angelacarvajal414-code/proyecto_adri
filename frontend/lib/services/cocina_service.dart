@@ -1,7 +1,6 @@
 import 'api_service.dart';
 import 'pedido_estados.dart';
 
-/// Cola de cocina: pendientes de aceptar y en preparación.
 class CocinaService {
   static Future<List<Map<String, dynamic>>> cola() async {
     final respuesta = await ApiService.get(ApiRoutes.pedidos);
@@ -33,7 +32,6 @@ class CocinaService {
   static Future<void> aceptar(dynamic id) =>
       avanzarEstado(id, PedidoEstados.preparando);
 
-  /// Denegar desde cocina → visible para cliente, mesero y admin.
   static Future<void> denegar(dynamic id) =>
       avanzarEstado(id, PedidoEstados.canceladoCocina);
 
@@ -58,9 +56,12 @@ class CocinaService {
   }
 
   static String nombreItem(Map item) {
-    if (item['nombre'] != null &&
-        item['nombre'].toString().trim().isNotEmpty) {
-      return item['nombre'].toString().trim();
+    final n = item['nombre']?.toString().trim();
+    if (n != null && n.isNotEmpty && !n.toLowerCase().startsWith('producto')) {
+      return n;
+    }
+    if (n != null && n.isNotEmpty && !RegExp(r'^producto\s*#?\d+$', caseSensitive: false).hasMatch(n)) {
+      return n;
     }
     final menu = item['menu'];
     if (menu is Map) {
@@ -73,7 +74,42 @@ class CocinaService {
     if (prod is Map && prod['nombre'] != null) {
       return prod['nombre'].toString();
     }
+    if (n != null && n.isNotEmpty) return n;
     return 'Producto #${item['menu_id'] ?? item['id'] ?? '?'}';
+  }
+
+  static String descripcionItem(Map item) {
+    final d = item['descripcion']?.toString().trim();
+    if (d != null && d.isNotEmpty) return d;
+    final menu = item['menu'];
+    if (menu is Map) {
+      final prod = menu['productos'] ?? menu['producto'];
+      if (prod is Map && prod['descripcion'] != null) {
+        return prod['descripcion'].toString();
+      }
+    }
+    final prod = item['productos'] ?? item['producto'];
+    if (prod is Map && prod['descripcion'] != null) {
+      return prod['descripcion'].toString();
+    }
+    return '';
+  }
+
+  static String? imagenItem(Map item) {
+    final i = item['imagen']?.toString();
+    if (i != null && i.isNotEmpty) return i;
+    final menu = item['menu'];
+    if (menu is Map) {
+      final prod = menu['productos'] ?? menu['producto'];
+      if (prod is Map && prod['imagen'] != null) {
+        return prod['imagen'].toString();
+      }
+    }
+    final prod = item['productos'] ?? item['producto'];
+    if (prod is Map && prod['imagen'] != null) {
+      return prod['imagen'].toString();
+    }
+    return null;
   }
 
   static int cantidadItem(Map item) =>
