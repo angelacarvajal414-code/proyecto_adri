@@ -1,5 +1,4 @@
-/// Flujo oficial (backend):
-/// Pendiente → Preparando → Listo → En camino → Entregado
+/// Flujo: Pendiente → Preparando → Listo → En camino → Entregado
 /// Cancelado / Cancelado por cocina (finales).
 class PedidoEstados {
   static const pendiente = 'Pendiente';
@@ -20,9 +19,7 @@ class PedidoEstados {
 
   static String normalizar(String? estado) {
     final e = (estado ?? '').trim().toLowerCase();
-    if (e.contains('cancel') && e.contains('cocina')) {
-      return canceladoCocina;
-    }
+    if (e.contains('cancel') && e.contains('cocina')) return canceladoCocina;
     if (e.contains('cancel')) return cancelado;
     if (e.contains('entreg')) return entregado;
     if (e.contains('camino')) return enCamino;
@@ -32,11 +29,17 @@ class PedidoEstados {
     return estado?.trim().isNotEmpty == true ? estado!.trim() : pendiente;
   }
 
-  /// Etiqueta visible en listas (mesero, admin, cocina).
+  /// Texto visible en listas (mesero, cocina, admin).
   static String etiqueta(String? estado) {
     final n = normalizar(estado);
-    if (n == canceladoCocina) return canceladoCocina;
-    return n;
+    switch (n) {
+      case preparando:
+        return 'En preparación';
+      case canceladoCocina:
+        return canceladoCocina;
+      default:
+        return n;
+    }
   }
 
   static String mensajeCliente(String? estado) {

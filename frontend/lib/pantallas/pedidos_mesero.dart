@@ -22,6 +22,7 @@ class PedidosMesero extends StatefulWidget {
 class _PedidosMeseroState extends State<PedidosMesero> {
   late Future<List<Map<String, dynamic>>> _pedidos;
   bool _soloAccion = true;
+  final Set<String> _busy = {};
 
   @override
   void initState() {
@@ -34,26 +35,34 @@ class _PedidosMeseroState extends State<PedidosMesero> {
     return MeseroService.pedidosActivos();
   }
 
-  void _recargar() {
+  Future<void> _recargar() async {
     final f = _cargar();
-    setState(() {
-      _pedidos = f;
-    });
+    setState(() => _pedidos = f);
+    try {
+      await f;
+    } catch (_) {}
   }
 
   Future<void> _aplicar(Map p, String nuevoEstado) async {
+    final id = p['id']?.toString() ?? '';
+    if (id.isEmpty || _busy.contains(id)) return;
+    setState(() => _busy.add(id));
     try {
       await MeseroService.cambiarEstadoPedido(p['id'], nuevoEstado);
       if (!mounted) return;
       mostrarMensajeApp(
         context,
-        'Pedido #${p['id']} → ${PedidoEstados.normalizar(nuevoEstado)}',
+        'Pedido #$id → ${PedidoEstados.etiqueta(nuevoEstado)}',
       );
-      _recargar();
+      // Si aceptó → pasa a En preparación: sale de "Por atender"
+      // y aparece en "En curso".
+      await _recargar();
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
     } catch (_) {
       if (mounted) mostrarMensajeApp(context, 'No se pudo actualizar.');
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
     }
   }
 
@@ -72,9 +81,9 @@ class _PedidosMeseroState extends State<PedidosMesero> {
                   FilterChip(
                     label: const Text('Por atender'),
                     selected: _soloAccion,
-                    onSelected: (_) {
+                    onSelected: (_) async {
                       setState(() => _soloAccion = true);
-                      _recargar();
+                      await _recargar();
                     },
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
@@ -85,9 +94,9 @@ class _PedidosMeseroState extends State<PedidosMesero> {
                   FilterChip(
                     label: const Text('En curso'),
                     selected: !_soloAccion,
-                    onSelected: (_) {
+                    onSelected: (_) async {
                       setState(() => _soloAccion = false);
-                      _recargar();
+                      await _recargar();
                     },
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
@@ -121,12 +130,7 @@ class _PedidosMeseroState extends State<PedidosMesero> {
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async {
-                      _recargar();
-                      try {
-                        await _pedidos;
-                      } catch (_) {}
-                    },
+                    onRefresh: _recargar,
                     child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
@@ -136,12 +140,16 @@ class _PedidosMeseroState extends State<PedidosMesero> {
                         final mesa = p['mesas'] is Map
                             ? (p['mesas'] as Map)['numero']
                             : p['mesa'];
+                        final id = p['id']?.toString() ?? '';
+                        final acciones = _busy.contains(id)
+                            ? <({String label, String estado})>[]
+                            : PedidoEstados.accionesMesero(estado);
                         return PedidoMeseroCard(
                           id: p['id'],
                           estado: estado,
                           total: p['total'],
                           mesa: mesa,
-                          acciones: PedidoEstados.accionesMesero(estado),
+                          acciones: acciones,
                           onAccion: (e) => _aplicar(p, e),
                         );
                       },

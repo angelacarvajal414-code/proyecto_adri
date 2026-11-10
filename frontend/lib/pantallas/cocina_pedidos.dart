@@ -36,7 +36,7 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
   }
 
   Future<void> _abrirDetalle(Map<String, dynamic> p) async {
-    final ok = await Navigator.push<bool>(
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => CocinaPedidoDetalle(
@@ -45,16 +45,11 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
         ),
       ),
     );
-    if (ok == true) _recargar();
+    // Siempre recargar al volver: denegados ya no aparecen
+    if (mounted) _recargar();
   }
 
-  String _etiquetaEstado(String? estado) {
-    final n = PedidoEstados.normalizar(estado);
-    if (n == PedidoEstados.preparando) {
-      return 'En preparación';
-    }
-    return n;
-  }
+  String _etiquetaEstado(String? estado) => PedidoEstados.etiqueta(estado);
 
   @override
   Widget build(BuildContext context) {

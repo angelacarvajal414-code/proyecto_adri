@@ -2,6 +2,8 @@ import 'api_service.dart';
 import 'pedido_estados.dart';
 
 class CocinaService {
+  /// Solo pedidos activos de cocina (Pendiente / Preparando).
+  /// No incluye Cancelado, Cancelado por cocina, Listo, etc.
   static Future<List<Map<String, dynamic>>> cola() async {
     final respuesta = await ApiService.get(ApiRoutes.pedidos);
     final datos = respuesta['pedidos'] ?? respuesta['data'];
@@ -11,11 +13,15 @@ class CocinaService {
     return datos
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
-        .where((pedido) {
-          final e = PedidoEstados.normalizar(pedido['estado']?.toString());
-          return e == PedidoEstados.pendiente || e == PedidoEstados.preparando;
-        })
+        .where(_esActivoCocina)
         .toList();
+  }
+
+  static bool _esActivoCocina(Map pedido) {
+    final e = PedidoEstados.normalizar(pedido['estado']?.toString());
+    if (PedidoEstados.esCancelado(e)) return false;
+    if (PedidoEstados.esFinal(e)) return false;
+    return e == PedidoEstados.pendiente || e == PedidoEstados.preparando;
   }
 
   /// Detalle + enriquecer ítems con nombre, descripción e imagen del menú.
@@ -46,7 +52,6 @@ class CocinaService {
     return pedido;
   }
 
-  /// menú id → {nombre, descripcion, imagen, precio, producto_id}
   static Future<Map<int, Map<String, dynamic>>> _mapaMenuPorId() async {
     final map = <int, Map<String, dynamic>>{};
     try {

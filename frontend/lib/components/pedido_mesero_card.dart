@@ -22,6 +22,7 @@ class PedidoMeseroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final etiqueta = PedidoEstados.etiqueta(estado);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -46,8 +47,13 @@ class PedidoMeseroCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            PedidoEstados.normalizar(estado),
-            style: const TextStyle(color: Colors.orangeAccent),
+            etiqueta,
+            style: TextStyle(
+              color: PedidoEstados.esCancelado(estado)
+                  ? Colors.redAccent
+                  : Colors.orangeAccent,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           if (acciones.isNotEmpty) ...[
             const SizedBox(height: 10),
