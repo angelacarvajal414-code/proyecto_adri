@@ -9,6 +9,7 @@ import '../components/menu_product_card.dart';
 import '../components/nav_cliente_actions.dart';
 import '../components/screen_header.dart';
 import '../services/menu_cliente_service.dart';
+import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'producto_detalle.dart';
 
@@ -23,6 +24,10 @@ class Menu extends StatefulWidget {
 class _MenuState extends State<Menu> {
   static const int _currentIndex = 1;
   late Future<List<Map<String, dynamic>>> _menu;
+
+  /// Mesero/cocina: solo listado del menú, sin chrome de cliente.
+  bool get _soloConsulta =>
+      SessionService.instancia.isMesero || SessionService.instancia.isCocina;
 
   @override
   void initState() {
@@ -48,13 +53,7 @@ class _MenuState extends State<Menu> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final cols = w > 1200
-        ? 5
-        : w > 900
-        ? 4
-        : w > 600
-        ? 3
-        : 2;
+    final cols = w > 1200 ? 5 : w > 900 ? 4 : w > 600 ? 3 : 2;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -63,16 +62,20 @@ class _MenuState extends State<Menu> {
           children: [
             ScreenHeader(
               title: 'MENÚ',
-              trailing: IconButton(
-                onPressed: () => navegarCliente(
-                  context,
-                  index: 2,
-                  currentIndex: _currentIndex,
-                  token: widget.token,
-                  usuario: widget.usuario,
-                ),
-                icon: const Icon(Icons.shopping_cart, color: Colors.white),
-              ),
+              showBack: _soloConsulta,
+              trailing: _soloConsulta
+                  ? null
+                  : IconButton(
+                      onPressed: () => navegarCliente(
+                        context,
+                        index: 2,
+                        currentIndex: _currentIndex,
+                        token: widget.token,
+                        usuario: widget.usuario,
+                      ),
+                      icon:
+                          const Icon(Icons.shopping_cart, color: Colors.white),
+                    ),
             ),
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
@@ -104,8 +107,6 @@ class _MenuState extends State<Menu> {
                         crossAxisCount: cols,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        // Se ajustó ligeramente a 0.69 para dar más altura
-                        // y evitar el desbordamiento de 2.4 píxeles en las tarjetas.
                         childAspectRatio: 0.69,
                       ),
                       itemCount: platos.length,
@@ -117,13 +118,17 @@ class _MenuState extends State<Menu> {
                               child: MenuProductCard(
                                 nombre: MenuClienteService.nombre(item),
                                 precio: MenuClienteService.precioLabel(item),
-                                disponible: MenuClienteService.disponible(item),
+                                disponible:
+                                    MenuClienteService.disponible(item),
                                 imagen: MenuClienteService.imagen(item),
-                                onTap: () => _abrirDetalle(item),
-                                onPedir: () => _abrirDetalle(item),
+                                onTap: _soloConsulta
+                                    ? () {}
+                                    : () => _abrirDetalle(item),
+                                onPedir: _soloConsulta
+                                    ? null
+                                    : () => _abrirDetalle(item),
                               ),
                             ),
-                            // Pequeño SizedBox de seguridad por si la pantalla es muy justa
                             const SizedBox(height: 4),
                           ],
                         );
@@ -136,19 +141,21 @@ class _MenuState extends State<Menu> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavCliente(
-        currentIndex: _currentIndex,
-        onTap: (i) => navegarCliente(
-          context,
-          index: i,
-          currentIndex: _currentIndex,
-          token: widget.token,
-          usuario: widget.usuario,
-        ),
-      ),
-      floatingActionButton: ChatFloatingButton(
-        usuarioId: widget.usuario?['id'],
-      ),
+      bottomNavigationBar: _soloConsulta
+          ? null
+          : BottomNavCliente(
+              currentIndex: _currentIndex,
+              onTap: (i) => navegarCliente(
+                context,
+                index: i,
+                currentIndex: _currentIndex,
+                token: widget.token,
+                usuario: widget.usuario,
+              ),
+            ),
+      floatingActionButton: _soloConsulta
+          ? null
+          : ChatFloatingButton(usuarioId: widget.usuario?['id']),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }

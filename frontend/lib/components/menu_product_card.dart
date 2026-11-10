@@ -10,7 +10,7 @@ class MenuProductCard extends StatelessWidget {
     required this.disponible,
     required this.imagen,
     required this.onTap,
-    required this.onPedir,
+    this.onPedir,
   });
 
   final String nombre;
@@ -18,7 +18,7 @@ class MenuProductCard extends StatelessWidget {
   final bool disponible;
   final String? imagen;
   final VoidCallback onTap;
-  final VoidCallback onPedir;
+  final VoidCallback? onPedir;
 
   @override
   Widget build(BuildContext context) {
@@ -78,19 +78,21 @@ class MenuProductCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 32,
-                      child: ElevatedButton(
-                        onPressed: disponible ? onPedir : null,
-                        style: AppTheme.primaryButtonStyle(height: 32),
-                        child: const Text(
-                          'PEDIR AHORA',
-                          style: TextStyle(fontSize: 10, letterSpacing: 0.5),
+                    if (onPedir != null) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 32,
+                        child: ElevatedButton(
+                          onPressed: disponible ? onPedir : null,
+                          style: AppTheme.primaryButtonStyle(height: 32),
+                          child: const Text(
+                            'PEDIR AHORA',
+                            style: TextStyle(fontSize: 10, letterSpacing: 0.5),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

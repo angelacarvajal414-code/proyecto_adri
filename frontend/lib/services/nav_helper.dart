@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../pantallas/cocina_pedidos.dart';
 import '../pantallas/iniciosesion.dart';
 import '../pantallas/menu.dart';
 import '../pantallas/panel_admin.dart';
-import '../pantallas/cocina_pedidos.dart';
-import '../pantallas/mesas.dart';
+import '../pantallas/panel_mesero.dart';
 import 'session_service.dart';
 
 /// Navega a la home según el rol del usuario autenticado.
@@ -21,7 +21,7 @@ void irHomePorRol(BuildContext context) {
   } else if (session.isCocina) {
     home = CocinaPedidos(token: token, usuario: usuario);
   } else if (session.isMesero) {
-    home = MesasScreen(token: token, usuario: usuario);
+    home = PanelMesero(token: token, usuario: usuario);
   } else {
     home = Menu(token: token, usuario: usuario);
   }
