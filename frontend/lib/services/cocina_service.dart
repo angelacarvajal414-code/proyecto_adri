@@ -30,15 +30,13 @@ class CocinaService {
     await ApiService.put(ApiRoutes.pedidoEstado(id), {'estado': estado});
   }
 
-  /// Aceptar → en preparación (Preparando).
   static Future<void> aceptar(dynamic id) =>
       avanzarEstado(id, PedidoEstados.preparando);
 
-  /// Denegar → Cancelado.
+  /// Denegar desde cocina → visible para cliente, mesero y admin.
   static Future<void> denegar(dynamic id) =>
-      avanzarEstado(id, PedidoEstados.cancelado);
+      avanzarEstado(id, PedidoEstados.canceladoCocina);
 
-  /// Listo para que el mesero retire.
   static Future<void> marcarListo(dynamic id) =>
       avanzarEstado(id, PedidoEstados.listo);
 
@@ -60,13 +58,42 @@ class CocinaService {
   }
 
   static String nombreItem(Map item) {
-    final prod = item['productos'] ?? item['producto'] ?? item['menu'];
+    if (item['nombre'] != null &&
+        item['nombre'].toString().trim().isNotEmpty) {
+      return item['nombre'].toString().trim();
+    }
+    final menu = item['menu'];
+    if (menu is Map) {
+      final prod = menu['productos'] ?? menu['producto'];
+      if (prod is Map && prod['nombre'] != null) {
+        return prod['nombre'].toString();
+      }
+    }
+    final prod = item['productos'] ?? item['producto'];
     if (prod is Map && prod['nombre'] != null) {
       return prod['nombre'].toString();
     }
-    return item['nombre']?.toString() ?? 'Producto';
+    return 'Producto #${item['menu_id'] ?? item['id'] ?? '?'}';
   }
 
   static int cantidadItem(Map item) =>
       int.tryParse(item['cantidad']?.toString() ?? '1') ?? 1;
+
+  static String? adicionalesLabel(Map item) {
+    final ads = item['adicionales'];
+    if (ads is! List || ads.isEmpty) return null;
+    final parts = <String>[];
+    for (final a in ads) {
+      if (a is! Map) continue;
+      final n = a['nombre']?.toString() ??
+          (a['adicionales'] is Map
+              ? (a['adicionales'] as Map)['nombre']?.toString()
+              : null) ??
+          'Extra';
+      final c = int.tryParse(a['cantidad']?.toString() ?? '1') ?? 1;
+      parts.add(c > 1 ? '$n x$c' : n);
+    }
+    if (parts.isEmpty) return null;
+    return parts.join(', ');
+  }
 }

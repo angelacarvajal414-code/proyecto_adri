@@ -1,6 +1,6 @@
 /// Flujo oficial (backend):
 /// Pendiente → Preparando → Listo → En camino → Entregado
-/// Cancelado solo desde Pendiente (mesero).
+/// Cancelado / Cancelado por cocina (finales).
 class PedidoEstados {
   static const pendiente = 'Pendiente';
   static const preparando = 'Preparando';
@@ -8,6 +8,7 @@ class PedidoEstados {
   static const enCamino = 'En camino';
   static const entregado = 'Entregado';
   static const cancelado = 'Cancelado';
+  static const canceladoCocina = 'Cancelado por cocina';
 
   static const flujoCliente = [
     pendiente,
@@ -19,6 +20,9 @@ class PedidoEstados {
 
   static String normalizar(String? estado) {
     final e = (estado ?? '').trim().toLowerCase();
+    if (e.contains('cancel') && e.contains('cocina')) {
+      return canceladoCocina;
+    }
     if (e.contains('cancel')) return cancelado;
     if (e.contains('entreg')) return entregado;
     if (e.contains('camino')) return enCamino;
@@ -28,19 +32,27 @@ class PedidoEstados {
     return estado?.trim().isNotEmpty == true ? estado!.trim() : pendiente;
   }
 
-  /// Mensaje legible para el cliente según el estado.
+  /// Etiqueta visible en listas (mesero, admin, cocina).
+  static String etiqueta(String? estado) {
+    final n = normalizar(estado);
+    if (n == canceladoCocina) return canceladoCocina;
+    return n;
+  }
+
   static String mensajeCliente(String? estado) {
     switch (normalizar(estado)) {
       case pendiente:
         return 'Tu pedido fue recibido. Esperando confirmación del mesero.';
       case preparando:
-        return 'El mesero aceptó el pedido. Cocina lo está preparando.';
+        return 'Pedido aceptado y en preparación.';
       case listo:
         return 'Tu pedido está listo. El mesero lo retirará en breve.';
       case enCamino:
         return 'El mesero va en camino a tu mesa.';
       case entregado:
         return 'Pedido entregado. ¡Buen provecho!';
+      case canceladoCocina:
+        return 'Tu pedido fue cancelado por cocina.';
       case cancelado:
         return 'Este pedido fue cancelado.';
       default:
@@ -50,7 +62,12 @@ class PedidoEstados {
 
   static bool esFinal(String estado) {
     final n = normalizar(estado);
-    return n == entregado || n == cancelado;
+    return n == entregado || n == cancelado || n == canceladoCocina;
+  }
+
+  static bool esCancelado(String? estado) {
+    final n = normalizar(estado);
+    return n == cancelado || n == canceladoCocina;
   }
 
   static bool esPendiente(String estado) => normalizar(estado) == pendiente;
@@ -100,7 +117,7 @@ class PedidoEstados {
 
   static int indiceTimeline(String estado) {
     final n = normalizar(estado);
-    if (n == cancelado) return -1;
+    if (n == cancelado || n == canceladoCocina) return -1;
     final i = flujoCliente.indexOf(n);
     return i < 0 ? 0 : i;
   }

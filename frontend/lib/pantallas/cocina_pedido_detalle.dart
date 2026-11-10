@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../components/cocina_items_list.dart';
 import '../components/loading_view.dart';
 import '../components/mensaje_app.dart';
 import '../components/screen_header.dart';
@@ -6,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/cocina_service.dart';
 import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
+
 class CocinaPedidoDetalle extends StatefulWidget {
   const CocinaPedidoDetalle({
     super.key,
@@ -17,17 +20,20 @@ class CocinaPedidoDetalle extends StatefulWidget {
   @override
   State<CocinaPedidoDetalle> createState() => _CocinaPedidoDetalleState();
 }
+
 class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
   Map<String, dynamic>? _pedido;
   bool _cargando = true;
   bool _busy = false;
   String? _error;
+
   @override
   void initState() {
     super.initState();
     _pedido = widget.pedidoInicial;
     _cargar();
   }
+
   Future<void> _cargar() async {
     setState(() {
       _cargando = true;
@@ -44,6 +50,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
       if (mounted) setState(() => _cargando = false);
     }
   }
+
   Future<void> _accion(Future<void> Function() fn, String okMsg) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -60,6 +67,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final p = _pedido ?? {};
@@ -69,6 +77,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
     final puedeListo = estado == PedidoEstados.preparando;
     final puedeDenegar = estado == PedidoEstados.pendiente ||
         estado == PedidoEstados.preparando;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -102,42 +111,27 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
                       '\$${p['total'] ?? 0}',
                       style: const TextStyle(color: Colors.white70),
                     ),
-                    const SizedBox(height: 6),
                     Text(
                       estado == PedidoEstados.preparando
                           ? 'Pedido aceptado y en preparación'
-                          : estado,
-                      style: const TextStyle(
-                        color: Colors.orangeAccent,
+                          : PedidoEstados.etiqueta(estado),
+                      style: TextStyle(
+                        color: PedidoEstados.esCancelado(estado)
+                            ? Colors.redAccent
+                            : Colors.orangeAccent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Ítems',
+                      'Platos del cliente',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    if (items.isEmpty)
-                      const Text(
-                        'Sin detalle de productos.',
-                        style: TextStyle(color: Colors.white54),
-                      )
-                    else
-                      ...items.map((it) {
-                        final cant = CocinaService.cantidadItem(it);
-                        final nom = CocinaService.nombreItem(it);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            '• $cant × $nom',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                        );
-                      }),
+                    CocinaItemsList(items: items),
                   ],
                 ),
               ),
@@ -178,7 +172,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
                           ? null
                           : () => _accion(
                                 () => CocinaService.denegar(widget.pedidoId),
-                                'Pedido denegado / cancelado.',
+                                'Cancelado por cocina',
                               ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.redAccent,
