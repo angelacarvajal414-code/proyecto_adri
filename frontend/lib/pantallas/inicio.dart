@@ -71,7 +71,7 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final n = widget.usuario?['nombre']?.toString().trim();
-    final saludo = (n == null || n.isEmpty) ? 'Bienvenid@' : 'Hola, $n';
+    final saludo = (n == null || n.isEmpty) ? 'Bienvenido' : 'Bienvenido, $n';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -89,6 +89,8 @@ class _HomeState extends State<Home> {
                 ),
               ),
             ),
+            const SizedBox(height: 20),
+            HomeHero(saludo: saludo),
             const SizedBox(height: 20),
             TextField(
               controller: _busquedaCtrl,
@@ -167,8 +169,6 @@ class _HomeState extends State<Home> {
               onTapItem: _abrirDetalle,
               onPedir: _abrirDetalle,
             ),
-            const SizedBox(height: 24),
-            HomeHero(saludo: saludo),
           ],
         ),
       ),

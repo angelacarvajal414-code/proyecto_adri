@@ -19,52 +19,12 @@ class HomeHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'BIENVENIDO',
-            style: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
             saludo,
-            style: TextStyle(
+            style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 20,
+              fontSize: 22,
             ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'MISIÓN',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Ofrecer platos preparados con dedicación, ingredientes de calidad '
-            'y el sabor casero que hace sentir a cada cliente como en casa.',
-            style: TextStyle(color: AppColors.textSecondary, height: 1.5),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'VISIÓN',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Ser un restaurante reconocido por su sabor, atención cercana y '
-            'rapidez, creando momentos especiales alrededor de la buena comida.',
-            style: TextStyle(color: AppColors.textSecondary, height: 1.5),
           ),
         ],
       ),

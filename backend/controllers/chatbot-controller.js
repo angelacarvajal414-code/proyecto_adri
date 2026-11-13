@@ -281,6 +281,9 @@ REGLAS ESTRICTAS:
 - Si el mensaje actual no menciona un producto explícito pero la conversación previa sí, utiliza el último producto mencionado.
 - si el contexto se refiere al Rincon de Adri pero la solicitud o la intencion de la pregunta no se refiere al Rincon de Adri, a sus productos o a los pedidos realizados por el usuario que te escribio, no respondas y dile que solamente puedes responder a preguntas que direcamente o indirectamente esten realacionadas con el Rincon de Adri y sus servicios.
 
+mision:
+
+
 PRODUCTOS DEL RESTAURANTE:
 ${JSON.stringify(productosParaGroq, null, 2)}
 
