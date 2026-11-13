@@ -12,7 +12,6 @@ class LoginService {
     required String password,
   }) async {
     debugPrint('Login → ${ApiService.baseUrl}${ApiRoutes.login}');
-    // Cold start de Render: despertar antes del POST.
     await ApiService.wakeUp();
     try {
       final response = await ApiService.post(
@@ -30,7 +29,7 @@ class LoginService {
           'El servidor devolvió una respuesta de inicio de sesión inválida.',
         );
       }
-      SessionService.instancia.setSession(
+      await SessionService.instancia.setSession(
         token: token,
         usuario: Map<String, dynamic>.from(usuarioResponse),
       );

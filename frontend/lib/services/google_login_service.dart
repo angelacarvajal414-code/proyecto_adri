@@ -65,7 +65,7 @@ class GoogleLoginService {
     if (token is! String || token.isEmpty || usuarioResponse is! Map) {
       throw const ApiException('Respuesta de Google inválida.');
     }
-    SessionService.instancia.setSession(
+    await SessionService.instancia.setSession(
       token: token,
       usuario: Map<String, dynamic>.from(usuarioResponse),
     );
