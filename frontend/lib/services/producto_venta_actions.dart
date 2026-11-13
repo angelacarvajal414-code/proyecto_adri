@@ -22,6 +22,8 @@ class ProductoVentaActions {
         descripcion: descripcion,
         stock: stock,
         disponible: true,
+        imagenBytes: imagenBytes,
+        imagenNombre: imagenNombre,
       );
       return 'Producto creado. Sincroniza en Gestión de menú si no aparece.';
     }
@@ -46,7 +48,9 @@ class ProductoVentaActions {
   static Future<String> eliminar(Map<String, dynamic> item) async {
     final mid = ProductoVentaService.menuId(item);
     final pid = ProductoVentaService.productoId(item);
-    if (mid == null) throw const FormatException('No se encontró el ID del menú.');
+    if (mid == null) {
+      throw const FormatException('No se encontró el ID del menú.');
+    }
     return ProductoVentaService.eliminarDeVenta(
       menuId: mid,
       productoId: pid,

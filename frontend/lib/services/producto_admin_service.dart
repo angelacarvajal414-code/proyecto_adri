@@ -1,11 +1,7 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
-import 'package:http_parser/http_parser.dart';
-
 import 'api_service.dart';
-import 'session_service.dart';
+import 'producto_multipart.dart';
 
 class ProductoAdminService {
   static Future<List<Map<String, dynamic>>> listarInventario() async {
@@ -74,14 +70,32 @@ class ProductoAdminService {
     required String descripcion,
     required int stock,
     required bool disponible,
+    Uint8List? imagenBytes,
+    String imagenNombre = 'foto.jpg',
   }) async {
-    await ApiService.post(ApiRoutes.productos, {
-      'nombre': nombre,
-      'precio': precio,
-      'descripcion': descripcion,
-      'stock': stock,
-      'disponibilidad': disponible,
-    });
+    if (imagenBytes == null || imagenBytes.isEmpty) {
+      await ApiService.post(ApiRoutes.productos, {
+        'nombre': nombre,
+        'precio': precio,
+        'descripcion': descripcion,
+        'stock': stock,
+        'disponibilidad': disponible,
+      });
+      return;
+    }
+    await ProductoMultipart.enviar(
+      method: 'POST',
+      path: ApiRoutes.productos,
+      fields: {
+        'nombre': nombre,
+        'precio': '$precio',
+        'descripcion': descripcion,
+        'stock': '$stock',
+        'disponibilidad': '$disponible',
+      },
+      imagenBytes: imagenBytes,
+      imagenNombre: imagenNombre,
+    );
   }
 
   static Future<void> crearInventario({
@@ -103,48 +117,20 @@ class ProductoAdminService {
       });
       return;
     }
-
-    final uri = Uri.parse('${ApiService.baseUrl}${ApiRoutes.productos}');
-    final req = http.MultipartRequest('POST', uri);
-    final token = SessionService.instancia.token;
-    if (token != null && token.isNotEmpty) {
-      req.headers['Authorization'] = 'Bearer $token';
-    }
-    req.fields['nombre'] = nombre;
-    req.fields['precio'] = '0';
-    req.fields['descripcion'] = descripcion;
-    req.fields['stock'] = '$stock';
-    req.fields['stock_minimo'] = '$stockMinimo';
-    req.fields['disponibilidad'] = 'false';
-
-    final lower = imagenNombre.toLowerCase();
-    final mime = lower.endsWith('.png')
-        ? MediaType('image', 'png')
-        : lower.endsWith('.webp')
-            ? MediaType('image', 'webp')
-            : MediaType('image', 'jpeg');
-
-    req.files.add(http.MultipartFile.fromBytes(
-      'imagen',
-      imagenBytes,
-      filename: imagenNombre,
-      contentType: mime,
-    ));
-
-    final streamed = await req.send().timeout(const Duration(seconds: 60));
-    final body = await streamed.stream.bytesToString();
-    Map<String, dynamic> decoded = {};
-    try {
-      if (body.isNotEmpty) {
-        decoded = jsonDecode(body) as Map<String, dynamic>;
-      }
-    } catch (_) {}
-    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-      final msg = decoded['error']?.toString() ??
-          decoded['mensaje']?.toString() ??
-          'Error al subir el artículo (${streamed.statusCode})';
-      throw ApiException(msg, statusCode: streamed.statusCode);
-    }
+    await ProductoMultipart.enviar(
+      method: 'POST',
+      path: ApiRoutes.productos,
+      fields: {
+        'nombre': nombre,
+        'precio': '0',
+        'descripcion': descripcion,
+        'stock': '$stock',
+        'stock_minimo': '$stockMinimo',
+        'disponibilidad': 'false',
+      },
+      imagenBytes: imagenBytes,
+      imagenNombre: imagenNombre,
+    );
   }
 
   static Future<void> actualizar({
@@ -155,14 +141,32 @@ class ProductoAdminService {
     required int stock,
     required bool disponible,
     int? menuId,
+    Uint8List? imagenBytes,
+    String imagenNombre = 'foto.jpg',
   }) async {
-    await ApiService.put(ApiRoutes.producto(id), {
-      'nombre': nombre,
-      'precio': precio,
-      'descripcion': descripcion,
-      'disponibilidad': disponible,
-    });
-    await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
+    if (imagenBytes != null && imagenBytes.isNotEmpty) {
+      await ProductoMultipart.enviar(
+        method: 'PUT',
+        path: ApiRoutes.producto(id),
+        fields: {
+          'nombre': nombre,
+          'precio': '$precio',
+          'descripcion': descripcion,
+          'stock': '$stock',
+          'disponibilidad': '$disponible',
+        },
+        imagenBytes: imagenBytes,
+        imagenNombre: imagenNombre,
+      );
+    } else {
+      await ApiService.put(ApiRoutes.producto(id), {
+        'nombre': nombre,
+        'precio': precio,
+        'descripcion': descripcion,
+        'disponibilidad': disponible,
+      });
+      await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
+    }
     if (menuId != null) {
       await ApiService.put(ApiRoutes.menuItem(menuId), {
         'disponible': disponible,
@@ -170,8 +174,6 @@ class ProductoAdminService {
     }
   }
 
-  /// Actualiza stock vía PUT /api/productos/:id/stock (endpoint dedicado).
-  /// Si falla, intenta PUT /api/productos/:id con campo stock.
   static Future<void> actualizarStock(
     dynamic id,
     int stock, {
