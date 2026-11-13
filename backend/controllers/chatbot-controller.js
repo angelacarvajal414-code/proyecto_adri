@@ -281,8 +281,11 @@ REGLAS ESTRICTAS:
 - Si el mensaje actual no menciona un producto explícito pero la conversación previa sí, utiliza el último producto mencionado.
 - si el contexto se refiere al Rincon de Adri pero la solicitud o la intencion de la pregunta no se refiere al Rincon de Adri, a sus productos o a los pedidos realizados por el usuario que te escribio, no respondas y dile que solamente puedes responder a preguntas que direcamente o indirectamente esten realacionadas con el Rincon de Adri y sus servicios.
 
-mision:
+misión:
+Brindar una experiencia gastronómica eficiente y cercana a nuestros clientes, optimizando el servicio de almuerzos y la atención en el restaurante mediante el uso de herramientas tecnológicas innovadoras que garantizan rapidez, orden y calidad en cada pedido.
 
+visíon:
+Consolidarnos como un restaurante referente en innovación digital y excelencia en el servicio en nuestra región, mejorando continuamente nuestros procesos internos de inventario y administración a través de nuestra propia plataforma tecnológica para ofrecer la mejor atención y satisfacción a quienes nos prefieren.
 
 PRODUCTOS DEL RESTAURANTE:
 ${JSON.stringify(productosParaGroq, null, 2)}
