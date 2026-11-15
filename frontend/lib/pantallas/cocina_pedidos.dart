@@ -22,21 +22,40 @@ class CocinaPedidos extends StatefulWidget {
 }
 
 class _CocinaPedidosState extends State<CocinaPedidos> {
-  late Future<List<Map<String, dynamic>>> _pedidos;
+  List<Map<String, dynamic>> _lista = [];
+  bool _cargando = true;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _pedidos = CocinaService.cola();
+    _cargar();
   }
 
-  void _recargar() {
-    final f = CocinaService.cola();
-    setState(() => _pedidos = f);
+  Future<void> _cargar() async {
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final list = await CocinaService.cola();
+      if (!mounted) return;
+      setState(() {
+        _lista = list;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _cargando = false;
+      });
+    }
   }
 
+  /// Aplica estado en memoria y recarga del servidor.
   Future<void> _abrirDetalle(Map<String, dynamic> p) async {
-    await Navigator.push<bool>(
+    final result = await Navigator.push<Map>(
       context,
       MaterialPageRoute(
         builder: (_) => CocinaPedidoDetalle(
@@ -45,11 +64,35 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
         ),
       ),
     );
-    // Siempre recargar al volver: denegados ya no aparecen
-    if (mounted) _recargar();
-  }
+    if (!mounted) return;
 
-  String _etiquetaEstado(String? estado) => PedidoEstados.etiqueta(estado);
+    if (result != null && result['ok'] == true) {
+      final id = result['id'];
+      final estado = result['estado']?.toString();
+      if (id != null && estado != null) {
+        final n = PedidoEstados.normalizar(estado);
+        // Cancelados / listos salen de la cola de cocina
+        if (PedidoEstados.esCancelado(n) ||
+            n == PedidoEstados.listo ||
+            PedidoEstados.esFinal(n)) {
+          setState(() {
+            _lista = _lista
+                .where((e) => e['id']?.toString() != id.toString())
+                .toList();
+          });
+        } else {
+          setState(() {
+            _lista = _lista
+                .map((e) => e['id']?.toString() == id.toString()
+                    ? {...e, 'estado': n}
+                    : e)
+                .toList();
+          });
+        }
+      }
+    }
+    await _cargar();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,62 +118,7 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
                 icon: const Icon(Icons.person, color: Colors.white70),
               ),
             ),
-            Expanded(
-              child: FutureBuilder<List<Map<String, dynamic>>>(
-                future: _pedidos,
-                builder: (context, snap) {
-                  if (snap.connectionState == ConnectionState.waiting) {
-                    return const LoadingView();
-                  }
-                  if (snap.hasError) {
-                    return ErrorView(
-                      message: 'No se pudieron cargar los pedidos.',
-                      detail: '${snap.error}',
-                      onRetry: _recargar,
-                    );
-                  }
-                  final list = snap.data ?? [];
-                  if (list.isEmpty) {
-                    return const EmptyView(
-                      message: 'No hay pedidos en cocina.',
-                    );
-                  }
-                  return RefreshIndicator(
-                    color: AppColors.primary,
-                    onRefresh: () async {
-                      _recargar();
-                      try {
-                        await _pedidos;
-                      } catch (_) {}
-                    },
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: list.length,
-                      itemBuilder: (_, i) {
-                        final p = list[i];
-                        return PedidoCard(
-                          id: p['id'],
-                          estado: _etiquetaEstado(p['estado']?.toString()),
-                          total: p['total'],
-                          mesa: CocinaService.mesaDe(p),
-                          actions: SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () => _abrirDetalle(p),
-                              style: AppTheme.primaryButtonStyle(height: 40),
-                              child: const Text(
-                                'DETALLE PEDIDO',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
+            Expanded(child: _cuerpo()),
             TextButton(
               onPressed: () {
                 SessionService.instancia.clear();
@@ -150,6 +138,48 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _cuerpo() {
+    if (_cargando && _lista.isEmpty) return const LoadingView();
+    if (_error != null && _lista.isEmpty) {
+      return ErrorView(
+        message: 'No se pudieron cargar los pedidos.',
+        detail: _error,
+        onRetry: _cargar,
+      );
+    }
+    if (_lista.isEmpty) {
+      return const EmptyView(message: 'No hay pedidos en cocina.');
+    }
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _cargar,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _lista.length,
+        itemBuilder: (_, i) {
+          final p = _lista[i];
+          return PedidoCard(
+            id: p['id'],
+            estado: PedidoEstados.etiqueta(p['estado']?.toString()),
+            total: p['total'],
+            mesa: CocinaService.mesaDe(p),
+            actions: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => _abrirDetalle(p),
+                style: AppTheme.primaryButtonStyle(height: 40),
+                child: const Text(
+                  'DETALLE PEDIDO',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

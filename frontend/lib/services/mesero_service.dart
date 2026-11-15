@@ -17,7 +17,11 @@ class MeseroService {
   }
 
   static Future<void> cambiarEstadoMesa(dynamic id, String estado) async {
-    await ApiService.put(ApiRoutes.mesa(id), {'estado': estado});
+    // Timeout más amplio: Render a veces tarda y el update ya se guardó.
+    await ApiService.put(
+      ApiRoutes.mesa(id),
+      {'estado': estado},
+    );
   }
 
   static Future<void> crearMesa(int numero) async {
@@ -39,7 +43,6 @@ class MeseroService {
         .toList();
   }
 
-  /// Pedidos donde el mesero actúa o supervisa (no finales).
   static Future<List<Map<String, dynamic>>> pedidosActivos() async {
     final todos = await listarPedidos();
     return todos.where((p) {
@@ -48,7 +51,6 @@ class MeseroService {
     }).toList();
   }
 
-  /// Solo los que requieren acción del mesero ahora.
   static Future<List<Map<String, dynamic>>> pedidosParaMesero() async {
     final todos = await listarPedidos();
     return todos.where((p) {

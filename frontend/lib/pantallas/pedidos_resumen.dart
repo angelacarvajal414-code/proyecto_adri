@@ -21,25 +21,41 @@ class PedidosResumen extends StatefulWidget {
 }
 
 class _PedidosResumenState extends State<PedidosResumen> {
-  late Future<List<Map<String, dynamic>>> _pedidos;
-  String? _filtroEstado; // null = Todos
+  List<Map<String, dynamic>> _lista = [];
+  bool _cargando = true;
+  String? _error;
+  String? _filtroEstado;
 
   @override
   void initState() {
     super.initState();
-    _pedidos = PedidoAdminService.listarTodos();
+    _cargar();
   }
 
-  void _recargar() {
-    final f = PedidoAdminService.listarTodos();
+  Future<void> _cargar() async {
     setState(() {
-      _pedidos = f;
+      _cargando = true;
+      _error = null;
     });
+    try {
+      final list = await PedidoAdminService.listarTodos();
+      if (!mounted) return;
+      setState(() {
+        _lista = list;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _cargando = false;
+      });
+    }
   }
 
-  List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
-    if (_filtroEstado == null) return list;
-    return list
+  List<Map<String, dynamic>> get _filtrados {
+    if (_filtroEstado == null) return _lista;
+    return _lista
         .where(
           (p) =>
               PedidoEstados.normalizar(p['estado']?.toString()) ==
@@ -49,15 +65,28 @@ class _PedidosResumenState extends State<PedidosResumen> {
   }
 
   Future<void> _cambiarEstado(Map p, String estado) async {
+    final id = p['id'];
+    // Optimista en la lista
+    setState(() {
+      _lista = _lista
+          .map((e) => e['id']?.toString() == id.toString()
+              ? {...e, 'estado': estado}
+              : e)
+          .toList();
+    });
     try {
-      await PedidoAdminService.cambiarEstado(p['id'], estado);
+      await PedidoAdminService.cambiarEstado(id, estado);
       if (!mounted) return;
-      mostrarMensajeApp(context, 'Estado → $estado');
-      _recargar();
+      mostrarMensajeApp(
+        context,
+        'Estado → ${PedidoEstados.etiqueta(estado)}',
+      );
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
     } catch (_) {
       if (mounted) mostrarMensajeApp(context, 'No se pudo actualizar.');
+    } finally {
+      if (mounted) await _cargar();
     }
   }
 
@@ -73,53 +102,43 @@ class _PedidosResumenState extends State<PedidosResumen> {
               selected: _filtroEstado,
               onSelected: (v) => setState(() => _filtroEstado = v),
             ),
-            Expanded(
-              child: FutureBuilder<List<Map<String, dynamic>>>(
-                future: _pedidos,
-                builder: (context, snap) {
-                  if (snap.connectionState == ConnectionState.waiting) {
-                    return const LoadingView();
-                  }
-                  if (snap.hasError) {
-                    return ErrorView(
-                      message: 'No se pudieron cargar los pedidos.',
-                      detail: '${snap.error}',
-                      onRetry: _recargar,
-                    );
-                  }
-                  final filtrados = _filtrar(snap.data ?? []);
-                  if (filtrados.isEmpty) {
-                    return EmptyView(
-                      message: _filtroEstado == null
-                          ? 'Sin pedidos.'
-                          : 'No hay pedidos en “$_filtroEstado”.',
-                    );
-                  }
-                  return RefreshIndicator(
-                    color: AppColors.primary,
-                    onRefresh: () async {
-                      _recargar();
-                      try {
-                        await _pedidos;
-                      } catch (_) {}
-                    },
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: filtrados.length,
-                      itemBuilder: (_, i) {
-                        final p = filtrados[i];
-                        return PedidoAdminTile(
-                          pedido: p,
-                          onAvanzar: (s) => _cambiarEstado(p, s),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
+            Expanded(child: _cuerpo()),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _cuerpo() {
+    if (_cargando && _lista.isEmpty) return const LoadingView();
+    if (_error != null && _lista.isEmpty) {
+      return ErrorView(
+        message: 'No se pudieron cargar los pedidos.',
+        detail: _error,
+        onRetry: _cargar,
+      );
+    }
+    final filtrados = _filtrados;
+    if (filtrados.isEmpty) {
+      return EmptyView(
+        message: _filtroEstado == null
+            ? 'Sin pedidos.'
+            : 'No hay pedidos en “${PedidoEstados.etiqueta(_filtroEstado)}”.',
+      );
+    }
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _cargar,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: filtrados.length,
+        itemBuilder: (_, i) {
+          final p = filtrados[i];
+          return PedidoAdminTile(
+            pedido: p,
+            onAvanzar: (s) => _cambiarEstado(p, s),
+          );
+        },
       ),
     );
   }

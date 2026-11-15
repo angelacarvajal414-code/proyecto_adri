@@ -54,8 +54,6 @@ class _PedidosMeseroState extends State<PedidosMesero> {
         context,
         'Pedido #$id → ${PedidoEstados.etiqueta(nuevoEstado)}',
       );
-      // Si aceptó → pasa a En preparación: sale de "Por atender"
-      // y aparece en "En curso".
       await _recargar();
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
@@ -64,6 +62,29 @@ class _PedidosMeseroState extends State<PedidosMesero> {
     } finally {
       if (mounted) setState(() => _busy.remove(id));
     }
+  }
+
+  Widget _chip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      selectedColor: AppColors.primary,
+      // No seleccionado: gris oscuro (texto blanco legible)
+      backgroundColor: const Color(0xFF3A3A3A),
+      checkmarkColor: Colors.white,
+      side: BorderSide(
+        color: selected ? AppColors.primary : Colors.white24,
+      ),
+      labelStyle: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+      ),
+    );
   }
 
   @override
@@ -78,30 +99,22 @@ class _PedidosMeseroState extends State<PedidosMesero> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  FilterChip(
-                    label: const Text('Por atender'),
+                  _chip(
+                    label: 'Por atender',
                     selected: _soloAccion,
-                    onSelected: (_) async {
+                    onTap: () async {
                       setState(() => _soloAccion = true);
                       await _recargar();
                     },
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: _soloAccion ? Colors.white : Colors.white70,
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  FilterChip(
-                    label: const Text('En curso'),
+                  _chip(
+                    label: 'En curso',
                     selected: !_soloAccion,
-                    onSelected: (_) async {
+                    onTap: () async {
                       setState(() => _soloAccion = false);
                       await _recargar();
                     },
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: !_soloAccion ? Colors.white : Colors.white70,
-                    ),
                   ),
                 ],
               ),

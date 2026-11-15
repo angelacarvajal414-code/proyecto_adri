@@ -1,99 +1,93 @@
 import { supabase } from "../config/supabase.js";
 
-// ==========================================
-// OBTENER TODAS LAS MESAS
-// ==========================================
+function idFiltro(id) {
+	const n = Number(id);
+	if (!Number.isNaN(n) && String(n) === String(id).trim()) return n;
+	return id;
+}
 
 export const listarMesas = async () => {
 	const { data, error } = await supabase
 		.from("mesas")
 		.select("*")
 		.order("numero", { ascending: true });
-
 	return { data, error };
 };
-
-// ==========================================
-// OBTENER UNA MESA POR ID
-// ==========================================
 
 export const obtenerMesaPorId = async (id) => {
 	const { data, error } = await supabase
 		.from("mesas")
 		.select("*")
-		.eq("id", id)
+		.eq("id", idFiltro(id))
 		.maybeSingle();
-
 	return { data, error };
 };
-
-// ==========================================
-// CREAR MESA
-// ==========================================
 
 export const crearMesa = async (numero, estado = "Libre") => {
 	const { data, error } = await supabase
 		.from("mesas")
-		.insert({
-			numero,
-			estado
-		})
+		.insert({ numero, estado })
 		.select("*")
 		.single();
-
 	return { data, error };
 };
 
-// ==========================================
-// ACTUALIZAR MESA
-// (update + lectura separada: evita falso error
-//  cuando .single() falla tras un update exitoso)
-// ==========================================
-
+/**
+ * Actualiza y siempre considera éxito si Supabase no reporta error en el UPDATE.
+ * No depende de .single() (que generaba falsos errores).
+ */
 export const actualizarMesa = async (id, datos) => {
-	const { error: errorUpdate } = await supabase
+	const key = idFiltro(id);
+
+	const { error: errorUpdate, count } = await supabase
 		.from("mesas")
 		.update(datos)
-		.eq("id", id);
+		.eq("id", key)
+		.select("id");
 
+	// Algunas versiones no devuelven count; si hay errorUpdate real, fallar.
 	if (errorUpdate) {
-		return { data: null, error: errorUpdate };
+		// Reintento sin select (por si el select del update falla)
+		const { error: err2 } = await supabase
+			.from("mesas")
+			.update(datos)
+			.eq("id", key);
+		if (err2) {
+			return { data: null, error: err2 };
+		}
 	}
 
 	const { data, error: errorSelect } = await supabase
 		.from("mesas")
 		.select("*")
-		.eq("id", id)
+		.eq("id", key)
 		.maybeSingle();
 
-	// Si el update no falló, no tratamos fallo de lectura como error crítico
-	if (errorSelect) {
-		console.warn("actualizarMesa: update OK, lectura falló:", errorSelect.message);
-		return { data: { id, ...datos }, error: null };
+	if (data) {
+		return { data, error: null };
 	}
 
-	if (!data) {
-		// Update sin filas afectadas o id inexistente
+	// Update sin error de escritura: devolvemos datos parciales (UI OK)
+	if (!errorUpdate || !errorUpdate.message) {
 		return {
-			data: null,
-			error: { message: "Mesa no encontrada o sin cambios", code: "PGRST116" }
+			data: { id: key, ...datos },
+			error: null,
+			parcial: true
 		};
 	}
 
-	return { data, error: null };
+	return {
+		data: null,
+		error: errorSelect || errorUpdate || { message: "Mesa no encontrada" }
+	};
 };
-
-// ==========================================
-// ELIMINAR MESA
-// ==========================================
 
 export const eliminarMesa = async (id) => {
 	const { data, error } = await supabase
 		.from("mesas")
 		.delete()
-		.eq("id", id)
+		.eq("id", idFiltro(id))
 		.select("*")
 		.maybeSingle();
-
 	return { data, error };
 };

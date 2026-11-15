@@ -15,6 +15,7 @@ class PedidoAdminTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estado = PedidoEstados.normalizar(pedido['estado']?.toString());
+    final etiqueta = PedidoEstados.etiqueta(estado);
     final siguiente = PedidoEstados.siguiente(estado);
 
     return Container(
@@ -36,7 +37,7 @@ class PedidoAdminTile extends StatelessWidget {
             ),
           ),
           Text(
-            'Total: \$${pedido['total'] ?? 0} · $estado',
+            'Total: \$${pedido['total'] ?? 0} · $etiqueta',
             style: const TextStyle(color: Colors.white70),
           ),
           if (siguiente != null) ...[
@@ -47,7 +48,7 @@ class PedidoAdminTile extends StatelessWidget {
                 onPressed: () => onAvanzar(siguiente),
                 style: AppTheme.primaryButtonStyle(height: 40),
                 child: Text(
-                  '→ $siguiente',
+                  '→ ${PedidoEstados.etiqueta(siguiente)}',
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
