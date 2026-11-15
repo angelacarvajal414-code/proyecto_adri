@@ -5,11 +5,25 @@ import '../components/screen_header.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
+import 'panel_mesero.dart';
 
 class PerfilMesero extends StatelessWidget {
   const PerfilMesero({super.key, this.token, this.usuario});
   final String? token;
   final Map<String, dynamic>? usuario;
+
+  void _volver(BuildContext context) {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+      return;
+    }
+    final t = token ?? SessionService.instancia.token;
+    final u = usuario ?? SessionService.instancia.usuario;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => PanelMesero(token: t, usuario: u)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,12 +35,26 @@ class PerfilMesero extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              const ScreenHeader(title: 'PERFIL MESERO', showBack: true),
+              ScreenHeader(
+                title: 'PERFIL MESERO',
+                showBack: true,
+                onBack: () => _volver(context),
+              ),
               const SizedBox(height: 24),
               _info('Nombre', u['nombre']?.toString() ?? '—'),
               _info('Correo', u['correo']?.toString() ?? '—'),
               _info('Rol', 'MESERO'),
               const Spacer(),
+              OutlinedButton(
+                onPressed: () => _volver(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white70,
+                  side: const BorderSide(color: Colors.white24),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: const Text('VOLVER'),
+              ),
+              const SizedBox(height: 12),
               PrimaryButton(
                 label: 'CERRAR SESIÓN',
                 onPressed: () {

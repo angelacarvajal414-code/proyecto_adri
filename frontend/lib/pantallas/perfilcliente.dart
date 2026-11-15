@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
+import 'menu.dart';
 
 class Perfilcliente extends StatefulWidget {
   const Perfilcliente({super.key, this.usuario, this.token});
@@ -39,6 +40,22 @@ class _PerfilclienteState extends State<Perfilcliente> {
     super.dispose();
   }
 
+  void _volver() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+      return;
+    }
+    // Si no hay pantalla anterior en el stack, ir al menú.
+    final token = widget.token ?? SessionService.instancia.token;
+    final usuario = widget.usuario ?? SessionService.instancia.usuario;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Menu(token: token, usuario: usuario),
+      ),
+    );
+  }
+
   Future<void> _guardar() async {
     final id = widget.usuario?['id'] ?? SessionService.instancia.userId;
     if (id == null) {
@@ -47,7 +64,6 @@ class _PerfilclienteState extends State<Perfilcliente> {
     }
     setState(() => _guardando = true);
     try {
-      // Se agregó 'correo' y 'telefono' para que se envíen y guarden correctamente
       await ApiService.put(ApiRoutes.usuario(id), {
         'nombre': _nombre.text.trim(),
         'correo': _correo.text.trim(),
@@ -80,7 +96,11 @@ class _PerfilclienteState extends State<Perfilcliente> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const ScreenHeader(title: 'MI PERFIL', showBack: true),
+              ScreenHeader(
+                title: 'MI PERFIL',
+                showBack: true,
+                onBack: _volver,
+              ),
               const SizedBox(height: 24),
               TextField(
                 controller: _nombre,
@@ -90,7 +110,6 @@ class _PerfilclienteState extends State<Perfilcliente> {
               const SizedBox(height: 12),
               TextField(
                 controller: _correo,
-                // Se eliminó 'readOnly: true' para permitir la edición
                 style: const TextStyle(color: Colors.white),
                 decoration: AppTheme.redInput(hint: 'Correo'),
               ),
@@ -105,6 +124,16 @@ class _PerfilclienteState extends State<Perfilcliente> {
                 label: 'GUARDAR',
                 loading: _guardando,
                 onPressed: _guardar,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _volver,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white70,
+                  side: const BorderSide(color: Colors.white24),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: const Text('VOLVER'),
               ),
               const SizedBox(height: 12),
               PrimaryButton(

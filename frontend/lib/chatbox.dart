@@ -205,6 +205,7 @@ class _ChatBoxState extends State<ChatBox> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF1E1E1E),
         elevation: 1,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Row(
           children: [
             Stack(
