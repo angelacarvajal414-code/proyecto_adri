@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../components/empty_view.dart';
@@ -7,6 +9,7 @@ import '../components/pedido_card.dart';
 import '../components/screen_header.dart';
 import '../services/cocina_service.dart';
 import '../services/pedido_estados.dart';
+import '../services/realtime_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'cocina_pedido_detalle.dart';
@@ -25,16 +28,26 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
   List<Map<String, dynamic>> _lista = [];
   bool _cargando = true;
   String? _error;
+  StreamSubscription? _sub;
 
   @override
   void initState() {
     super.initState();
+    RealtimeService.instancia.conectar();
+    _sub = RealtimeService.instancia.onPedido.listen((_) => _cargar());
     _cargar();
   }
 
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
   Future<void> _cargar() async {
+    if (!mounted) return;
     setState(() {
-      _cargando = true;
+      _cargando = _lista.isEmpty;
       _error = null;
     });
     try {
@@ -53,7 +66,6 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
     }
   }
 
-  /// Aplica estado en memoria y recarga del servidor.
   Future<void> _abrirDetalle(Map<String, dynamic> p) async {
     final result = await Navigator.push<Map>(
       context,
@@ -65,13 +77,11 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
       ),
     );
     if (!mounted) return;
-
     if (result != null && result['ok'] == true) {
       final id = result['id'];
       final estado = result['estado']?.toString();
       if (id != null && estado != null) {
         final n = PedidoEstados.normalizar(estado);
-        // Cancelados / listos salen de la cola de cocina
         if (PedidoEstados.esCancelado(n) ||
             n == PedidoEstados.listo ||
             PedidoEstados.esFinal(n)) {

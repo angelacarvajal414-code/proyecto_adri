@@ -1,9 +1,13 @@
+import http from "http";
 import express from "express";
 import dotenv from "dotenv";
-import { conectaDB, supabase } from "./config/supabase.js";
+import cors from "cors";
+import { conectaDB } from "./config/supabase.js";
+import { attachSocket } from "./realtime/hub.js";
+
 import usuariosRoutes from "./routers/usuarios.js";
 import authRoutes from "./routers/auth.js";
-import productoRoutes from './routers/productos.js';
+import productoRoutes from "./routers/productos.js";
 import pedidosRoutes from "./routers/pedidos.js";
 import resenaRoutes from "./routers/resena.js";
 import recuperarRouter from "./routers/recuperar.js";
@@ -13,54 +17,49 @@ import menuRoutes from "./routers/menu.js";
 import categoriasRoutes from "./routers/categorias.js";
 import adicionalesRoutes from "./routers/adicionales.js";
 import ordersRoutes from "./routers/orders.js";
-import cors from "cors";
 
-//cargamos las variables
 dotenv.config();
 conectaDB();
 
-//creamos la aplicacion de express
 const app = express();
-
-//leer el cors
 app.use(cors());
+app.use(express.json());
 
-app.get("/health", (req, res) => {
-    res.status(200).send("ok");
-});
-
-//leer el json
-app.use(express.json());    
-
-//creamos la ruta
+app.get("/health", (req, res) => res.status(200).send("ok"));
 app.get("/", (req, res) => {
-    res.json({
-        mensaje:"bienvenido al backend de rincon de adri ",
-        estado:"en linea.",
-        vercion:"1.0.0",
-    });
+	res.json({
+		mensaje: "bienvenido al backend de rincon de adri ",
+		estado: "en linea.",
+		vercion: "1.1.0",
+		realtime: true
+	});
 });
 
-//rutas de autentificacion
 app.use("/api/usuarios", usuariosRoutes);
-app.use('/api/productos', productoRoutes);
+app.use("/api/productos", productoRoutes);
 app.use("/api/pedidos", pedidosRoutes);
 app.use("/api/resenas", resenaRoutes);
 app.use("/api/recuperar", recuperarRouter);
 app.use("/api/auth", authRoutes);
 app.use("/api/chat", chatRouter);
-app.use("/api/mesas",mesasRoutes);
+app.use("/api/mesas", mesasRoutes);
 app.use("/api/menu", menuRoutes);
 app.use("/api/categorias", categoriasRoutes);
 app.use("/api/adicionales", adicionalesRoutes);
 app.use("/api/orders", ordersRoutes);
 
-
-
-// Configuramos el puerto y ponemos a escuchar el servidor
 const PORT = process.env.PORT || 3000;
+const server = http.createServer(app);
 
-app.listen(PORT, () => {
-    console.log(`Servidor corriendo en http://localhost:${PORT}`);
-    console.log(`http://localhost:${PORT}`);
-});
+attachSocket(server)
+	.then(() => {
+		server.listen(PORT, () => {
+			console.log(`Servidor + WebSocket en puerto ${PORT}`);
+		});
+	})
+	.catch((err) => {
+		console.error("Socket.IO no disponible, solo HTTP:", err.message);
+		server.listen(PORT, () => {
+			console.log(`Servidor HTTP en puerto ${PORT}`);
+		});
+	});

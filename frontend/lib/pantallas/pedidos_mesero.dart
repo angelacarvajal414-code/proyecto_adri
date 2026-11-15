@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../components/empty_view.dart';
@@ -9,6 +11,7 @@ import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/mesero_service.dart';
 import '../services/pedido_estados.dart';
+import '../services/realtime_service.dart';
 import '../theme/app_theme.dart';
 
 class PedidosMesero extends StatefulWidget {
@@ -23,11 +26,20 @@ class _PedidosMeseroState extends State<PedidosMesero> {
   late Future<List<Map<String, dynamic>>> _pedidos;
   bool _soloAccion = true;
   final Set<String> _busy = {};
+  StreamSubscription? _sub;
 
   @override
   void initState() {
     super.initState();
+    RealtimeService.instancia.conectar();
+    _sub = RealtimeService.instancia.onPedido.listen((_) => _recargar());
     _pedidos = _cargar();
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
   }
 
   Future<List<Map<String, dynamic>>> _cargar() async {
@@ -37,7 +49,7 @@ class _PedidosMeseroState extends State<PedidosMesero> {
 
   Future<void> _recargar() async {
     final f = _cargar();
-    setState(() => _pedidos = f);
+    if (mounted) setState(() => _pedidos = f);
     try {
       await f;
     } catch (_) {}
@@ -74,7 +86,6 @@ class _PedidosMeseroState extends State<PedidosMesero> {
       selected: selected,
       onSelected: (_) => onTap(),
       selectedColor: AppColors.primary,
-      // No seleccionado: gris oscuro (texto blanco legible)
       backgroundColor: const Color(0xFF3A3A3A),
       checkmarkColor: Colors.white,
       side: BorderSide(
