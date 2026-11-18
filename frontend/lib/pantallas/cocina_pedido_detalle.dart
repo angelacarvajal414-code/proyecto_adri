@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../components/cocina_detalle_acciones.dart';
 import '../components/cocina_items_list.dart';
 import '../components/loading_view.dart';
 import '../components/mensaje_app.dart';
@@ -7,6 +9,7 @@ import '../services/api_service.dart';
 import '../services/cocina_service.dart';
 import '../services/pedido_estados.dart';
 import '../theme/app_theme.dart';
+
 class CocinaPedidoDetalle extends StatefulWidget {
   const CocinaPedidoDetalle({
     super.key,
@@ -18,17 +21,20 @@ class CocinaPedidoDetalle extends StatefulWidget {
   @override
   State<CocinaPedidoDetalle> createState() => _CocinaPedidoDetalleState();
 }
+
 class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
   Map<String, dynamic>? _pedido;
   bool _cargando = true;
   bool _busy = false;
   String? _error;
+
   @override
   void initState() {
     super.initState();
     _pedido = widget.pedidoInicial;
     _cargar();
   }
+
   Future<void> _cargar() async {
     setState(() {
       _cargando = true;
@@ -45,7 +51,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
       if (mounted) setState(() => _cargando = false);
     }
   }
-  /// Devuelve el nuevo estado al listado padre.
+
   Future<void> _accion(
     Future<void> Function() fn,
     String okMsg,
@@ -56,9 +62,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
     try {
       await fn();
       if (!mounted) return;
-      setState(() {
-        _pedido = {...?_pedido, 'estado': nuevoEstado};
-      });
+      setState(() => _pedido = {...?_pedido, 'estado': nuevoEstado});
       mostrarMensajeApp(context, okMsg);
       Navigator.pop(context, {
         'ok': true,
@@ -73,6 +77,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final p = _pedido ?? {};
@@ -82,6 +87,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
     final puedeListo = estado == PedidoEstados.preparando;
     final puedeDenegar = estado == PedidoEstados.pendiente ||
         estado == PedidoEstados.preparando;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -93,8 +99,10 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
             else if (_error != null)
               Expanded(
                 child: Center(
-                  child: Text(_error!,
-                      style: const TextStyle(color: Colors.orangeAccent)),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.orangeAccent),
+                  ),
                 ),
               )
             else
@@ -111,8 +119,7 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
                       ),
                     ),
                     Text(
-                      'Mesa ${CocinaService.mesaDe(p) ?? '—'} · '
-                      '\$${p['total'] ?? 0}',
+                      'Mesa ${CocinaService.mesaDe(p) ?? '—'} · \$${p['total'] ?? 0}',
                       style: const TextStyle(color: Colors.white70),
                     ),
                     Text(
@@ -139,56 +146,25 @@ class _CocinaPedidoDetalleState extends State<CocinaPedidoDetalle> {
                   ],
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (puedeAceptar)
-                    ElevatedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _accion(
-                                () => CocinaService.aceptar(widget.pedidoId),
-                                'Pedido aceptado y en preparación',
-                                PedidoEstados.preparando,
-                              ),
-                      style: AppTheme.primaryButtonStyle(height: 48),
-                      child: const Text('ACEPTAR'),
-                    ),
-                  if (puedeListo) ...[
-                    if (puedeAceptar) const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _accion(
-                                () => CocinaService.marcarListo(widget.pedidoId),
-                                'Pedido listo. El mesero puede retirarlo.',
-                                PedidoEstados.listo,
-                              ),
-                      style: AppTheme.primaryButtonStyle(height: 48),
-                      child: const Text('LISTO'),
-                    ),
-                  ],
-                  if (puedeDenegar) ...[
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _accion(
-                                () => CocinaService.denegar(widget.pedidoId),
-                                'Cancelado por cocina',
-                                PedidoEstados.canceladoCocina,
-                              ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.redAccent,
-                        side: const BorderSide(color: Colors.redAccent),
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      child: const Text('DENEGAR'),
-                    ),
-                  ],
-                ],
+            CocinaDetalleAcciones(
+              busy: _busy,
+              puedeAceptar: puedeAceptar,
+              puedeListo: puedeListo,
+              puedeDenegar: puedeDenegar,
+              onAceptar: () => _accion(
+                () => CocinaService.aceptar(widget.pedidoId),
+                'Pedido aceptado y en preparación',
+                PedidoEstados.preparando,
+              ),
+              onListo: () => _accion(
+                () => CocinaService.marcarListo(widget.pedidoId),
+                'Pedido listo. El mesero puede retirarlo.',
+                PedidoEstados.listo,
+              ),
+              onDenegar: () => _accion(
+                () => CocinaService.denegar(widget.pedidoId),
+                'Cancelado por cocina',
+                PedidoEstados.canceladoCocina,
               ),
             ),
           ],
