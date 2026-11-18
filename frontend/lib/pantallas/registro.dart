@@ -1,22 +1,19 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
-
 import '../components/auth_text_field.dart';
+import '../components/password_requisitos.dart';
 import '../components/primary_button.dart';
+import '../components/registro_legal_check.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 import 'verificarcuenta.dart';
-
 class Registro extends StatefulWidget {
   const Registro({super.key});
-
   @override
   State<Registro> createState() => _RegistroState();
 }
-
 class _RegistroState extends State<Registro> {
   final _nombre = TextEditingController();
   final _correo = TextEditingController();
@@ -25,15 +22,14 @@ class _RegistroState extends State<Registro> {
   final _confirmar = TextEditingController();
   bool _ocultarPass = true;
   bool _ocultarConfirm = true;
+  bool _aceptaLegal = false;
   bool _cargando = false;
   String? _error;
-
   @override
   void initState() {
     super.initState();
     _contrasena.addListener(() => setState(() {}));
   }
-
   @override
   void dispose() {
     _nombre.dispose();
@@ -43,45 +39,42 @@ class _RegistroState extends State<Registro> {
     _confirmar.dispose();
     super.dispose();
   }
-
-  Future<void> _registrar() async {
+  String? _validar() {
     final nombre = _nombre.text.trim();
     final correo = _correo.text.trim().toLowerCase();
-    final password = _contrasena.text;
-
-    if (nombre.isEmpty) {
-      setState(() => _error = 'Ingresa tu nombre.');
+    final p = _contrasena.text;
+    if (nombre.isEmpty) return 'Ingresa tu nombre.';
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(correo)) {
+      return 'Ingresa un correo válido.';
+    }
+    if (p.length < 6 ||
+        !p.contains(RegExp(r'[A-Z]')) ||
+        !p.contains(RegExp(r'[0-9]')) ||
+        !p.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+      return 'La contraseña no cumple los requisitos.';
+    }
+    if (p != _confirmar.text) return 'Las contraseñas no coinciden.';
+    if (!_aceptaLegal) {
+      return 'Debes aceptar los Términos y la Política de Privacidad.';
+    }
+    return null;
+  }
+  Future<void> _registrar() async {
+    final err = _validar();
+    if (err != null) {
+      setState(() => _error = err);
       return;
     }
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
-      setState(() => _error = 'Ingresa un correo válido.');
-      return;
-    }
-    if (password.length < 6 ||
-        !password.contains(RegExp(r'[A-Z]')) ||
-        !password.contains(RegExp(r'[0-9]')) ||
-        !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
-      setState(
-        () => _error = 'La contraseña no cumple con todos los requisitos.',
-      );
-      return;
-    }
-    if (password != _confirmar.text) {
-      setState(() => _error = 'Las contraseñas no coinciden.');
-      return;
-    }
-
     setState(() {
       _cargando = true;
       _error = null;
     });
-
     try {
       final response = await ApiService.post(ApiRoutes.register, {
-        'nombre': nombre,
-        'correo': correo,
+        'nombre': _nombre.text.trim(),
+        'correo': _correo.text.trim().toLowerCase(),
         'telefono': _telefono.text.trim(),
-        'password': password,
+        'password': _contrasena.text,
       }, timeout: const Duration(seconds: 90));
       if (!mounted) return;
       final emailEnviado = response['emailEnviado'] == true;
@@ -89,66 +82,48 @@ class _RegistroState extends State<Registro> {
         context,
         MaterialPageRoute(
           builder: (_) => Verificarcuenta(
-            correo: correo,
+            correo: _correo.text.trim().toLowerCase(),
             emailEnviado: emailEnviado,
-            mensajeInicial:
-                response['mensaje']?.toString() ??
+            mensajeInicial: response['mensaje']?.toString() ??
                 (emailEnviado
-                    ? 'Enviamos un código de verificación a tu correo.'
-                    : 'La cuenta se creó, pero no pudimos enviar el código.'),
+                    ? 'Enviamos un código a tu correo.'
+                    : 'Cuenta creada; no se pudo enviar el código.'),
           ),
         ),
       );
     } on TimeoutException {
       if (mounted) {
-        setState(
-          () => _error =
-              'El servidor está tardando más de lo esperado. Revisa si recibiste un código por correo antes de volver a registrarte; si no llegó, usa “Reenviar código”.',
-        );
+        setState(() => _error = 'Servidor lento. Revisa el código por correo.');
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
-    } catch (error) {
-      debugPrint('Registration request failed: ${error.runtimeType}');
-      if (mounted) {
-        setState(
-          () => _error =
-              'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
-        );
-      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Sin conexión al servidor.');
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
   }
-
-  Widget _buildRequisito(String texto, bool cumple) {
-    return Row(
-      children: [
-        Icon(
-          cumple ? Icons.check_circle : Icons.circle_outlined,
-          size: 14,
-          color: cumple ? Colors.greenAccent : Colors.green,
+  Widget _passField({
+    required TextEditingController c,
+    required String hint,
+    required bool obscure,
+    required VoidCallback toggle,
+  }) {
+    return AuthTextField(
+      controller: c,
+      hint: hint,
+      obscure: obscure,
+      suffix: IconButton(
+        icon: Icon(
+          obscure ? Icons.visibility_off : Icons.visibility,
+          color: Colors.white70,
         ),
-        const SizedBox(width: 6),
-        Text(
-          texto,
-          style: TextStyle(
-            color: cumple ? Colors.greenAccent : Colors.green,
-            fontSize: 12,
-          ),
-        ),
-      ],
+        onPressed: toggle,
+      ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
-    final p = _contrasena.text;
-    final l6 = p.length >= 6;
-    final may = p.contains(RegExp(r'[A-Z]'));
-    final num = p.contains(RegExp(r'[0-9]'));
-    final sig = p.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'));
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -160,64 +135,36 @@ class _RegistroState extends State<Registro> {
               const ScreenHeader(title: 'REGISTRO', showBack: true),
               const SizedBox(height: 20),
               AuthTextField(controller: _nombre, hint: 'Nombre'),
-              const SizedBox(height: 10),
               AuthTextField(
                 controller: _correo,
                 hint: 'Correo',
                 keyboardType: TextInputType.emailAddress,
               ),
-              const SizedBox(height: 10),
               AuthTextField(
                 controller: _telefono,
                 hint: 'Teléfono',
                 keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 10),
-              AuthTextField(
-                controller: _contrasena,
+              _passField(
+                c: _contrasena,
                 hint: 'Contraseña',
                 obscure: _ocultarPass,
-                suffix: IconButton(
-                  icon: Icon(
-                    _ocultarPass ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.white70,
-                  ),
-                  onPressed: () => setState(() => _ocultarPass = !_ocultarPass),
-                ),
+                toggle: () => setState(() => _ocultarPass = !_ocultarPass),
               ),
-              const SizedBox(height: 6),
-              // Indicadores de requisitos de contraseña
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildRequisito('Mínimo 6 caracteres', l6),
-                    const SizedBox(height: 2),
-                    _buildRequisito('Al menos una mayúscula', may),
-                    const SizedBox(height: 2),
-                    _buildRequisito('Al menos un número', num),
-                    const SizedBox(height: 2),
-                    _buildRequisito(
-                      'Al menos un signo especial (!@#\$...)',
-                      sig,
-                    ),
-                  ],
-                ),
-              ),
+              PasswordRequisitos(password: _contrasena.text),
               const SizedBox(height: 10),
-              AuthTextField(
-                controller: _confirmar,
+              _passField(
+                c: _confirmar,
                 hint: 'Confirmar contraseña',
                 obscure: _ocultarConfirm,
-                suffix: IconButton(
-                  icon: Icon(
-                    _ocultarConfirm ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.white70,
-                  ),
-                  onPressed: () =>
-                      setState(() => _ocultarConfirm = !_ocultarConfirm),
-                ),
+                toggle: () =>
+                    setState(() => _ocultarConfirm = !_ocultarConfirm),
+              ),
+              const SizedBox(height: 14),
+              RegistroLegalCheck(
+                value: _aceptaLegal,
+                onChanged: (v) => setState(() => _aceptaLegal = v ?? false),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),

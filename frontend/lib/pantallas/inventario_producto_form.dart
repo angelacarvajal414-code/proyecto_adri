@@ -1,21 +1,18 @@
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-
+import '../components/categoria_insumo_dropdown.dart';
 import '../components/inventario_imagen_picker.dart';
 import '../components/mensaje_app.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../services/categoria_service.dart';
 import '../services/producto_admin_service.dart';
 import '../theme/app_theme.dart';
-
 class InventarioProductoForm extends StatefulWidget {
   const InventarioProductoForm({super.key});
-
   @override
   State<InventarioProductoForm> createState() => _InventarioProductoFormState();
 }
-
 class _InventarioProductoFormState extends State<InventarioProductoForm> {
   final _formKey = GlobalKey<FormState>();
   final _nombre = TextEditingController();
@@ -23,9 +20,31 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
   final _stock = TextEditingController(text: '0');
   final _stockMinimo = TextEditingController(text: '5');
   bool _guardando = false;
+  bool _cargandoCats = true;
+  List<Map<String, dynamic>> _categorias = [];
+  int? _categoriaId;
   Uint8List? _imagenBytes;
   String _imagenNombre = 'foto.jpg';
-
+  @override
+  void initState() {
+    super.initState();
+    _cargarCategorias();
+  }
+  Future<void> _cargarCategorias() async {
+    try {
+      final list = await CategoriaService.listarPorTipo(
+        CategoriaService.tipoInventario,
+      );
+      if (mounted) {
+        setState(() {
+          _categorias = list;
+          _cargandoCats = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _cargandoCats = false);
+    }
+  }
   @override
   void dispose() {
     _nombre.dispose();
@@ -34,9 +53,12 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
     _stockMinimo.dispose();
     super.dispose();
   }
-
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_categoriaId == null) {
+      mostrarMensajeApp(context, 'Selecciona una categoría.');
+      return;
+    }
     setState(() => _guardando = true);
     try {
       await ProductoAdminService.crearInventario(
@@ -44,6 +66,7 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
         descripcion: _descripcion.text.trim(),
         stock: int.parse(_stock.text.trim()),
         stockMinimo: int.parse(_stockMinimo.text.trim()),
+        categoriaId: _categoriaId,
         imagenBytes: _imagenBytes,
         imagenNombre: _imagenNombre,
       );
@@ -58,15 +81,11 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
       if (mounted) setState(() => _guardando = false);
     }
   }
-
   String? _validarCantidad(String? value) {
-    final cantidad = int.tryParse(value?.trim() ?? '');
-    if (cantidad == null || cantidad < 0) {
-      return 'Ingresa un número entero igual o mayor que cero.';
-    }
+    final n = int.tryParse(value?.trim() ?? '');
+    if (n == null || n < 0) return 'Ingresa un número entero ≥ 0.';
     return null;
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -100,7 +119,13 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
                 label: 'Nombre',
                 controller: _nombre,
                 validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'El nombre es obligatorio.' : null,
+                    v == null || v.trim().isEmpty ? 'Obligatorio.' : null,
+              ),
+              CategoriaInsumoDropdown(
+                categorias: _categorias,
+                loading: _cargandoCats,
+                value: _categoriaId,
+                onChanged: (v) => setState(() => _categoriaId = v),
               ),
               _campo(
                 label: 'Descripción (opcional)',
@@ -122,7 +147,7 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
               const Padding(
                 padding: EdgeInsets.only(bottom: 16),
                 child: Text(
-                  'Este artículo se guardará en inventario y no se agregará al menú.',
+                  'Se guarda en inventario (insumos). No va al menú.',
                   style: TextStyle(color: Colors.white60),
                 ),
               ),
@@ -139,7 +164,6 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
       ),
     );
   }
-
   Widget _campo({
     required String label,
     required TextEditingController controller,
