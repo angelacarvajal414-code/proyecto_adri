@@ -7,7 +7,7 @@ import '../components/screen_header.dart';
 import '../services/carrito_service.dart';
 import '../theme/app_theme.dart';
 import 'adicionales.dart';
-import 'producto_resenas.dart';
+import 'carrito.dart';
 import 'registro.dart';
 
 class ProductoDetalle extends StatefulWidget {
@@ -49,6 +49,25 @@ class _ProductoDetalleState extends State<ProductoDetalle> {
     return true;
   }
 
+  void _irCarrito() {
+    if (widget.token == null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const Registro()),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Carrito(
+          token: widget.token,
+          usuario: widget.usuario,
+        ),
+      ),
+    );
+  }
+
   void _agregar() {
     if (widget.token == null) {
       Navigator.push(
@@ -79,19 +98,12 @@ class _ProductoDetalleState extends State<ProductoDetalle> {
               title: 'DETALLE',
               showBack: true,
               trailing: IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProductoResenas(
-                        item: widget.item,
-                        token: widget.token,
-                        usuario: widget.usuario,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.star_outline, color: Colors.white70),
+                tooltip: 'Ir al carrito',
+                onPressed: _irCarrito,
+                icon: const Icon(
+                  Icons.shopping_cart_outlined,
+                  color: Colors.white70,
+                ),
               ),
             ),
             Expanded(
