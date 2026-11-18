@@ -1,19 +1,24 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../components/auth_text_field.dart';
-import '../components/password_requisitos.dart';
 import '../components/primary_button.dart';
 import '../components/registro_legal_check.dart';
+import '../components/registro_password_fields.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 import 'verificarcuenta.dart';
+
 class Registro extends StatefulWidget {
   const Registro({super.key});
+
   @override
   State<Registro> createState() => _RegistroState();
 }
+
 class _RegistroState extends State<Registro> {
   final _nombre = TextEditingController();
   final _correo = TextEditingController();
@@ -25,11 +30,13 @@ class _RegistroState extends State<Registro> {
   bool _aceptaLegal = false;
   bool _cargando = false;
   String? _error;
+
   @override
   void initState() {
     super.initState();
     _contrasena.addListener(() => setState(() {}));
   }
+
   @override
   void dispose() {
     _nombre.dispose();
@@ -39,6 +46,7 @@ class _RegistroState extends State<Registro> {
     _confirmar.dispose();
     super.dispose();
   }
+
   String? _validar() {
     final nombre = _nombre.text.trim();
     final correo = _correo.text.trim().toLowerCase();
@@ -59,6 +67,7 @@ class _RegistroState extends State<Registro> {
     }
     return null;
   }
+
   Future<void> _registrar() async {
     final err = _validar();
     if (err != null) {
@@ -70,12 +79,16 @@ class _RegistroState extends State<Registro> {
       _error = null;
     });
     try {
-      final response = await ApiService.post(ApiRoutes.register, {
-        'nombre': _nombre.text.trim(),
-        'correo': _correo.text.trim().toLowerCase(),
-        'telefono': _telefono.text.trim(),
-        'password': _contrasena.text,
-      }, timeout: const Duration(seconds: 90));
+      final response = await ApiService.post(
+        ApiRoutes.register,
+        {
+          'nombre': _nombre.text.trim(),
+          'correo': _correo.text.trim().toLowerCase(),
+          'telefono': _telefono.text.trim(),
+          'password': _contrasena.text,
+        },
+        timeout: const Duration(seconds: 90),
+      );
       if (!mounted) return;
       final emailEnviado = response['emailEnviado'] == true;
       Navigator.pushReplacement(
@@ -103,25 +116,7 @@ class _RegistroState extends State<Registro> {
       if (mounted) setState(() => _cargando = false);
     }
   }
-  Widget _passField({
-    required TextEditingController c,
-    required String hint,
-    required bool obscure,
-    required VoidCallback toggle,
-  }) {
-    return AuthTextField(
-      controller: c,
-      hint: hint,
-      obscure: obscure,
-      suffix: IconButton(
-        icon: Icon(
-          obscure ? Icons.visibility_off : Icons.visibility,
-          color: Colors.white70,
-        ),
-        onPressed: toggle,
-      ),
-    );
-  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -146,19 +141,14 @@ class _RegistroState extends State<Registro> {
                 keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 10),
-              _passField(
-                c: _contrasena,
-                hint: 'Contraseña',
-                obscure: _ocultarPass,
-                toggle: () => setState(() => _ocultarPass = !_ocultarPass),
-              ),
-              PasswordRequisitos(password: _contrasena.text),
-              const SizedBox(height: 10),
-              _passField(
-                c: _confirmar,
-                hint: 'Confirmar contraseña',
-                obscure: _ocultarConfirm,
-                toggle: () =>
+              RegistroPasswordFields(
+                contrasena: _contrasena,
+                confirmar: _confirmar,
+                ocultarPass: _ocultarPass,
+                ocultarConfirm: _ocultarConfirm,
+                onTogglePass: () =>
+                    setState(() => _ocultarPass = !_ocultarPass),
+                onToggleConfirm: () =>
                     setState(() => _ocultarConfirm = !_ocultarConfirm),
               ),
               const SizedBox(height: 14),
