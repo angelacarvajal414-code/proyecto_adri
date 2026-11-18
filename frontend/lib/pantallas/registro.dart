@@ -130,17 +130,19 @@ class _RegistroState extends State<Registro> {
               const ScreenHeader(title: 'REGISTRO', showBack: true),
               const SizedBox(height: 20),
               AuthTextField(controller: _nombre, hint: 'Nombre'),
+              const SizedBox(height: 8),
               AuthTextField(
                 controller: _correo,
                 hint: 'Correo',
                 keyboardType: TextInputType.emailAddress,
               ),
+              const SizedBox(height: 8),
               AuthTextField(
                 controller: _telefono,
                 hint: 'Teléfono',
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               RegistroPasswordFields(
                 contrasena: _contrasena,
                 confirmar: _confirmar,

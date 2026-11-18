@@ -117,8 +117,13 @@ export const editarUsuario = async (req, res) => {
             camposActualizar.correo = correo.trim().toLowerCase();
         }
 
-        if (telefono !== undefined) {
-            camposActualizar.telefono = telefono;
+        if (telefono !== undefined && telefono !== null) {
+            if (typeof telefono !== "string") {
+                return res.status(400).json({
+                    error: "El teléfono debe ser una cadena de texto"
+                });
+            }
+            camposActualizar.telefono = telefono.trim();
         }
 
         // El turno solamente puede ser modificado

@@ -1,4 +1,4 @@
-﻿package com.example.rincon_de_adri
+﻿package com.rincon_de_adri.app
 
 import io.flutter.embedding.android.FlutterActivity
 

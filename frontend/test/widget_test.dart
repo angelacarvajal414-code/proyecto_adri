@@ -32,9 +32,9 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: Perfilcliente()));
 
       expect(find.text('MI PERFIL'), findsOneWidget);
-      expect(find.text('Nombre'), findsOneWidget);
-      expect(find.text('Correo'), findsOneWidget);
-      expect(find.text('Teléfono'), findsOneWidget);
+      expect(find.text('Nombre'), findsNWidgets(2));
+      expect(find.text('Correo electrónico'), findsOneWidget);
+      expect(find.text('Teléfono'), findsNWidgets(2));
       expect(find.byType(TextField), findsNWidgets(3));
       expect(
         tester.widget<TextField>(find.byType(TextField).first).enabled ?? true,
@@ -42,6 +42,61 @@ void main() {
       );
       expect(find.text('GUARDAR'), findsOneWidget);
       expect(find.text('CERRAR SESIÓN'), findsOneWidget);
+      expect(find.text('Ayuda (PDF)'), findsOneWidget);
+      expect(find.text('ELIMINAR CUENTA'), findsOneWidget);
     },
   );
+
+  testWidgets('Teléfono acepta un valor inicial vacío o nulo', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Perfilcliente(usuario: {'id': 1, 'telefono': null}),
+      ),
+    );
+
+    final campoTelefono = tester.widget<TextField>(find.byType(TextField).last);
+    expect(campoTelefono.keyboardType, TextInputType.phone);
+    expect(campoTelefono.controller!.text, isEmpty);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Perfilcliente(usuario: {'id': 1, 'telefono': ''}),
+      ),
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('El perfil abre los modales de ayuda y confirmación', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: Perfilcliente()));
+
+    await tester.tap(find.text('Ayuda (PDF)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ayuda - Mi perfil.pdf'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('ELIMINAR CUENTA'));
+    await tester.tap(find.text('ELIMINAR CUENTA'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmar eliminación'), findsOneWidget);
+    expect(
+      find.text(
+        '¿Estás seguro de que deseas eliminar tu cuenta? Esta acción es '
+        'permanente.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('CANCELAR'), findsOneWidget);
+    expect(find.text('ACEPTAR'), findsOneWidget);
+    await tester.tap(find.text('CANCELAR'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmar eliminación'), findsNothing);
+  });
 }

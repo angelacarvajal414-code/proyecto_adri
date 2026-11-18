@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.rincon_de_adri"
+    namespace = "com.rincon_de_adri.app"
     compileSdk = flutter.compileSdkVersion
     
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.rincon_de_adri"
+        applicationId = "com.rincon_de_adri.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

@@ -32,11 +32,12 @@ router.put(
 );
 
 // ELIMINAR USUARIO
-// Solo administrador
+// El usuario puede eliminar su propia cuenta; el administrador puede eliminar
+// cualquier cuenta.
 router.delete(
     "/:id",
     verificarToken,
-    verificarRol("administrador"),
+    verificarPropietarioOAdministrador,
     eliminar
 );
 
@@ -91,4 +92,5 @@ export default router;
 // Body: No requiere.
 //
 // Requiere autenticación.
-// Solo administrador.
+// El usuario puede eliminar su propia cuenta; el administrador puede eliminar
+// cualquier cuenta.
