@@ -1,6 +1,9 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
 import '../components/categoria_insumo_dropdown.dart';
+import '../components/inventario_form_fields.dart';
 import '../components/inventario_imagen_picker.dart';
 import '../components/mensaje_app.dart';
 import '../components/screen_header.dart';
@@ -8,11 +11,13 @@ import '../services/api_service.dart';
 import '../services/categoria_service.dart';
 import '../services/producto_admin_service.dart';
 import '../theme/app_theme.dart';
+
 class InventarioProductoForm extends StatefulWidget {
   const InventarioProductoForm({super.key});
   @override
   State<InventarioProductoForm> createState() => _InventarioProductoFormState();
 }
+
 class _InventarioProductoFormState extends State<InventarioProductoForm> {
   final _formKey = GlobalKey<FormState>();
   final _nombre = TextEditingController();
@@ -25,11 +30,13 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
   int? _categoriaId;
   Uint8List? _imagenBytes;
   String _imagenNombre = 'foto.jpg';
+
   @override
   void initState() {
     super.initState();
     _cargarCategorias();
   }
+
   Future<void> _cargarCategorias() async {
     try {
       final list = await CategoriaService.listarPorTipo(
@@ -45,6 +52,7 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
       if (mounted) setState(() => _cargandoCats = false);
     }
   }
+
   @override
   void dispose() {
     _nombre.dispose();
@@ -53,6 +61,7 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
     _stockMinimo.dispose();
     super.dispose();
   }
+
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
     if (_categoriaId == null) {
@@ -81,11 +90,13 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
       if (mounted) setState(() => _guardando = false);
     }
   }
+
   String? _validarCantidad(String? value) {
     final n = int.tryParse(value?.trim() ?? '');
     if (n == null || n < 0) return 'Ingresa un número entero ≥ 0.';
     return null;
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,34 +126,18 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
                   });
                 },
               ),
-              _campo(
-                label: 'Nombre',
-                controller: _nombre,
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Obligatorio.' : null,
+              InventarioFormFields(
+                nombre: _nombre,
+                descripcion: _descripcion,
+                stock: _stock,
+                stockMinimo: _stockMinimo,
+                validarCantidad: _validarCantidad,
               ),
               CategoriaInsumoDropdown(
                 categorias: _categorias,
                 loading: _cargandoCats,
                 value: _categoriaId,
                 onChanged: (v) => setState(() => _categoriaId = v),
-              ),
-              _campo(
-                label: 'Descripción (opcional)',
-                controller: _descripcion,
-                maxLines: 3,
-              ),
-              _campo(
-                label: 'Cantidad actual',
-                controller: _stock,
-                keyboardType: TextInputType.number,
-                validator: _validarCantidad,
-              ),
-              _campo(
-                label: 'Avisar cuando queden',
-                controller: _stockMinimo,
-                keyboardType: TextInputType.number,
-                validator: _validarCantidad,
               ),
               const Padding(
                 padding: EdgeInsets.only(bottom: 16),
@@ -161,38 +156,6 @@ class _InventarioProductoFormState extends State<InventarioProductoForm> {
             ],
           ),
         ),
-      ),
-    );
-  }
-  Widget _campo({
-    required String label,
-    required TextEditingController controller,
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-    String? Function(String?)? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextFormField(
-            controller: controller,
-            keyboardType: keyboardType,
-            maxLines: maxLines,
-            validator: validator,
-            style: const TextStyle(color: Colors.white),
-            decoration: AppTheme.redInput(),
-          ),
-        ],
       ),
     );
   }

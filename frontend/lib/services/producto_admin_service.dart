@@ -1,7 +1,19 @@
 import 'dart:typed_data';
+
 import 'api_service.dart';
+import 'producto_admin_helpers.dart';
 import 'producto_multipart.dart';
+
+export 'producto_admin_helpers.dart';
+
 class ProductoAdminService {
+  static int stockDe(Map p) => ProductoAdminHelpers.stockDe(p);
+  static int stockMinimoDe(Map p) => ProductoAdminHelpers.stockMinimoDe(p);
+  static bool stockBajo(Map p) => ProductoAdminHelpers.stockBajo(p);
+  static String nombreDe(Map p) => ProductoAdminHelpers.nombreDe(p);
+  static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) =>
+      ProductoAdminHelpers.perteneceCategoria(p, categoriaId, nombreCat);
+
   static Future<List<Map<String, dynamic>>> listarInventario() async {
     final r = await ApiService.get(ApiRoutes.productosInventario);
     final datos = r['productos'] ?? r['data'];
@@ -13,6 +25,7 @@ class ProductoAdminService {
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
   }
+
   static Future<List<Map<String, dynamic>>> listar() async {
     final r = await ApiService.get(ApiRoutes.productos);
     final datos = r['productos'] ?? r['data'];
@@ -24,37 +37,7 @@ class ProductoAdminService {
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
   }
-  static int stockDe(Map p) =>
-      num.tryParse(p['stock']?.toString() ?? '')?.toInt() ?? 0;
-  static int stockMinimoDe(Map p) =>
-      num.tryParse(p['stock_minimo']?.toString() ?? '')?.toInt() ?? 5;
-  static bool stockBajo(Map p) => stockDe(p) <= stockMinimoDe(p);
-  static String nombreDe(Map p) {
-    final raw = p['nombre']?.toString().trim();
-    if (raw != null && raw.isNotEmpty) return raw;
-    return 'Sin nombre';
-  }
-  /// Filtra por categoría de insumos. Sin filtro → todos.
-  static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) {
-    if (categoriaId == null && (nombreCat == null || nombreCat.isEmpty)) {
-      return true;
-    }
-    final pid = int.tryParse(
-      (p['categoria_id'] ?? p['id_categoria'] ?? p['categoriaId'])
-              ?.toString() ??
-          '',
-    );
-    if (categoriaId != null) return pid == categoriaId;
-    final pNombre =
-        (p['categoria'] ?? p['categoria_nombre'] ?? p['nombre_categoria'])
-            ?.toString()
-            .trim()
-            .toLowerCase();
-    if (nombreCat != null && pNombre != null && pNombre.isNotEmpty) {
-      return pNombre == nombreCat.toLowerCase();
-    }
-    return false;
-  }
+
   static Future<void> crear({
     required String nombre,
     required double precio,
@@ -88,6 +71,7 @@ class ProductoAdminService {
       imagenNombre: imagenNombre,
     );
   }
+
   static Future<void> crearInventario({
     required String nombre,
     required String descripcion,
@@ -126,6 +110,7 @@ class ProductoAdminService {
       imagenNombre: imagenNombre,
     );
   }
+
   static Future<void> actualizar({
     required int id,
     required String nombre,
@@ -166,6 +151,7 @@ class ProductoAdminService {
       });
     }
   }
+
   static Future<void> actualizarStock(
     dynamic id,
     int stock, {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../components/login_form_fields.dart';
+import '../components/login_links.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/google_login_service.dart';
@@ -7,25 +9,28 @@ import '../services/login_service.dart';
 import '../services/nav_helper.dart';
 import '../theme/app_theme.dart';
 import 'recuperarcuenta.dart';
-import 'registro.dart';
 import 'verificarcuenta.dart';
+
 class Iniciosesion extends StatefulWidget {
   const Iniciosesion({super.key});
   @override
   State<Iniciosesion> createState() => _IniciosesionState();
 }
+
 class _IniciosesionState extends State<Iniciosesion> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _ocultarPassword = true;
   bool _cargando = false;
   String? _errorMensaje;
+
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
+
   Future<void> _iniciarSesion() async {
     final correo = _emailController.text.trim().toLowerCase();
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(correo)) {
@@ -70,6 +75,7 @@ class _IniciosesionState extends State<Iniciosesion> {
       if (mounted) setState(() => _cargando = false);
     }
   }
+
   Future<void> _iniciarSesionConGoogle() async {
     if (_cargando) return;
     setState(() {
@@ -89,6 +95,7 @@ class _IniciosesionState extends State<Iniciosesion> {
       if (mounted) setState(() => _cargando = false);
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -114,7 +121,6 @@ class _IniciosesionState extends State<Iniciosesion> {
                   onTogglePassword: () =>
                       setState(() => _ocultarPassword = !_ocultarPassword),
                 ),
-                const SizedBox(height: 10),
                 TextButton(
                   onPressed: () {
                     Navigator.push(
@@ -141,44 +147,9 @@ class _IniciosesionState extends State<Iniciosesion> {
                   child: Text(_cargando ? 'INGRESANDO...' : 'INICIAR SESIÓN'),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: _cargando ? null : _iniciarSesionConGoogle,
-                        child: const Text(
-                          'Iniciar con Google',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            decoration: TextDecoration.underline,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: TextButton(
-                        onPressed: _cargando
-                            ? null
-                            : () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const Registro(),
-                                  ),
-                                ),
-                        child: const Text(
-                          'Crear cuenta',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            decoration: TextDecoration.underline,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                LoginLinks(
+                  cargando: _cargando,
+                  onGoogle: _iniciarSesionConGoogle,
                 ),
                 if (_errorMensaje != null) ...[
                   const SizedBox(height: 16),
