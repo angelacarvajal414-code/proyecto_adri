@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../components/estado_pedido_acciones.dart';
+import '../components/estado_pedido_info.dart';
 import '../components/order_delay_chatbox.dart';
 import '../components/screen_header.dart';
 import '../components/timeline_estado.dart';
@@ -9,6 +11,7 @@ import '../services/pedido_estados.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'menu.dart';
+
 class EstadoPedido extends StatefulWidget {
   const EstadoPedido({
     super.key,
@@ -22,16 +25,19 @@ class EstadoPedido extends StatefulWidget {
   @override
   State<EstadoPedido> createState() => _EstadoPedidoState();
 }
+
 class _EstadoPedidoState extends State<EstadoPedido> {
   late Map<String, dynamic> _pedido;
   bool _cargando = false;
   String? _error;
+
   @override
   void initState() {
     super.initState();
     _pedido = Map<String, dynamic>.from(widget.pedido);
     _refrescar();
   }
+
   Future<void> _refrescar() async {
     final id = _pedido['id'];
     if (id == null) return;
@@ -50,6 +56,7 @@ class _EstadoPedidoState extends State<EstadoPedido> {
       if (mounted) setState(() => _cargando = false);
     }
   }
+
   Future<void> _cancelar() async {
     final id = _pedido['id'];
     if (id == null) return;
@@ -57,16 +64,23 @@ class _EstadoPedidoState extends State<EstadoPedido> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardDark,
-        title: const Text('Cancelar pedido',
-            style: TextStyle(color: Colors.white)),
-        content: const Text('¿Cancelar este pedido?',
-            style: TextStyle(color: Colors.white70)),
+        title: const Text(
+          'Cancelar pedido',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          '¿Cancelar este pedido?',
+          style: TextStyle(color: Colors.white70),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('NO')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('SÍ',
-                  style: TextStyle(color: Colors.redAccent))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('NO'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('SÍ', style: TextStyle(color: Colors.redAccent)),
+          ),
         ],
       ),
     );
@@ -89,6 +103,7 @@ class _EstadoPedidoState extends State<EstadoPedido> {
       if (mounted) setState(() => _cargando = false);
     }
   }
+
   Future<void> _abrirChatRetraso() async {
     final userId = widget.usuario?['id'] ?? SessionService.instancia.userId;
     final orderId = _pedido['id'];
@@ -100,6 +115,7 @@ class _EstadoPedidoState extends State<EstadoPedido> {
       builder: (_) => OrderDelayChatbox(orderId: orderId, userId: userId),
     );
   }
+
   void _volverMenu() {
     Navigator.pushAndRemoveUntil(
       context,
@@ -109,6 +125,7 @@ class _EstadoPedidoState extends State<EstadoPedido> {
       (_) => false,
     );
   }
+
   @override
   Widget build(BuildContext context) {
     final estado = PedidoEstados.normalizar(_pedido['estado']?.toString());
@@ -117,6 +134,7 @@ class _EstadoPedidoState extends State<EstadoPedido> {
         : _pedido['mesa'];
     final finalizado = PedidoEstados.esFinal(estado);
     final puedeCancelar = PedidoEstados.esPendiente(estado);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -132,27 +150,11 @@ class _EstadoPedidoState extends State<EstadoPedido> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Pedido #${_pedido['id'] ?? '—'}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Mesa ${mesa ?? '—'} · \$${_pedido['total'] ?? 0}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      PedidoEstados.mensajeCliente(estado),
-                      textAlign: TextAlign.center,
-                      style:
-                          const TextStyle(color: Colors.white60, fontSize: 13),
+                    EstadoPedidoInfo(
+                      pedidoId: _pedido['id'],
+                      mesa: mesa,
+                      total: _pedido['total'],
+                      estado: estado,
                     ),
                     const SizedBox(height: 20),
                     if (_cargando)

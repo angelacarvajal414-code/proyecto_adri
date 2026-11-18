@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/gestion_menu_item_card.dart';
+import '../components/gestion_menu_sync_button.dart';
 import '../components/loading_view.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
@@ -30,9 +31,7 @@ class _GestionMenuState extends State<GestionMenu> {
 
   void _recargar() {
     final future = MenuAdminService.listarMenu();
-    setState(() {
-      _items = future;
-    });
+    setState(() => _items = future);
   }
 
   Future<void> _recargarAsync() async {
@@ -56,20 +55,26 @@ class _GestionMenuState extends State<GestionMenu> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardDark,
-        title: const Text('Quitar del menú',
-            style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Quitar del menú',
+          style: TextStyle(color: Colors.white),
+        ),
         content: Text(
           '¿Quitar ${MenuAdminService.nombre(item)} del menú?',
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('CANCELAR')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('QUITAR',
-                  style: TextStyle(color: Colors.redAccent))),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'QUITAR',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
         ],
       ),
     );
@@ -131,27 +136,9 @@ class _GestionMenuState extends State<GestionMenu> {
                 icon: const Icon(Icons.add, color: Colors.white),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton.icon(
-                  onPressed: _sincronizando ? null : _sincronizar,
-                  style: AppTheme.primaryButtonStyle(height: 46),
-                  icon: _sincronizando
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Icon(Icons.playlist_add),
-                  label: Text(_sincronizando
-                      ? 'SINCRONIZANDO...'
-                      : 'SINCRONIZAR PRODUCTOS'),
-                ),
-              ),
+            GestionMenuSyncButton(
+              sincronizando: _sincronizando,
+              onPressed: _sincronizar,
             ),
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
