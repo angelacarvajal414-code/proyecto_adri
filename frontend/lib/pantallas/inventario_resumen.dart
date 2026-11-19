@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../components/inventario_categoria_chips.dart';
 import '../components/inventario_resumen_body.dart';
 import '../components/screen_header.dart';
+import '../services/api_service.dart';
 import '../services/categoria_service.dart';
 import '../services/producto_admin_service.dart';
 import '../theme/app_theme.dart';
@@ -77,17 +78,12 @@ class _InventarioResumenState extends State<InventarioResumen>
   }
 
   List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
-    var stock = list;
-    if (_tabs.index == 1) {
-      stock = list.where(ProductoAdminService.stockBajo).toList();
-    } else if (_tabs.index == 2) {
-      stock = list.where((p) => ProductoAdminService.stockDe(p) == 0).toList();
-    }
-    final nom = _nombreCat();
-    return stock
-        .where((p) =>
-            ProductoAdminService.perteneceCategoria(p, _categoriaId, nom))
-        .toList();
+    return ProductoAdminService.filtrarInventario(
+      productos: list,
+      pestana: _tabs.index,
+      categoriaId: _categoriaId,
+      nombreCategoria: _nombreCat(),
+    );
   }
 
   Future<void> _agregar() async {
@@ -106,6 +102,62 @@ class _InventarioResumenState extends State<InventarioResumen>
       ),
     );
     if (ok == true) _recargar();
+  }
+
+  Future<void> _eliminar(Map<String, dynamic> producto) async {
+    final id = int.tryParse(
+      (producto['id_producto'] ?? producto['id'])?.toString() ?? '',
+    );
+    if (id == null) {
+      _mostrarMensaje('No se encontró el ID del insumo.');
+      return;
+    }
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardDark,
+        title: const Text(
+          'Eliminar insumo',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          '¿Deseas eliminar "${ProductoAdminService.nombreDe(producto)}"?',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'ELIMINAR',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    try {
+      await ProductoAdminService.eliminar(id);
+      if (!mounted) return;
+      _recargar();
+      _mostrarMensaje('Insumo eliminado correctamente.');
+    } on ApiException catch (e) {
+      if (mounted) _mostrarMensaje(e.message);
+    } catch (e) {
+      if (mounted) _mostrarMensaje('No se pudo eliminar el insumo: $e');
+    }
+  }
+
+  void _mostrarMensaje(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensaje)),
+    );
   }
 
   @override
@@ -154,6 +206,7 @@ class _InventarioResumenState extends State<InventarioResumen>
                 filtrar: _filtrar,
                 onRetry: _recargar,
                 onActualizar: _actualizar,
+                onEliminar: _eliminar,
               ),
             ),
           ],

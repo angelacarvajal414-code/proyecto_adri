@@ -27,38 +27,18 @@ export const obtenerProductos = async () => {
 // ==========================================
 // OBTENER PRODUCTOS DE INVENTARIO (INSUMOS)
 // ==========================================
-// Solo productos que NO están en la tabla menu
-// (carnes, aseo, insumos del negocio, etc.).
-// Los platos/bebidas a la venta se gestionan en
-// "Gestión de productos" / menú.
+// Insumos identificados explícitamente, independientemente de que exista
+// una relación de menú antigua o incorrecta.
 export const obtenerProductosInventario = async () => {
     const { data: productos, error: errorProductos } = await supabase
         .from("productos")
         .select("*")
+        .eq("es_insumo", true)
         .order("fecha_registro", { ascending: false });
 
     if (errorProductos) return { data: null, error: errorProductos };
 
-    const { data: menus, error: errorMenus } = await supabase
-        .from("menu")
-        .select("producto_id");
-
-    if (errorMenus) {
-        return { data: null, error: errorMenus };
-    }
-
-    const idsEnMenu = new Set(
-        (menus || []).map((item) => String(item.producto_id))
-    );
-
-    const insumos = (productos || [])
-        .filter((producto) => !idsEnMenu.has(String(producto.id_producto)))
-        .map((producto) => ({
-            ...producto,
-            en_menu: false
-        }));
-
-    return { data: insumos, error: null };
+    return { data: productos || [], error: null };
 };
 
 // ==========================================
@@ -90,6 +70,19 @@ export const actualizarProducto = async (id_producto, updatedFields) => {
 };
 
 // ==========================================
+// ELIMINAR PRODUCTO
+// ==========================================
+export const eliminarProducto = async (id_producto) => {
+    const { data, error } = await supabase
+        .from("productos")
+        .delete()
+        .eq("id_producto", id_producto)
+        .select("*")
+        .maybeSingle();
+    return { data, error };
+};
+
+// ==========================================
 // ACTUALIZAR STOCK ESPECÍFICO
 // ==========================================
 export const actualizarStock = async (id_producto, nuevoStock) => {
@@ -111,7 +104,8 @@ export const actualizarStock = async (id_producto, nuevoStock) => {
 export const obtenerProductosDisponibles = async () => {
     const { data, error } = await supabase
         .from("productos")
-        .select("id_producto, nombre, descripcion, precio, imagen, stock, disponibilidad")
+        .select("id_producto, nombre, descripcion, precio, imagen, stock, disponibilidad, es_insumo")
+        .eq("es_insumo", false)
         .eq("disponibilidad", true)
         .gt("stock", 0)
         .order("nombre", {

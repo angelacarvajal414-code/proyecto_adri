@@ -7,6 +7,23 @@ class ProductoAdminHelpers {
 
   static bool stockBajo(Map p) => stockDe(p) <= stockMinimoDe(p);
 
+  static List<Map<String, dynamic>> filtrarInventario({
+    required List<Map<String, dynamic>> productos,
+    required int pestana,
+    required int? categoriaId,
+    required String? nombreCategoria,
+  }) {
+    return productos.where((producto) {
+      final coincideStock = switch (pestana) {
+        1 => stockBajo(producto),
+        2 => stockDe(producto) == 0,
+        _ => true,
+      };
+      return coincideStock &&
+          perteneceCategoria(producto, categoriaId, nombreCategoria);
+    }).toList();
+  }
+
   static String nombreDe(Map p) {
     final raw = p['nombre']?.toString().trim();
     if (raw != null && raw.isNotEmpty) return raw;
@@ -14,23 +31,35 @@ class ProductoAdminHelpers {
   }
 
   static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) {
-    if (categoriaId == null && (nombreCat == null || nombreCat.isEmpty)) {
+    final nombreBuscado = _normalizarTexto(nombreCat);
+    if (categoriaId == null && nombreBuscado.isEmpty) {
       return true;
     }
-    final pid = int.tryParse(
-      (p['categoria_id'] ?? p['id_categoria'] ?? p['categoriaId'])
-              ?.toString() ??
-          '',
+
+    final categoriaRaw = p['categoria'] ?? p['categorias'];
+    final categoria = categoriaRaw is Map ? categoriaRaw : null;
+    final idRaw = p['categoria_id'] ??
+        p['id_categoria'] ??
+        p['categoriaId'] ??
+        categoria?['id'] ??
+        categoria?['categoria_id'];
+    final productoCategoriaId = int.tryParse(idRaw?.toString() ?? '');
+    if (categoriaId != null && productoCategoriaId != null) {
+      return productoCategoriaId == categoriaId;
+    }
+
+    final nombreRaw = categoria != null ? categoria['nombre'] : categoriaRaw;
+    final nombreProducto = _normalizarTexto(
+      nombreRaw ??
+          p['categoria_nombre'] ??
+          p['nombre_categoria'],
     );
-    if (categoriaId != null) return pid == categoriaId;
-    final pNombre =
-        (p['categoria'] ?? p['categoria_nombre'] ?? p['nombre_categoria'])
-            ?.toString()
-            .trim()
-            .toLowerCase();
-    if (nombreCat != null && pNombre != null && pNombre.isNotEmpty) {
-      return pNombre == nombreCat.toLowerCase();
+    if (nombreBuscado.isNotEmpty && nombreProducto.isNotEmpty) {
+      return nombreProducto == nombreBuscado;
     }
     return false;
   }
+
+  static String _normalizarTexto(dynamic value) =>
+      value?.toString().trim().toLowerCase() ?? '';
 }

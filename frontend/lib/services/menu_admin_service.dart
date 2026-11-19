@@ -80,6 +80,7 @@ class MenuAdminService {
     final productos = datos
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
+        .where((producto) => producto['es_insumo'] != true)
         .toList();
 
     if (productos.isEmpty) {

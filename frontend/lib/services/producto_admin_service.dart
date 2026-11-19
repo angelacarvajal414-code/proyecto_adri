@@ -11,6 +11,18 @@ class ProductoAdminService {
   static int stockMinimoDe(Map p) => ProductoAdminHelpers.stockMinimoDe(p);
   static bool stockBajo(Map p) => ProductoAdminHelpers.stockBajo(p);
   static String nombreDe(Map p) => ProductoAdminHelpers.nombreDe(p);
+  static List<Map<String, dynamic>> filtrarInventario({
+    required List<Map<String, dynamic>> productos,
+    required int pestana,
+    required int? categoriaId,
+    required String? nombreCategoria,
+  }) =>
+      ProductoAdminHelpers.filtrarInventario(
+        productos: productos,
+        pestana: pestana,
+        categoriaId: categoriaId,
+        nombreCategoria: nombreCategoria,
+      );
   static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) =>
       ProductoAdminHelpers.perteneceCategoria(p, categoriaId, nombreCat);
 
@@ -23,6 +35,7 @@ class ProductoAdminService {
     return datos
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
+        .where((producto) => producto['es_insumo'] == true)
         .toList();
   }
 
@@ -36,6 +49,10 @@ class ProductoAdminService {
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+  }
+
+  static Future<void> eliminar(int id) async {
+    await ApiService.delete(ApiRoutes.producto(id));
   }
 
   static Future<void> crear({
@@ -88,6 +105,7 @@ class ProductoAdminService {
       'stock': stock,
       'stock_minimo': stockMinimo,
       'disponibilidad': false,
+      'es_insumo': true,
       if (categoriaId != null) 'categoria_id': categoriaId,
     };
     if (imagenBytes == null || imagenBytes.isEmpty) {
@@ -104,6 +122,7 @@ class ProductoAdminService {
         'stock': '$stock',
         'stock_minimo': '$stockMinimo',
         'disponibilidad': 'false',
+        'es_insumo': 'true',
         if (categoriaId != null) 'categoria_id': '$categoriaId',
       },
       imagenBytes: imagenBytes,

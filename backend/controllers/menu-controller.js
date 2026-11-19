@@ -47,7 +47,7 @@ export const crear = async (req, res) => {
             .then(({ supabase }) =>
                 supabase
                     .from("productos")
-                    .select("id_producto, nombre")
+                    .select("id_producto, nombre, es_insumo")
                     .eq("id_producto", producto_id)
                     .maybeSingle()
             );
@@ -68,6 +68,12 @@ export const crear = async (req, res) => {
                 error: "El producto indicado no existe"
             });
 
+        }
+
+        if (producto.es_insumo === true) {
+            return res.status(400).json({
+                error: "Los insumos no se pueden agregar al menú de venta"
+            });
         }
 
 

@@ -22,7 +22,8 @@ export const crearMenu = async (menu) => {
                 precio,
                 imagen,
                 stock,
-                disponibilidad
+                disponibilidad,
+                es_insumo
             )
         `)
         .single();
@@ -44,16 +45,18 @@ export const obtenerMenus = async () => {
             producto_id,
             categoria_id,
             disponible,
-            productos (
+            productos!inner (
                 id_producto,
                 nombre,
                 descripcion,
                 precio,
                 imagen,
                 stock,
-                disponibilidad
+                disponibilidad,
+                es_insumo
             )
         `)
+        .eq("productos.es_insumo", false)
         .order("id", {
             ascending: true
         });
@@ -82,7 +85,8 @@ export const obtenerMenuPorId = async (id) => {
                 precio,
                 imagen,
                 stock,
-                disponibilidad
+                disponibilidad,
+                es_insumo
             )
         `)
         .eq("id", id)
@@ -117,7 +121,8 @@ export const actualizarMenu = async (
                 precio,
                 imagen,
                 stock,
-                disponibilidad
+                disponibilidad,
+                es_insumo
             )
         `)
         .maybeSingle();
@@ -156,17 +161,19 @@ export const obtenerMenuDisponible = async () => {
             producto_id,
             categoria_id,
             disponible,
-            productos (
+            productos!inner (
                 id_producto,
                 nombre,
                 descripcion,
                 precio,
                 imagen,
                 stock,
-                disponibilidad
+                disponibilidad,
+                es_insumo
             )
         `)
         .eq("disponible", true)
+        .eq("productos.es_insumo", false)
         .eq("productos.disponibilidad", true)
         .gt("productos.stock", 0)
         .order("id", {

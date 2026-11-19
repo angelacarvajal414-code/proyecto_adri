@@ -7,9 +7,14 @@ import {
     listarDisponibles,
     obtenerProducto,
     editarProducto,
+    eliminarProducto,
     actualizarStock,
     cambiarDisponibilidad
 } from "../controllers/producto-controller.js";
+import {
+    verificarToken,
+    verificarRol
+} from "../middlewares/auth.js";
 
 const router = Router();
 
@@ -38,6 +43,14 @@ router.post("/", upload.single("imagen"), crear);
 
 // Editar datos generales de un producto (opcionalmente recibe imagen nueva)
 router.put("/:id", upload.single("imagen"), editarProducto);
+
+// Eliminar un producto (incluidos los insumos de inventario).
+router.delete(
+    "/:id",
+    verificarToken,
+    verificarRol("administrador", "admin"),
+    eliminarProducto
+);
 
 // Actualizar solo el stock de un producto
 router.put("/:id/stock", actualizarStock);

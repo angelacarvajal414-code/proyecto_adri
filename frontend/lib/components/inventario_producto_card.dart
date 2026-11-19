@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import '../services/producto_admin_service.dart';
-import '../theme/app_theme.dart';
 
 class InventarioProductoCard extends StatelessWidget {
   const InventarioProductoCard({
     super.key,
     required this.producto,
     required this.onActualizar,
+    required this.onEliminar,
   });
 
   final Map<String, dynamic> producto;
   final VoidCallback onActualizar;
+  final VoidCallback onEliminar;
 
   @override
   Widget build(BuildContext context) {
@@ -74,21 +75,54 @@ class InventarioProductoCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 34,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white10,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 34,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white10,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            padding: EdgeInsets.zero,
+                          ),
+                          onPressed: onActualizar,
+                          child: const Text(
+                            'Actualizar',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
                       ),
-                      padding: EdgeInsets.zero,
                     ),
-                    onPressed: onActualizar,
-                    child: const Text('Actualizar', style: TextStyle(fontSize: 12)),
-                  ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: IconButton(
+                        tooltip: 'Eliminar insumo',
+                        onPressed: onEliminar,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 34,
+                          height: 34,
+                        ),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.redAccent.withOpacity(0.12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.redAccent,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

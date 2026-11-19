@@ -29,9 +29,11 @@ class ProductoVentaService {
   static bool _noEliminado(Map e) {
     final p = e['productos'];
     if (p is Map) {
+      if (p['es_insumo'] == true) return false;
       final d = p['disponibilidad'] ?? p['disponible'];
       if (d == false) return false;
     }
+    if (e['es_insumo'] == true) return false;
     final d2 = e['disponibilidad'];
     if (d2 == false) return false;
     return true;

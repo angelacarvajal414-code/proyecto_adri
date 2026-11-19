@@ -4,6 +4,7 @@ import {
     obtenerProductosInventario,
     obtenerProductoPorId,
     actualizarProducto,
+    eliminarProducto as eliminarProductoModel,
     actualizarStock as actualizarStockModel,
     obtenerProductosDisponibles as obtenerProductosDisponiblesModel
 } from "../models/producto-model.js";
@@ -24,7 +25,8 @@ export const crear = async (req, res) => {
             stock,
             stock_minimo,
             disponibilidad,
-            categoria_id
+            categoria_id,
+            es_insumo
         } = req.body;
 
         const imagen_url = req.file ? req.file.path : null;
@@ -57,7 +59,8 @@ export const crear = async (req, res) => {
             stock_minimo: stock_minimo !== undefined ? Number(stock_minimo) : 0,
             disponibilidad: disponibilidad !== undefined
                 ? (disponibilidad === "true" || disponibilidad === true)
-                : true
+                : true,
+            es_insumo: es_insumo === true || es_insumo === "true"
         };
         const cid = parseCategoriaId(categoria_id);
         if (cid !== undefined) payload.categoria_id = cid;
@@ -185,6 +188,22 @@ export const editarProducto = async (req, res) => {
         });
     } catch (error) {
         console.error("Error al actualizar producto:", error);
+        return res.status(500).json({ error: "Error interno del servidor" });
+    }
+};
+
+export const eliminarProducto = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { data, error } = await eliminarProductoModel(id);
+        if (error) return res.status(400).json({ error: error.message });
+        if (!data) return res.status(404).json({ error: "Producto no encontrado" });
+        return res.status(200).json({
+            mensaje: "Producto eliminado correctamente",
+            producto: data
+        });
+    } catch (error) {
+        console.error("Error al eliminar producto:", error);
         return res.status(500).json({ error: "Error interno del servidor" });
     }
 };

@@ -8,11 +8,13 @@ class InventarioGrid extends StatelessWidget {
     required this.productos,
     required this.onRefresh,
     required this.onActualizar,
+    required this.onEliminar,
   });
 
   final List<Map<String, dynamic>> productos;
   final Future<void> Function() onRefresh;
   final void Function(Map<String, dynamic> producto) onActualizar;
+  final void Function(Map<String, dynamic> producto) onEliminar;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,7 @@ class InventarioGrid extends StatelessWidget {
           return InventarioProductoCard(
             producto: p,
             onActualizar: () => onActualizar(p),
+            onEliminar: () => onEliminar(p),
           );
         },
       ),

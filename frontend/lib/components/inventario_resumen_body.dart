@@ -13,12 +13,14 @@ class InventarioResumenBody extends StatelessWidget {
     required this.filtrar,
     required this.onRetry,
     required this.onActualizar,
+    required this.onEliminar,
   });
 
   final Future<List<Map<String, dynamic>>> future;
   final List<Map<String, dynamic>> Function(List<Map<String, dynamic>>) filtrar;
   final Future<void> Function() onRetry;
   final void Function(Map<String, dynamic>) onActualizar;
+  final void Function(Map<String, dynamic>) onEliminar;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +61,7 @@ class InventarioResumenBody extends StatelessWidget {
                 productos: list,
                 onRefresh: onRetry,
                 onActualizar: onActualizar,
+                onEliminar: onEliminar,
               ),
             ),
           ],
