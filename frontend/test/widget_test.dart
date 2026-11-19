@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/pantallas/perfilcliente.dart';
+import 'package:frontend/services/session_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('El manual PDF está incluido como asset válido', () async {
+    final pdf = await rootBundle.load('assets/pdf/manual_usuario.pdf');
+    final header = String.fromCharCodes(
+      pdf.buffer.asUint8List(pdf.offsetInBytes, 4),
+    );
+
+    expect(header, '%PDF');
+  });
+
   testWidgets('La app abre con la pantalla de bienvenida', (
     WidgetTester tester,
   ) async {
@@ -42,7 +54,7 @@ void main() {
       );
       expect(find.text('GUARDAR'), findsOneWidget);
       expect(find.text('CERRAR SESIÓN'), findsOneWidget);
-      expect(find.text('Ayuda (PDF)'), findsOneWidget);
+      expect(find.text('Ayuda'), findsOneWidget);
       expect(find.text('ELIMINAR CUENTA'), findsOneWidget);
     },
   );
@@ -71,15 +83,38 @@ void main() {
     );
   });
 
-  testWidgets('El perfil abre los modales de ayuda y confirmación', (
+  testWidgets('El perfil prefiere el teléfono actualizado de la sesión', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await SessionService.instancia.setSession(
+      token: 'token-de-prueba',
+      usuario: {'id': 7, 'telefono': '3001234567'},
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Perfilcliente(usuario: {'id': 7, 'telefono': ''}),
+      ),
+    );
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller!.text,
+      '3001234567',
+    );
+    await SessionService.instancia.clear();
+  });
+
+  testWidgets('El perfil abre el manual PDF y la confirmación', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: Perfilcliente()));
 
-    await tester.tap(find.text('Ayuda (PDF)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ayuda - Mi perfil.pdf'), findsOneWidget);
-    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.tap(find.text('Ayuda'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Manual de usuario (PDF)'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('ELIMINAR CUENTA'));

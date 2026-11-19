@@ -176,6 +176,7 @@ export const autenticarConGoogle = async (req, res) => {
 				id: usuarioFinal.id,
 				nombre: usuarioFinal.nombre,
 				correo: usuarioFinal.correo,
+				telefono: usuarioFinal.telefono ?? "",
 				rol: usuarioFinal.rol,
 				avatar: usuarioFinal.avatar || avatar || null
 			}

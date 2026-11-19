@@ -6,6 +6,7 @@ import '../components/screen_header.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
+import 'ayuda_pdf.dart';
 import 'iniciosesion.dart';
 import 'menu.dart';
 
@@ -28,7 +29,10 @@ class _PerfilclienteState extends State<Perfilcliente> {
   @override
   void initState() {
     super.initState();
-    final u = widget.usuario ?? SessionService.instancia.usuario ?? {};
+    final u = <String, dynamic>{
+      ...?widget.usuario,
+      ...?SessionService.instancia.usuario,
+    };
     _usuarioActual = Map<String, dynamic>.from(u);
     _nombre = TextEditingController(text: u['nombre']?.toString() ?? '');
     _correo = TextEditingController(text: u['correo']?.toString() ?? '');
@@ -136,117 +140,9 @@ class _PerfilclienteState extends State<Perfilcliente> {
   }
 
   Future<void> _mostrarAyudaPdf() {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: AppColors.cardDark,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: SizedBox(
-          width: 420,
-          height: 520,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.picture_as_pdf_outlined,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Ayuda - Mi perfil.pdf',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Cerrar',
-                      onPressed: () => Navigator.pop(dialogContext),
-                      icon: const Icon(Icons.close, color: Colors.white70),
-                    ),
-                  ],
-                ),
-                const Divider(color: Colors.white24),
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    color: const Color(0xFFF4F4F4),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            'MI PERFIL',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'Desde esta pantalla puedes consultar y actualizar '
-                            'tu nombre, correo electrónico y teléfono.',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              height: 1.5,
-                            ),
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'Guardar cambios',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Edita los campos que necesites y pulsa GUARDAR '
-                            'para actualizar tu información.',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              height: 1.5,
-                            ),
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'Cerrar sesión',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Usa CERRAR SESIÓN para salir de tu cuenta en este '
-                            'dispositivo.',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text('1 de 1', style: TextStyle(color: Colors.white54)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const AyudaPdf()));
   }
 
   Future<void> _confirmarEliminarCuenta() async {
@@ -322,7 +218,29 @@ class _PerfilclienteState extends State<Perfilcliente> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ScreenHeader(title: 'MI PERFIL', showBack: true, onBack: _volver),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _mostrarAyudaPdf,
+                  style: TextButton.styleFrom(
+                    backgroundColor: AppColors.cardDark,
+                    foregroundColor: Colors.white70,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  icon: const Icon(Icons.help_outline, size: 18),
+                  label: const Text('Ayuda'),
+                ),
+              ),
+              const SizedBox(height: 25),
               _campoPerfil(
                 etiqueta: 'Nombre',
                 hint: 'Nombre',
@@ -346,38 +264,6 @@ class _PerfilclienteState extends State<Perfilcliente> {
                 label: 'GUARDAR',
                 loading: _guardando,
                 onPressed: _guardar,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: _volver,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white70,
-                  side: const BorderSide(color: Colors.white24),
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: const Text('VOLVER'),
-              ),
-              const SizedBox(height: 18),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: _mostrarAyudaPdf,
-                  style: TextButton.styleFrom(
-                    backgroundColor: AppColors.cardDark,
-                    foregroundColor: Colors.white70,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  icon: const Icon(Icons.help_outline, size: 18),
-                  label: const Text('Ayuda (PDF)'),
-                ),
               ),
               const SizedBox(height: 12),
               PrimaryButton(

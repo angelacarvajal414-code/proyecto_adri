@@ -342,6 +342,9 @@ export const login = async (
                 correo:
                     usuario.correo,
 
+                telefono:
+                    usuario.telefono ?? "",
+
                 rol:
                     usuario.rol
 
