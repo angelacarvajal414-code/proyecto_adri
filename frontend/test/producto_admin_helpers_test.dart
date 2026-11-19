@@ -67,8 +67,15 @@ void main() {
       categoriaId: 12,
       nombreCategoria: 'Carnes',
     );
+    final todos = ProductoAdminHelpers.filtrarInventario(
+      productos: productos,
+      pestana: 0,
+      categoriaId: 12,
+      nombreCategoria: 'Carnes',
+    );
 
-    expect(stockBajo.map((producto) => producto['id']), [1]);
+    expect(stockBajo.map((producto) => producto['id']), [1, 2]);
     expect(sinStock.map((producto) => producto['id']), [2]);
+    expect(todos.map((producto) => producto['id']), [1, 2, 4]);
   });
 }

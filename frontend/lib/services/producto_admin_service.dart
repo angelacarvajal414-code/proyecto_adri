@@ -16,13 +16,12 @@ class ProductoAdminService {
     required int pestana,
     required int? categoriaId,
     required String? nombreCategoria,
-  }) =>
-      ProductoAdminHelpers.filtrarInventario(
-        productos: productos,
-        pestana: pestana,
-        categoriaId: categoriaId,
-        nombreCategoria: nombreCategoria,
-      );
+  }) => ProductoAdminHelpers.filtrarInventario(
+    productos: productos,
+    pestana: pestana,
+    categoriaId: categoriaId,
+    nombreCategoria: nombreCategoria,
+  );
   static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) =>
       ProductoAdminHelpers.perteneceCategoria(p, categoriaId, nombreCat);
 
@@ -106,25 +105,28 @@ class ProductoAdminService {
       'stock_minimo': stockMinimo,
       'disponibilidad': false,
       'es_insumo': true,
-      if (categoriaId != null) 'categoria_id': categoriaId,
     };
+    if (categoriaId != null) fields['categoria_id'] = categoriaId;
     if (imagenBytes == null || imagenBytes.isEmpty) {
       await ApiService.post(ApiRoutes.productos, fields);
       return;
     }
+    final multipartFields = <String, String>{
+      'nombre': nombre,
+      'precio': '0',
+      'descripcion': descripcion,
+      'stock': '$stock',
+      'stock_minimo': '$stockMinimo',
+      'disponibilidad': 'false',
+      'es_insumo': 'true',
+    };
+    if (categoriaId != null) {
+      multipartFields['categoria_id'] = '$categoriaId';
+    }
     await ProductoMultipart.enviar(
       method: 'POST',
       path: ApiRoutes.productos,
-      fields: {
-        'nombre': nombre,
-        'precio': '0',
-        'descripcion': descripcion,
-        'stock': '$stock',
-        'stock_minimo': '$stockMinimo',
-        'disponibilidad': 'false',
-        'es_insumo': 'true',
-        if (categoriaId != null) 'categoria_id': '$categoriaId',
-      },
+      fields: multipartFields,
       imagenBytes: imagenBytes,
       imagenNombre: imagenNombre,
     );
@@ -179,10 +181,9 @@ class ProductoAdminService {
     try {
       await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
     } on ApiException {
-      await ApiService.put(ApiRoutes.producto(id), {
-        'stock': stock,
-        if (stockMinimo != null) 'stock_minimo': stockMinimo,
-      });
+      final fields = <String, dynamic>{'stock': stock};
+      if (stockMinimo != null) fields['stock_minimo'] = stockMinimo;
+      await ApiService.put(ApiRoutes.producto(id), fields);
       return;
     }
     if (stockMinimo != null) {
