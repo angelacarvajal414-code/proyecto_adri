@@ -91,7 +91,7 @@ class _PerfilclienteState extends State<Perfilcliente> {
         ...cambios,
         ...datosRespuesta,
       };
-      SessionService.instancia.updateUsuario(usuarioGuardado);
+      await SessionService.instancia.updateUsuario(usuarioGuardado);
       if (!mounted) return;
       setState(() {
         _usuarioActual = usuarioGuardado;
@@ -268,8 +268,9 @@ class _PerfilclienteState extends State<Perfilcliente> {
               const SizedBox(height: 12),
               PrimaryButton(
                 label: 'CERRAR SESIÓN',
-                onPressed: () {
-                  SessionService.instancia.clear();
+                onPressed: () async {
+                  await SessionService.instancia.clear();
+                  if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const Iniciosesion()),

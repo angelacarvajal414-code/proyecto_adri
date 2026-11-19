@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,15 @@ import 'package:frontend/main.dart';
 import 'package:frontend/pantallas/perfilcliente.dart';
 import 'package:frontend/services/session_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+String _tokenWithExpiry(DateTime expiry) {
+  final payload = base64Url
+      .encode(
+        utf8.encode(jsonEncode({'exp': expiry.millisecondsSinceEpoch ~/ 1000})),
+      )
+      .replaceAll('=', '');
+  return 'e30.$payload.signature';
+}
 
 void main() {
   test('El manual PDF está incluido como asset válido', () async {
@@ -19,17 +30,86 @@ void main() {
   testWidgets('La app abre con la pantalla de bienvenida', (
     WidgetTester tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
     expect(find.text('INICIAR'), findsOneWidget);
     expect(find.text('EL RINCÓN DE ADRI'), findsOneWidget);
     expect(find.text('BIENVENIDA'), findsOneWidget);
   });
 
+  testWidgets('La app restaura la sesión válida al abrir', (
+    WidgetTester tester,
+  ) async {
+    final token = _tokenWithExpiry(
+      DateTime.now().add(const Duration(minutes: 45)),
+    );
+    SharedPreferences.setMockInitialValues({
+      'session_token': token,
+      'session_usuario': jsonEncode({
+        'id': 42,
+        'nombre': 'Usuario de prueba',
+        'correo': 'usuario@ejemplo.com',
+        'rol': 'mesero',
+      }),
+      'session_saved_at_ms': DateTime.now()
+          .subtract(const Duration(minutes: 20))
+          .millisecondsSinceEpoch,
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('PANEL MESERO'), findsOneWidget);
+    expect(SessionService.instancia.token, token);
+    await SessionService.instancia.clear();
+  });
+
+  testWidgets('Una sesión expirada se elimina y abre la bienvenida', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'session_token': _tokenWithExpiry(
+        DateTime.now().subtract(const Duration(minutes: 1)),
+      ),
+      'session_usuario': jsonEncode({'id': 42, 'rol': 'mesero'}),
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('BIENVENIDA'), findsOneWidget);
+    expect(SessionService.instancia.token, isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('session_token'), isFalse);
+    expect(prefs.containsKey('session_usuario'), isFalse);
+  });
+
+  test('Cerrar sesión elimina el token y el usuario guardados', () async {
+    SharedPreferences.setMockInitialValues({});
+    final token = _tokenWithExpiry(
+      DateTime.now().add(const Duration(hours: 1)),
+    );
+    await SessionService.instancia.setSession(
+      token: token,
+      usuario: {'id': 42, 'rol': 'mesero'},
+    );
+
+    await SessionService.instancia.clear();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('session_token'), isFalse);
+    expect(prefs.containsKey('session_usuario'), isFalse);
+    expect(SessionService.instancia.isLoggedIn, isFalse);
+  });
+
   testWidgets('Olvidé mi contraseña abre recuperación de cuenta', (
     WidgetTester tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('INICIAR'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Olvidé mi contraseña'));

@@ -64,7 +64,8 @@ class _PanelAdminState extends State<PanelAdmin> {
   @override
   Widget build(BuildContext context) {
     final nombre =
-        widget.usuario?['nombre']?.toString() ?? SessionService.instancia.nombre;
+        widget.usuario?['nombre']?.toString() ??
+        SessionService.instancia.nombre;
     final t = widget.token;
     final u = widget.usuario;
 
@@ -169,8 +170,9 @@ class _PanelAdminState extends State<PanelAdmin> {
               const SizedBox(height: 12),
               PrimaryButton(
                 label: 'CERRAR SESIÓN',
-                onPressed: () {
-                  SessionService.instancia.clear();
+                onPressed: () async {
+                  await SessionService.instancia.clear();
+                  if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const Iniciosesion()),

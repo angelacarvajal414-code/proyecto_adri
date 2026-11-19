@@ -417,7 +417,7 @@ export const verificarCuenta = async (
             error: errorUsuario
         } = await supabase
             .from("usuarios")
-            .select('id, correo, "isverified", "codigoverificacion", "codigoVerificacionExpiracion"')
+            .select('id, nombre, correo, telefono, rol, "isverified", "codigoverificacion", "codigoVerificacionExpiracion"')
             .eq("correo", correoNormalizado)
             .maybeSingle();
 
@@ -457,6 +457,24 @@ export const verificarCuenta = async (
             });
         }
 
+        if (!process.env.JWT_SECRET) {
+            console.error("Falta JWT_SECRET al verificar la cuenta.");
+            return res.status(500).json({
+                error: "JWT no configurado en el servidor"
+            });
+        }
+
+        const token = jwt.sign(
+            {
+                id: usuario.id,
+                nombre: usuario.nombre,
+                correo: usuario.correo,
+                rol: usuario.rol
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "1h" }
+        );
+
         const { error: errorUpdate } = await supabase
             .from("usuarios")
             .update({
@@ -479,10 +497,15 @@ export const verificarCuenta = async (
         // ======================================
 
         return res.status(200).json({
-
-            mensaje:
-                "Cuenta verificada exitosamente. Ya puedes iniciar sesión en El Rincón de Adri."
-
+            mensaje: "Cuenta verificada exitosamente.",
+            token,
+            usuario: {
+                id: usuario.id,
+                nombre: usuario.nombre,
+                correo: usuario.correo,
+                telefono: usuario.telefono ?? "",
+                rol: usuario.rol
+            }
         });
 
 

@@ -70,10 +70,8 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
     final result = await Navigator.push<Map>(
       context,
       MaterialPageRoute(
-        builder: (_) => CocinaPedidoDetalle(
-          pedidoId: p['id'],
-          pedidoInicial: p,
-        ),
+        builder: (_) =>
+            CocinaPedidoDetalle(pedidoId: p['id'], pedidoInicial: p),
       ),
     );
     if (!mounted) return;
@@ -93,9 +91,11 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
         } else {
           setState(() {
             _lista = _lista
-                .map((e) => e['id']?.toString() == id.toString()
-                    ? {...e, 'estado': n}
-                    : e)
+                .map(
+                  (e) => e['id']?.toString() == id.toString()
+                      ? {...e, 'estado': n}
+                      : e,
+                )
                 .toList();
           });
         }
@@ -130,8 +130,9 @@ class _CocinaPedidosState extends State<CocinaPedidos> {
             ),
             Expanded(child: _cuerpo()),
             TextButton(
-              onPressed: () {
-                SessionService.instancia.clear();
+              onPressed: () async {
+                await SessionService.instancia.clear();
+                if (!context.mounted) return;
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (_) => const Iniciosesion()),

@@ -20,7 +20,9 @@ class PerfilAdmin extends StatelessWidget {
     final u = usuario ?? SessionService.instancia.usuario;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => PanelAdmin(token: t, usuario: u)),
+      MaterialPageRoute(
+        builder: (_) => PanelAdmin(token: t, usuario: u),
+      ),
     );
   }
 
@@ -55,8 +57,9 @@ class PerfilAdmin extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ElevatedButton(
-                onPressed: () {
-                  SessionService.instancia.clear();
+                onPressed: () async {
+                  await SessionService.instancia.clear();
+                  if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const Iniciosesion()),

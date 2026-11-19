@@ -4,6 +4,8 @@ import '../components/auth_text_field.dart';
 import '../components/primary_button.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../services/nav_helper.dart';
+import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'iniciosesion.dart';
 
@@ -63,16 +65,27 @@ class _VerificarcuentaState extends State<Verificarcuenta> {
       _error = null;
     });
     try {
-      await ApiService.post(ApiRoutes.verificarCuenta, {
+      final response = await ApiService.post(ApiRoutes.verificarCuenta, {
         'correo': correo,
         'codigo': codigo,
       });
       if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const Iniciosesion()),
-        (r) => false,
-      );
+      final token = response['token'];
+      final usuario = response['usuario'];
+      if (token is String && token.isNotEmpty && usuario is Map) {
+        await SessionService.instancia.setSession(
+          token: token,
+          usuario: Map<String, dynamic>.from(usuario),
+        );
+        if (!mounted) return;
+        irHomePorRol(context);
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const Iniciosesion()),
+          (r) => false,
+        );
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {

@@ -3,21 +3,15 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Sesión global con caché local.
-/// Válida hasta 15 minutos desde el login o hasta que expire el JWT
-/// (lo que ocurra primero).
+/// Sesión global guardada localmente hasta que expire el JWT.
 class SessionService extends ChangeNotifier {
   SessionService._();
   static final SessionService instancia = SessionService._();
 
   static const _kToken = 'session_token';
   static const _kUsuario = 'session_usuario';
-  static const _kSavedAt = 'session_saved_at_ms';
-  static const Duration maxDuracion = Duration(minutes: 15);
-
   String? _token;
   Map<String, dynamic>? _usuario;
-  DateTime? _savedAt;
 
   String? get token => _token;
   Map<String, dynamic>? get usuario => _usuario;
@@ -45,77 +39,58 @@ class SessionService extends ChangeNotifier {
   }) async {
     _token = token;
     _usuario = Map<String, dynamic>.from(usuario);
-    _savedAt = DateTime.now();
     notifyListeners();
     await _persistir();
   }
 
-  void updateUsuario(Map<String, dynamic> usuario) {
+  Future<void> updateUsuario(Map<String, dynamic> usuario) async {
     _usuario = Map<String, dynamic>.from(usuario);
     notifyListeners();
-    _persistir();
+    await _persistir();
   }
 
   Future<void> clear() async {
     _token = null;
     _usuario = null;
-    _savedAt = null;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kToken);
     await prefs.remove(_kUsuario);
-    await prefs.remove(_kSavedAt);
+    await prefs.remove('session_saved_at_ms');
   }
 
-  /// Restaura sesión desde caché si sigue vigente.
-  /// Retorna true si hay sesión válida.
+  /// Restaura la sesión si el JWT todavía no ha expirado.
   Future<bool> restaurar() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(_kToken);
     final usuarioRaw = prefs.getString(_kUsuario);
-    final savedMs = prefs.getInt(_kSavedAt);
 
-    if (token == null ||
-        token.isEmpty ||
-        usuarioRaw == null ||
-        savedMs == null) {
+    if (token == null || token.isEmpty || usuarioRaw == null) {
       await clear();
       return false;
     }
 
-    if (!_sigueVigente(token: token, savedAtMs: savedMs)) {
+    final expiracion = _jwtExpMs(token);
+    if (expiracion == null ||
+        DateTime.now().millisecondsSinceEpoch >= expiracion) {
       await clear();
       return false;
     }
 
     try {
       final usuario = jsonDecode(usuarioRaw);
-      if (usuario is! Map) {
+      if (usuario is! Map || usuario['id'] == null) {
         await clear();
         return false;
       }
       _token = token;
       _usuario = Map<String, dynamic>.from(usuario);
-      _savedAt = DateTime.fromMillisecondsSinceEpoch(savedMs);
       notifyListeners();
       return true;
     } catch (_) {
       await clear();
       return false;
     }
-  }
-
-  bool _sigueVigente({required String token, required int savedAtMs}) {
-    final now = DateTime.now();
-    final savedAt = DateTime.fromMillisecondsSinceEpoch(savedAtMs);
-    final limiteCache = savedAt.add(maxDuracion);
-    if (now.isAfter(limiteCache)) return false;
-
-    final expMs = _jwtExpMs(token);
-    if (expMs != null && now.millisecondsSinceEpoch >= expMs) {
-      return false;
-    }
-    return true;
   }
 
   /// Lee claim `exp` del JWT (segundos → ms). Sin dependencia extra.
@@ -136,10 +111,9 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<void> _persistir() async {
-    if (_token == null || _usuario == null || _savedAt == null) return;
+    if (_token == null || _usuario == null) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kToken, _token!);
     await prefs.setString(_kUsuario, jsonEncode(_usuario));
-    await prefs.setInt(_kSavedAt, _savedAt!.millisecondsSinceEpoch);
   }
 }
