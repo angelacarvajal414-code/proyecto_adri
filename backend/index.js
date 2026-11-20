@@ -22,6 +22,7 @@ dotenv.config();
 conectaDB();
 
 const app = express();
+const path = require('path');
 app.use(cors());
 app.use(express.json());
 
@@ -63,3 +64,8 @@ attachSocket(server)
 			console.log(`Servidor HTTP en puerto ${PORT}`);
 		});
 	});
+
+	// Política de Privacidad (pública)
+app.get('/privacidad', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'privacidad.html'));
+});
