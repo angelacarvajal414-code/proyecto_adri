@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../components/confirmar_eliminar_dialog.dart';
-import '../components/inventario_imagen_picker.dart';
 import '../components/mensaje_app.dart';
-import '../components/producto_venta_form_fields.dart';
+import '../components/producto_venta_editor_body.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
+import '../services/categoria_service.dart';
 import '../services/producto_venta_actions.dart';
 import '../services/producto_venta_service.dart';
 import '../theme/app_theme.dart';
@@ -27,6 +27,9 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
   late final TextEditingController _stock;
   bool _visibleMenu = true;
   bool _busy = false;
+  bool _cargandoCats = true;
+  List<Map<String, dynamic>> _categorias = [];
+  int? _categoriaId;
   Uint8List? _imagenBytes;
   String _imagenNombre = 'foto.jpg';
   String? _imagenUrl;
@@ -48,10 +51,26 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
     _stock = TextEditingController(
       text: (map['stock'] ?? widget.item?['stock'] ?? '10').toString(),
     );
-    _visibleMenu = widget.item == null
-        ? true
-        : ProductoVentaService.visibleEnMenu(widget.item!);
+    _visibleMenu =
+        _esNuevo ? true : ProductoVentaService.visibleEnMenu(widget.item!);
     _imagenUrl = ProductoVentaService.imagen(widget.item ?? {});
+    _categoriaId = ProductoVentaService.categoriaIdDe(widget.item);
+    _cargarCategorias();
+  }
+
+  Future<void> _cargarCategorias() async {
+    try {
+      final list =
+          await CategoriaService.listarPorTipo(CategoriaService.tipoProductos);
+      if (mounted) {
+        setState(() {
+          _categorias = list;
+          _cargandoCats = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _cargandoCats = false);
+    }
   }
 
   @override
@@ -64,8 +83,7 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
   }
 
   Future<void> _guardar() async {
-    final precio =
-        double.tryParse(_precio.text.trim().replaceAll(',', '.'));
+    final precio = double.tryParse(_precio.text.trim().replaceAll(',', '.'));
     final stock = int.tryParse(_stock.text.trim());
     if (_nombre.text.trim().isEmpty || precio == null || precio < 0) {
       mostrarMensajeApp(context, 'Nombre y precio son obligatorios.');
@@ -73,6 +91,10 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
     }
     if (stock == null || stock < 0) {
       mostrarMensajeApp(context, 'Stock debe ser un entero ≥ 0.');
+      return;
+    }
+    if (_categoriaId == null) {
+      mostrarMensajeApp(context, 'Selecciona una categoría.');
       return;
     }
     setState(() => _busy = true);
@@ -85,6 +107,7 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
         descripcion: _descripcion.text.trim(),
         stock: stock,
         visibleMenu: _visibleMenu,
+        categoriaId: _categoriaId,
         imagenBytes: _imagenBytes,
         imagenNombre: _imagenNombre,
       );
@@ -138,10 +161,19 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
                 showBack: true,
               ),
               const SizedBox(height: 16),
-              InventarioImagenPicker(
-                bytes: _imagenBytes,
+              ProductoVentaEditorBody(
+                esNuevo: _esNuevo,
+                nombre: _nombre,
+                precio: _precio,
+                descripcion: _descripcion,
+                stock: _stock,
+                categorias: _categorias,
+                cargandoCats: _cargandoCats,
+                categoriaId: _categoriaId,
+                onCategoria: (v) => setState(() => _categoriaId = v),
+                imagenBytes: _imagenBytes,
                 imagenUrl: _quitarRemota ? null : _imagenUrl,
-                onChanged: (v) => setState(() {
+                onImagen: (v) => setState(() {
                   if (v == null) {
                     _imagenBytes = null;
                     _quitarRemota = true;
@@ -151,43 +183,12 @@ class _ProductoVentaEditarState extends State<ProductoVentaEditar> {
                     _quitarRemota = false;
                   }
                 }),
+                visibleMenu: _visibleMenu,
+                onVisible: (v) => setState(() => _visibleMenu = v),
+                busy: _busy,
+                onGuardar: _guardar,
+                onEliminar: _eliminar,
               ),
-              ProductoVentaFormFields(
-                nombre: _nombre,
-                precio: _precio,
-                descripcion: _descripcion,
-                stock: _stock,
-              ),
-              if (!_esNuevo)
-                SwitchListTile(
-                  value: _visibleMenu,
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _visibleMenu = v),
-                  activeThumbColor: AppColors.primary,
-                  title: const Text(
-                    'Visible en el menú',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _busy ? null : _guardar,
-                style: AppTheme.primaryButtonStyle(height: 54),
-                child: Text(_busy ? '...' : 'GUARDAR'),
-              ),
-              if (!_esNuevo) ...[
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: _busy ? null : _eliminar,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.redAccent,
-                    side: const BorderSide(color: Colors.redAccent),
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  child: const Text('ELIMINAR PRODUCTO'),
-                ),
-              ],
             ],
           ),
         ),

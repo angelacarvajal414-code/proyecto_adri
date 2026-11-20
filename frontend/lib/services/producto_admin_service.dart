@@ -5,7 +5,6 @@ import 'producto_admin_helpers.dart';
 import 'producto_multipart.dart';
 
 export 'producto_admin_helpers.dart';
-
 class ProductoAdminService {
   static int stockDe(Map p) => ProductoAdminHelpers.stockDe(p);
   static int stockMinimoDe(Map p) => ProductoAdminHelpers.stockMinimoDe(p);
@@ -16,12 +15,13 @@ class ProductoAdminService {
     required int pestana,
     required int? categoriaId,
     required String? nombreCategoria,
-  }) => ProductoAdminHelpers.filtrarInventario(
-    productos: productos,
-    pestana: pestana,
-    categoriaId: categoriaId,
-    nombreCategoria: nombreCategoria,
-  );
+  }) =>
+      ProductoAdminHelpers.filtrarInventario(
+        productos: productos,
+        pestana: pestana,
+        categoriaId: categoriaId,
+        nombreCategoria: nombreCategoria,
+      );
   static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) =>
       ProductoAdminHelpers.perteneceCategoria(p, categoriaId, nombreCat);
 
@@ -34,7 +34,7 @@ class ProductoAdminService {
     return datos
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
-        .where((producto) => producto['es_insumo'] == true)
+        .where((p) => p['es_insumo'] == true)
         .toList();
   }
 
@@ -60,17 +60,20 @@ class ProductoAdminService {
     required String descripcion,
     required int stock,
     required bool disponible,
+    int? categoriaId,
     Uint8List? imagenBytes,
     String imagenNombre = 'foto.jpg',
   }) async {
+    final fields = <String, dynamic>{
+      'nombre': nombre,
+      'precio': precio,
+      'descripcion': descripcion,
+      'stock': stock,
+      'disponibilidad': disponible,
+      if (categoriaId != null) 'categoria_id': categoriaId,
+    };
     if (imagenBytes == null || imagenBytes.isEmpty) {
-      await ApiService.post(ApiRoutes.productos, {
-        'nombre': nombre,
-        'precio': precio,
-        'descripcion': descripcion,
-        'stock': stock,
-        'disponibilidad': disponible,
-      });
+      await ApiService.post(ApiRoutes.productos, fields);
       return;
     }
     await ProductoMultipart.enviar(
@@ -82,6 +85,7 @@ class ProductoAdminService {
         'descripcion': descripcion,
         'stock': '$stock',
         'disponibilidad': '$disponible',
+        if (categoriaId != null) 'categoria_id': '$categoriaId',
       },
       imagenBytes: imagenBytes,
       imagenNombre: imagenNombre,
@@ -105,28 +109,25 @@ class ProductoAdminService {
       'stock_minimo': stockMinimo,
       'disponibilidad': false,
       'es_insumo': true,
+      if (categoriaId != null) 'categoria_id': categoriaId,
     };
-    if (categoriaId != null) fields['categoria_id'] = categoriaId;
     if (imagenBytes == null || imagenBytes.isEmpty) {
       await ApiService.post(ApiRoutes.productos, fields);
       return;
     }
-    final multipartFields = <String, String>{
-      'nombre': nombre,
-      'precio': '0',
-      'descripcion': descripcion,
-      'stock': '$stock',
-      'stock_minimo': '$stockMinimo',
-      'disponibilidad': 'false',
-      'es_insumo': 'true',
-    };
-    if (categoriaId != null) {
-      multipartFields['categoria_id'] = '$categoriaId';
-    }
     await ProductoMultipart.enviar(
       method: 'POST',
       path: ApiRoutes.productos,
-      fields: multipartFields,
+      fields: {
+        'nombre': nombre,
+        'precio': '0',
+        'descripcion': descripcion,
+        'stock': '$stock',
+        'stock_minimo': '$stockMinimo',
+        'disponibilidad': 'false',
+        'es_insumo': 'true',
+        if (categoriaId != null) 'categoria_id': '$categoriaId',
+      },
       imagenBytes: imagenBytes,
       imagenNombre: imagenNombre,
     );
@@ -140,9 +141,17 @@ class ProductoAdminService {
     required int stock,
     required bool disponible,
     int? menuId,
+    int? categoriaId,
     Uint8List? imagenBytes,
     String imagenNombre = 'foto.jpg',
   }) async {
+    final body = <String, dynamic>{
+      'nombre': nombre,
+      'precio': precio,
+      'descripcion': descripcion,
+      'disponibilidad': disponible,
+      if (categoriaId != null) 'categoria_id': categoriaId,
+    };
     if (imagenBytes != null && imagenBytes.isNotEmpty) {
       await ProductoMultipart.enviar(
         method: 'PUT',
@@ -153,17 +162,13 @@ class ProductoAdminService {
           'descripcion': descripcion,
           'stock': '$stock',
           'disponibilidad': '$disponible',
+          if (categoriaId != null) 'categoria_id': '$categoriaId',
         },
         imagenBytes: imagenBytes,
         imagenNombre: imagenNombre,
       );
     } else {
-      await ApiService.put(ApiRoutes.producto(id), {
-        'nombre': nombre,
-        'precio': precio,
-        'descripcion': descripcion,
-        'disponibilidad': disponible,
-      });
+      await ApiService.put(ApiRoutes.producto(id), body);
       await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
     }
     if (menuId != null) {
@@ -173,11 +178,7 @@ class ProductoAdminService {
     }
   }
 
-  static Future<void> actualizarStock(
-    dynamic id,
-    int stock, {
-    int? stockMinimo,
-  }) async {
+  static Future<void> actualizarStock(dynamic id, int stock, {int? stockMinimo}) async {
     try {
       await ApiService.put(ApiRoutes.productoStock(id), {'stock': stock});
     } on ApiException {
@@ -188,9 +189,7 @@ class ProductoAdminService {
     }
     if (stockMinimo != null) {
       try {
-        await ApiService.put(ApiRoutes.producto(id), {
-          'stock_minimo': stockMinimo,
-        });
+        await ApiService.put(ApiRoutes.producto(id), {'stock_minimo': stockMinimo});
       } catch (_) {}
     }
   }

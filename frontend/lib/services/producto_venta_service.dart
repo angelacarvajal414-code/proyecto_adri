@@ -9,8 +9,6 @@ import 'menu_admin_service.dart';
 import 'session_service.dart';
 
 class ProductoVentaService {
-  /// Todos los ítems del menú, activos u ocultos al cliente.
-  /// Los eliminados (producto.disponibilidad == false) no se listan.
   static Future<List<Map<String, dynamic>>> listar() async {
     final r = await ApiService.get(ApiRoutes.menu);
     final datos = r['menu'] ?? r['data'];
@@ -24,8 +22,6 @@ class ProductoVentaService {
         .toList();
   }
 
-  /// Un producto "eliminado" de venta tiene disponibilidad false.
-  /// menu.disponible false = solo oculto al cliente (sigue en esta pantalla).
   static bool _noEliminado(Map e) {
     final p = e['productos'];
     if (p is Map) {
@@ -34,23 +30,28 @@ class ProductoVentaService {
       if (d == false) return false;
     }
     if (e['es_insumo'] == true) return false;
-    final d2 = e['disponibilidad'];
-    if (d2 == false) return false;
+    if (e['disponibilidad'] == false) return false;
     return true;
   }
 
   static int? menuId(Map item) => int.tryParse(item['id']?.toString() ?? '');
-
   static int? productoId(Map item) => MenuAdminService.productoId(item);
-
   static String nombre(Map item) => MenuAdminService.nombre(item);
-
   static String precio(Map item) => MenuAdminService.precio(item);
-
   static String? imagen(Map item) => MenuAdminService.imagen(item);
-
-  /// Visible para el cliente (campo menu.disponible).
   static bool visibleEnMenu(Map item) => item['disponible'] != false;
+
+  static int? categoriaIdDe(Map? item) {
+    if (item == null) return null;
+    final p = item['productos'];
+    final map = p is Map ? Map<String, dynamic>.from(p) : item;
+    final raw = map['categoria_id'] ??
+        map['id_categoria'] ??
+        item['categoria_id'] ??
+        (map['categoria'] is Map ? map['categoria']['id'] : null) ??
+        (item['categoria'] is Map ? item['categoria']['id'] : null);
+    return int.tryParse(raw?.toString() ?? '');
+  }
 
   static int stockDe(Map item) {
     final p = item['productos'];
@@ -60,16 +61,10 @@ class ProductoVentaService {
     return num.tryParse(item['stock']?.toString() ?? '')?.toInt() ?? 0;
   }
 
-  /// Solo oculta/muestra en el menú del cliente (y Gestión de menú).
-  /// NO quita el ítem de Gestión de productos.
   static Future<void> setVisibleEnMenu(int menuId, bool visible) async {
-    await ApiService.put(ApiRoutes.menuItem(menuId), {
-      'disponible': visible,
-    });
+    await ApiService.put(ApiRoutes.menuItem(menuId), {'disponible': visible});
   }
 
-  /// Eliminar de venta: quita del menú + desactiva el producto.
-  /// Así deja de listarse en Gestión de productos.
   static Future<String> eliminarDeVenta({
     required int menuId,
     int? productoId,
@@ -94,6 +89,7 @@ class ProductoVentaService {
     required bool disponibleProducto,
     int? menuId,
     bool? visibleEnMenu,
+    int? categoriaId,
     Uint8List? imagenBytes,
     String imagenNombre = 'foto.jpg',
   }) async {
@@ -105,24 +101,30 @@ class ProductoVentaService {
         descripcion: descripcion,
         stock: stock,
         disponible: disponibleProducto,
+        categoriaId: categoriaId,
         imagenBytes: imagenBytes,
         imagenNombre: imagenNombre,
       );
     } else {
-      await ApiService.put(ApiRoutes.producto(productoId), {
+      final body = <String, dynamic>{
         'nombre': nombre,
         'precio': precio,
         'descripcion': descripcion,
         'disponibilidad': disponibleProducto,
-      });
+        if (categoriaId != null) 'categoria_id': categoriaId,
+      };
+      await ApiService.put(ApiRoutes.producto(productoId), body);
       await ApiService.put(ApiRoutes.productoStock(productoId), {
         'stock': stock,
       });
     }
-    if (menuId != null && visibleEnMenu != null) {
-      await ApiService.put(ApiRoutes.menuItem(menuId), {
-        'disponible': visibleEnMenu,
-      });
+    if (menuId != null) {
+      final menuBody = <String, dynamic>{};
+      if (visibleEnMenu != null) menuBody['disponible'] = visibleEnMenu;
+      if (categoriaId != null) menuBody['categoria_id'] = categoriaId;
+      if (menuBody.isNotEmpty) {
+        await ApiService.put(ApiRoutes.menuItem(menuId), menuBody);
+      }
     }
   }
 
@@ -133,6 +135,7 @@ class ProductoVentaService {
     required String descripcion,
     required int stock,
     required bool disponible,
+    int? categoriaId,
     required Uint8List imagenBytes,
     required String imagenNombre,
   }) async {
@@ -148,6 +151,7 @@ class ProductoVentaService {
     req.fields['descripcion'] = descripcion;
     req.fields['stock'] = '$stock';
     req.fields['disponibilidad'] = '$disponible';
+    if (categoriaId != null) req.fields['categoria_id'] = '$categoriaId';
 
     final lower = imagenNombre.toLowerCase();
     final mime = lower.endsWith('.png')

@@ -1,12 +1,21 @@
 import { supabase } from "../config/supabase.js";
 
+const PRODUCTO_SELECT = `
+    id_producto,
+    nombre,
+    descripcion,
+    precio,
+    imagen,
+    stock,
+    disponibilidad,
+    es_insumo,
+    categoria_id
+`;
 
 // ==========================================
 // CREAR ELEMENTO DEL MENÚ
 // ==========================================
-
 export const crearMenu = async (menu) => {
-
     const { data, error } = await supabase
         .from("menu")
         .insert(menu)
@@ -16,14 +25,7 @@ export const crearMenu = async (menu) => {
             categoria_id,
             disponible,
             productos (
-                id_producto,
-                nombre,
-                descripcion,
-                precio,
-                imagen,
-                stock,
-                disponibilidad,
-                es_insumo
+                ${PRODUCTO_SELECT}
             )
         `)
         .single();
@@ -31,13 +33,10 @@ export const crearMenu = async (menu) => {
     return { data, error };
 };
 
-
 // ==========================================
 // OBTENER TODOS LOS ELEMENTOS DEL MENÚ
 // ==========================================
-
 export const obtenerMenus = async () => {
-
     const { data, error } = await supabase
         .from("menu")
         .select(`
@@ -46,31 +45,19 @@ export const obtenerMenus = async () => {
             categoria_id,
             disponible,
             productos!inner (
-                id_producto,
-                nombre,
-                descripcion,
-                precio,
-                imagen,
-                stock,
-                disponibilidad,
-                es_insumo
+                ${PRODUCTO_SELECT}
             )
         `)
         .eq("productos.es_insumo", false)
-        .order("id", {
-            ascending: true
-        });
+        .order("id", { ascending: true });
 
     return { data, error };
 };
 
-
 // ==========================================
 // OBTENER ELEMENTO DEL MENÚ POR ID
 // ==========================================
-
 export const obtenerMenuPorId = async (id) => {
-
     const { data, error } = await supabase
         .from("menu")
         .select(`
@@ -79,14 +66,7 @@ export const obtenerMenuPorId = async (id) => {
             categoria_id,
             disponible,
             productos (
-                id_producto,
-                nombre,
-                descripcion,
-                precio,
-                imagen,
-                stock,
-                disponibilidad,
-                es_insumo
+                ${PRODUCTO_SELECT}
             )
         `)
         .eq("id", id)
@@ -95,16 +75,10 @@ export const obtenerMenuPorId = async (id) => {
     return { data, error };
 };
 
-
 // ==========================================
 // ACTUALIZAR ELEMENTO DEL MENÚ
 // ==========================================
-
-export const actualizarMenu = async (
-    id,
-    updatedFields
-) => {
-
+export const actualizarMenu = async (id, updatedFields) => {
     const { data, error } = await supabase
         .from("menu")
         .update(updatedFields)
@@ -115,14 +89,7 @@ export const actualizarMenu = async (
             categoria_id,
             disponible,
             productos (
-                id_producto,
-                nombre,
-                descripcion,
-                precio,
-                imagen,
-                stock,
-                disponibilidad,
-                es_insumo
+                ${PRODUCTO_SELECT}
             )
         `)
         .maybeSingle();
@@ -130,13 +97,10 @@ export const actualizarMenu = async (
     return { data, error };
 };
 
-
 // ==========================================
 // ELIMINAR ELEMENTO DEL MENÚ
 // ==========================================
-
 export const eliminarMenu = async (id) => {
-
     const { data, error } = await supabase
         .from("menu")
         .delete()
@@ -147,13 +111,10 @@ export const eliminarMenu = async (id) => {
     return { data, error };
 };
 
-
 // ==========================================
 // OBTENER MENÚ DISPONIBLE
 // ==========================================
-
 export const obtenerMenuDisponible = async () => {
-
     const { data, error } = await supabase
         .from("menu")
         .select(`
@@ -162,23 +123,14 @@ export const obtenerMenuDisponible = async () => {
             categoria_id,
             disponible,
             productos!inner (
-                id_producto,
-                nombre,
-                descripcion,
-                precio,
-                imagen,
-                stock,
-                disponibilidad,
-                es_insumo
+                ${PRODUCTO_SELECT}
             )
         `)
         .eq("disponible", true)
         .eq("productos.es_insumo", false)
         .eq("productos.disponibilidad", true)
         .gt("productos.stock", 0)
-        .order("id", {
-            ascending: true
-        });
+        .order("id", { ascending: true });
 
     return { data, error };
 };

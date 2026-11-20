@@ -30,34 +30,56 @@ class ProductoAdminHelpers {
     return 'Sin nombre';
   }
 
+  /// Acepta ítem de menú (con productos anidados) o producto plano.
   static bool perteneceCategoria(Map p, int? categoriaId, String? nombreCat) {
     final nombreBuscado = _normalizarTexto(nombreCat);
-    if (categoriaId == null && nombreBuscado.isEmpty) {
-      return true;
-    }
+    if (categoriaId == null && nombreBuscado.isEmpty) return true;
 
-    final categoriaRaw = p['categoria'] ?? p['categorias'];
-    final categoria = categoriaRaw is Map ? categoriaRaw : null;
-    final idRaw = p['categoria_id'] ??
-        p['id_categoria'] ??
-        p['categoriaId'] ??
-        categoria?['id'] ??
-        categoria?['categoria_id'];
-    final productoCategoriaId = int.tryParse(idRaw?.toString() ?? '');
+    final productoCategoriaId = categoriaIdDe(p);
     if (categoriaId != null && productoCategoriaId != null) {
       return productoCategoriaId == categoriaId;
     }
 
-    final nombreRaw = categoria != null ? categoria['nombre'] : categoriaRaw;
-    final nombreProducto = _normalizarTexto(
-      nombreRaw ??
-          p['categoria_nombre'] ??
-          p['nombre_categoria'],
-    );
+    final nombreProducto = _normalizarTexto(nombreCategoriaDe(p));
     if (nombreBuscado.isNotEmpty && nombreProducto.isNotEmpty) {
       return nombreProducto == nombreBuscado;
     }
     return false;
+  }
+
+  static int? categoriaIdDe(Map p) {
+    final nested = p['productos'];
+    final nestedMap = nested is Map ? nested : null;
+    final cat = p['categoria'] ??
+        p['categorias'] ??
+        nestedMap?['categoria'] ??
+        nestedMap?['categorias'];
+    final catMap = cat is Map ? cat : null;
+
+    final raw = p['categoria_id'] ??
+        p['id_categoria'] ??
+        p['categoriaId'] ??
+        nestedMap?['categoria_id'] ??
+        nestedMap?['id_categoria'] ??
+        catMap?['id'] ??
+        catMap?['categoria_id'] ??
+        catMap?['id_categoria'];
+    return int.tryParse(raw?.toString() ?? '');
+  }
+
+  static String? nombreCategoriaDe(Map p) {
+    final nested = p['productos'];
+    final nestedMap = nested is Map ? nested : null;
+    final cat = p['categoria'] ??
+        p['categorias'] ??
+        nestedMap?['categoria'] ??
+        nestedMap?['categorias'];
+    if (cat is Map) return cat['nombre']?.toString();
+    if (cat is String) return cat;
+    return (p['categoria_nombre'] ??
+            p['nombre_categoria'] ??
+            nestedMap?['categoria_nombre'])
+        ?.toString();
   }
 
   static String _normalizarTexto(dynamic value) =>

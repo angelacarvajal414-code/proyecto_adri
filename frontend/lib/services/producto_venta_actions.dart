@@ -12,6 +12,7 @@ class ProductoVentaActions {
     required String descripcion,
     required int stock,
     required bool visibleMenu,
+    int? categoriaId,
     Uint8List? imagenBytes,
     String imagenNombre = 'foto.jpg',
   }) async {
@@ -22,6 +23,7 @@ class ProductoVentaActions {
         descripcion: descripcion,
         stock: stock,
         disponible: true,
+        categoriaId: categoriaId,
         imagenBytes: imagenBytes,
         imagenNombre: imagenNombre,
       );
@@ -39,6 +41,7 @@ class ProductoVentaActions {
       disponibleProducto: true,
       menuId: mid,
       visibleEnMenu: visibleMenu,
+      categoriaId: categoriaId,
       imagenBytes: imagenBytes,
       imagenNombre: imagenNombre,
     );

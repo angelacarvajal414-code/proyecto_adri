@@ -49,8 +49,7 @@ class _GestionProductosState extends State<GestionProductos> {
   }
 
   void _recargar() {
-    final f = ProductoVentaService.listar();
-    setState(() => _items = f);
+    setState(() => _items = ProductoVentaService.listar());
   }
 
   String? _nombreCat() {
@@ -66,11 +65,12 @@ class _GestionProductosState extends State<GestionProductos> {
   List<Map<String, dynamic>> _filtrar(List<Map<String, dynamic>> list) {
     if (_categoriaId == null) return list;
     final nom = _nombreCat();
-    return list.where((item) {
-      final p = item['productos'];
-      final map = p is Map ? Map<String, dynamic>.from(p) : item;
-      return ProductoAdminService.perteneceCategoria(map, _categoriaId, nom);
-    }).toList();
+    // Pasamos el ítem completo (menú + productos) para leer categoria_id
+    // tanto del menú como del producto anidado.
+    return list
+        .where((item) =>
+            ProductoAdminService.perteneceCategoria(item, _categoriaId, nom))
+        .toList();
   }
 
   Future<void> _toggle(Map<String, dynamic> item, bool visible) async {
