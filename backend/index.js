@@ -2,6 +2,9 @@ import http from "http";
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
+
 import { conectaDB } from "./config/supabase.js";
 import { attachSocket } from "./realtime/hub.js";
 
@@ -21,21 +24,36 @@ import ordersRoutes from "./routers/orders.js";
 dotenv.config();
 conectaDB();
 
+// Necesario porque usamos ES Modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const path = require('path');
+
 app.use(cors());
 app.use(express.json());
 
+// Servir archivos estáticos (importante para la política de privacidad)
+app.use(express.static(path.join(__dirname, "public")));
+
+// Rutas básicas
 app.get("/health", (req, res) => res.status(200).send("ok"));
+
 app.get("/", (req, res) => {
 	res.json({
-		mensaje: "bienvenido al backend de rincon de adri ",
-		estado: "en linea.",
-		vercion: "1.1.0",
+		mensaje: "bienvenido al backend de rincon de adri",
+		estado: "en linea",
+		version: "1.1.0",
 		realtime: true
 	});
 });
 
+// ========== RUTA DE POLÍTICA DE PRIVACIDAD ==========
+app.get("/privacidad", (req, res) => {
+	res.sendFile(path.join(__dirname, "public", "privacidad.html"));
+});
+
+// Rutas de la API
 app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/productos", productoRoutes);
 app.use("/api/pedidos", pedidosRoutes);
@@ -64,8 +82,3 @@ attachSocket(server)
 			console.log(`Servidor HTTP en puerto ${PORT}`);
 		});
 	});
-
-	// Política de Privacidad (pública)
-app.get('/privacidad', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'privacidad.html'));
-});
