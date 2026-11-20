@@ -31,6 +31,10 @@ class MeseroService {
     });
   }
 
+  static Future<void> eliminarMesa(dynamic id) async {
+    await ApiService.delete(ApiRoutes.mesa(id));
+  }
+
   static Future<List<Map<String, dynamic>>> listarPedidos() async {
     final r = await ApiService.get(ApiRoutes.pedidos);
     final datos = r['pedidos'] ?? r['data'];

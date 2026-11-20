@@ -9,9 +9,7 @@ import 'nuevacontrasena.dart';
 
 class RecuperarCuenta extends StatefulWidget {
   final String correoInicial;
-  const RecuperarCuenta({super.key, this.correoInicial = ""});
-
-
+  const RecuperarCuenta({super.key, this.correoInicial = ''});
 
   @override
   State<RecuperarCuenta> createState() => _RecuperarCuentaState();
@@ -39,7 +37,7 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
 
   Future<void> _solicitar() async {
     final correo = _correo.text.trim().toLowerCase();
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) {
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(correo)) {
       setState(() => _error = 'Ingresa un correo válido.');
       return;
     }
@@ -53,7 +51,6 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
       _correo.text = correo;
       setState(() => _codigoEnviado = true);
     } on ApiException catch (e) {
-      // Muestra el mensaje exacto que envía el backend (ej. "El correo no está registrado")
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
@@ -64,20 +61,39 @@ class _RecuperarCuentaState extends State<RecuperarCuenta> {
     }
   }
 
-  void _irNuevaPass() {
-    if (!RegExp(r'^\d{6}$').hasMatch(_codigo.text.trim())) {
+  Future<void> _irNuevaPass() async {
+    final codigo = _codigo.text.trim();
+    final correo = _correo.text.trim().toLowerCase();
+    if (!RegExp(r'^\d{6}$').hasMatch(codigo)) {
       setState(() => _error = 'Ingresa un código válido de 6 dígitos.');
       return;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Nuevacontrasena(
-          correo: _correo.text.trim(),
-          codigo: _codigo.text.trim(),
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      // Valida el código en el servidor ANTES de pasar a nueva contraseña.
+      await ApiService.post(ApiRoutes.validateCode, {
+        'correo': correo,
+        'codigo': codigo,
+      });
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Nuevacontrasena(correo: correo, codigo: codigo),
         ),
-      ),
-    );
+      );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'No se pudo verificar el código.');
+      }
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
   }
 
   @override

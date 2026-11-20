@@ -7,6 +7,7 @@ abstract class ApiRoutes {
   static const perfil = '/api/auth/perfil';
   static const google = '/api/auth/google';
   static const forgotPassword = '/api/recuperar/forgot-password';
+  static const validateCode = '/api/recuperar/validate-code';
   static const verifyCode = '/api/recuperar/verify-code';
   static const usuarios = '/api/usuarios/';
   static String usuario(Object id) => '/api/usuarios/$id';

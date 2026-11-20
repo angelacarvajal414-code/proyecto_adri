@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 import '../services/mesero_service.dart';
 import '../theme/app_theme.dart';
 
+/// Valor especial devuelto por el sheet cuando el usuario elige eliminar.
+const kAccionEliminarMesa = '__eliminar__';
+
+/// Bottom sheet: estados de mesa + opción Eliminar (al final).
+/// Devuelve el estado elegido, [kAccionEliminarMesa] o null si cancela.
 Future<String?> mostrarSelectorEstadoMesa(
   BuildContext context,
-  String actual,
-) {
+  String actual, {
+  bool puedeEliminar = false,
+}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: AppColors.cardDark,
@@ -36,6 +42,21 @@ Future<String?> mostrarSelectorEstadoMesa(
               ),
               onTap: () => Navigator.pop(ctx, e),
             ),
+          if (puedeEliminar) ...[
+            const Divider(color: Colors.white12, height: 1),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              title: const Text(
+                'Eliminar mesa',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, kAccionEliminarMesa),
+            ),
+            const SizedBox(height: 8),
+          ],
         ],
       ),
     ),

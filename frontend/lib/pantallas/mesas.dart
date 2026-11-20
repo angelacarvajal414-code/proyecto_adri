@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../components/confirmar_eliminar_dialog.dart';
 import '../components/empty_view.dart';
 import '../components/error_view.dart';
 import '../components/loading_view.dart';
 import '../components/mesa_estado_sheet.dart';
-import '../components/mesa_tile.dart';
+import '../components/mesas_grid.dart';
 import '../components/mensaje_app.dart';
 import '../components/screen_header.dart';
 import '../services/api_service.dart';
@@ -25,6 +26,8 @@ class _MesasScreenState extends State<MesasScreen> {
   bool _cargando = true;
   String? _error;
   bool _busy = false;
+
+  bool get _esAdmin => SessionService.instancia.isAdmin;
 
   @override
   void initState() {
@@ -53,16 +56,6 @@ class _MesasScreenState extends State<MesasScreen> {
     }
   }
 
-  void _aplicarEstadoLocal(dynamic id, String estado) {
-    setState(() {
-      _lista = _lista
-          .map((m) => m['id']?.toString() == id.toString()
-              ? {...m, 'estado': estado}
-              : m)
-          .toList();
-    });
-  }
-
   Future<void> _agregarMesa() async {
     final numero = await mostrarDialogoNumeroMesa(context);
     if (numero == null || !mounted) return;
@@ -81,27 +74,66 @@ class _MesasScreenState extends State<MesasScreen> {
     }
   }
 
+  Future<void> _eliminarMesa(Map<String, dynamic> mesa) async {
+    final id = mesa['id'];
+    final numero = mesa['numero'] ?? id;
+    if (id == null || _busy) return;
+    final ok = await confirmarEliminar(
+      context,
+      titulo: 'Eliminar mesa',
+      mensaje: '¿Eliminar la Mesa $numero? Esta acción no se puede deshacer.',
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _lista =
+          _lista.where((m) => m['id']?.toString() != id.toString()).toList();
+      _busy = true;
+    });
+    try {
+      await MeseroService.eliminarMesa(id);
+      if (mounted) mostrarMensajeApp(context, 'Mesa $numero eliminada.');
+    } on ApiException catch (e) {
+      if (mounted) {
+        mostrarMensajeApp(context, e.message);
+        await _cargar();
+      }
+    } catch (_) {
+      if (mounted) {
+        mostrarMensajeApp(context, 'No se pudo eliminar la mesa.');
+        await _cargar();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _cambiarEstado(Map<String, dynamic> mesa) async {
     final id = mesa['id'];
     if (id == null || _busy) return;
     final actual = mesa['estado']?.toString() ?? 'Libre';
-    final elegido = await mostrarSelectorEstadoMesa(context, actual);
+    final elegido = await mostrarSelectorEstadoMesa(
+      context,
+      actual,
+      puedeEliminar: _esAdmin,
+    );
     if (elegido == null || !mounted) return;
-
-    // UI inmediata (optimista)
-    _aplicarEstadoLocal(id, elegido);
-    setState(() => _busy = true);
-
+    if (elegido == kAccionEliminarMesa) {
+      await _eliminarMesa(mesa);
+      return;
+    }
+    setState(() {
+      _lista = _lista
+          .map((m) => m['id']?.toString() == id.toString()
+              ? {...m, 'estado': elegido}
+              : m)
+          .toList();
+      _busy = true;
+    });
     try {
       await MeseroService.cambiarEstadoMesa(id, elegido);
-      if (!mounted) return;
-      mostrarMensajeApp(context, 'Mesa → $elegido');
+      if (mounted) mostrarMensajeApp(context, 'Mesa → $elegido');
     } on ApiException catch (e) {
-      // El backend a veces guarda y responde mal: no revertimos;
-      // recargamos desde servidor para confirmar.
-      if (mounted) {
-        mostrarMensajeApp(context, e.message);
-      }
+      if (mounted) mostrarMensajeApp(context, e.message);
     } catch (_) {
       if (mounted) {
         mostrarMensajeApp(
@@ -119,7 +151,6 @@ class _MesasScreenState extends State<MesasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final esAdmin = SessionService.instancia.isAdmin;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -130,7 +161,7 @@ class _MesasScreenState extends State<MesasScreen> {
           ],
         ),
       ),
-      floatingActionButton: esAdmin
+      floatingActionButton: _esAdmin
           ? FloatingActionButton.extended(
               onPressed: _busy ? null : _agregarMesa,
               backgroundColor: AppColors.primary,
@@ -157,32 +188,10 @@ class _MesasScreenState extends State<MesasScreen> {
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: _cargar,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final cols = c.maxWidth >= 700
-              ? 4
-              : c.maxWidth >= 480
-                  ? 3
-                  : 2;
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.2,
-            ),
-            itemCount: _lista.length,
-            itemBuilder: (_, i) {
-              final m = _lista[i];
-              return MesaTile(
-                numero: '${m['numero'] ?? m['id']}',
-                estado: m['estado']?.toString() ?? 'Libre',
-                capacidad: m['capacidad']?.toString(),
-                onTap: _busy ? null : () => _cambiarEstado(m),
-              );
-            },
-          );
+      child: MesasGrid(
+        mesas: _lista,
+        onTapMesa: (m) {
+          if (!_busy) _cambiarEstado(m);
         },
       ),
     );
