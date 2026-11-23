@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { supabase } from "../config/supabase.js";
 
 // ==========================================
@@ -54,7 +55,9 @@ export const obtenerUsuarios = async () => {
 
         .from("usuarios")
 
-        .select("*");
+        .select("*")
+
+        .is("deleted_at", null);
 
 
     return {
@@ -90,6 +93,8 @@ export const obtenerUsuarioPorId = async (
             "id",
             id
         )
+
+        .is("deleted_at", null)
 
         .maybeSingle();
 
@@ -130,6 +135,8 @@ export const obtenerUsuarioPorCorreo = async (
             correoNormalizado
         )
 
+        .is("deleted_at", null)
+
         .maybeSingle();
 
 
@@ -142,6 +149,21 @@ export const obtenerUsuarioPorCorreo = async (
     };
 
 };
+
+export const obtenerUsuarioActivoPorId = async (id) => {
+    const { data, error } = await supabase
+        .from("usuarios")
+        .select("id")
+        .eq("id", id)
+        .is("deleted_at", null)
+        .maybeSingle();
+
+    return {
+        data,
+        error
+    };
+};
+
 
 // ==========================================
 // CREAR USUARIO AUTENTICADO CON GOOGLE
@@ -209,6 +231,8 @@ export const actualizarUsuario = async (
             id
         )
 
+        .is("deleted_at", null)
+
         .select("*")
 
         .maybeSingle();
@@ -234,9 +258,22 @@ export const eliminarUsuario = async (id) => {
         error
     } = await supabase
         .from("usuarios")
-        .delete()
+        .update({
+            nombre: "Cuenta eliminada",
+            correo: `eliminado-${randomUUID()}@cuenta.invalid`,
+            telefono: null,
+            contraseña: null,
+            rol: "cliente",
+            isverified: false,
+            codigoverificacion: null,
+            codigoVerificacionExpiracion: null,
+            googleId: null,
+            avatar: null,
+            deleted_at: new Date().toISOString()
+        })
         .eq("id", id)
-        .select("*")
+        .is("deleted_at", null)
+        .select("id")
         .maybeSingle();
 
     return {

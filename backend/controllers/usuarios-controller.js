@@ -225,31 +225,21 @@ export const eliminar = async (req, res) => {
         const { data, error } =
             await eliminarUsuario(id);
 
-
         if (error) {
-
-            return res.status(400).json({
-                error: error.message
+            console.error("Error al anonimizar usuario:", error);
+            return res.status(500).json({
+                error: "No se pudo eliminar la cuenta. Inténtalo más tarde."
             });
-
         }
 
-
         if (!data) {
-
             return res.status(404).json({
                 error: "Usuario no encontrado"
             });
-
         }
 
-
         return res.status(200).json({
-
-            mensaje: "Usuario eliminado correctamente",
-
-            usuario: sinContrasena(data)
-
+            mensaje: "Cuenta eliminada correctamente"
         });
 
 

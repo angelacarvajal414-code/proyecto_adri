@@ -198,10 +198,13 @@ class _PerfilclienteState extends State<Perfilcliente> {
         MaterialPageRoute(builder: (_) => const Iniciosesion()),
         (_) => false,
       );
-    } on ApiException catch (e) {
-      if (mounted) mostrarMensajeApp(context, e.message);
     } catch (_) {
-      if (mounted) mostrarMensajeApp(context, 'No se pudo eliminar la cuenta.');
+      if (mounted) {
+        mostrarMensajeApp(
+          context,
+          'No se pudo eliminar la cuenta. Inténtalo de nuevo más tarde.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _eliminando = false);
     }

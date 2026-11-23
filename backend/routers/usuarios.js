@@ -31,9 +31,9 @@ router.put(
     editarUsuario
 );
 
-// ELIMINAR USUARIO
-// El usuario puede eliminar su propia cuenta; el administrador puede eliminar
-// cualquier cuenta.
+// ANONIMIZAR CUENTA
+// El usuario puede anonimizar su propia cuenta; el administrador puede
+// anonimizar cualquier cuenta sin eliminar el historial de pedidos.
 router.delete(
     "/:id",
     verificarToken,
@@ -86,7 +86,7 @@ export default router;
 // El administrador puede actualizar los datos de cualquier usuario.
 
 
-// DELETE - Eliminar usuario
+// DELETE - Anonimizar cuenta sin borrar el historial de pedidos
 // URL: http://localhost:3000/api/usuarios/:id
 // Ejemplo: http://localhost:3000/api/usuarios/1
 // Body: No requiere.

@@ -1,7 +1,9 @@
 import jwt from "jsonwebtoken";
+import { obtenerUsuarioActivoPorId } from "../models/user-model.js";
 
 // Verificar token
-export const verificarToken = (req, res, next) => {
+export const verificarToken = async (req, res, next) => {
+    let usuario;
     try {
         // Obtener el token del header Authorization
         const authHeader = req.headers.authorization;
@@ -27,22 +29,46 @@ export const verificarToken = (req, res, next) => {
         const token = partes[1];
 
         // Verificar JWT
-        const usuario = jwt.verify(
+        usuario = jwt.verify(
             token,
             process.env.JWT_SECRET
         );
-
-        // Guardar información del usuario
-        // para que esté disponible en los controladores
-        req.usuario = usuario;
-
-        next();
-
     } catch (error) {
         console.error("Error al verificar token:", error);
 
         return res.status(401).json({
             error: "Token inválido o expirado"
+        });
+    }
+
+    const idUsuario = usuario.id ?? usuario.id_usuario;
+    if (idUsuario === undefined || idUsuario === null) {
+        return res.status(401).json({
+            error: "Token inválido o expirado"
+        });
+    }
+
+    try {
+        const { data, error } = await obtenerUsuarioActivoPorId(idUsuario);
+        if (error) {
+            console.error("Error al validar el estado de la cuenta:", error);
+            return res.status(500).json({
+                error: "No se pudo validar la sesión"
+            });
+        }
+
+        if (!data) {
+            return res.status(401).json({
+                error: "La cuenta ya no está disponible"
+            });
+        }
+
+        req.usuario = usuario;
+        next();
+    } catch (error) {
+        console.error("Error al validar el estado de la cuenta:", error);
+        return res.status(500).json({
+            error: "No se pudo validar la sesión"
         });
     }
 };

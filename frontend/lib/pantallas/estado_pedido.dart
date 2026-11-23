@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../components/estado_pedido_acciones.dart';
 import '../components/estado_pedido_info.dart';
-import '../components/order_delay_chatbox.dart';
 import '../components/screen_header.dart';
 import '../components/timeline_estado.dart';
 import '../services/api_service.dart';
 import '../services/pedido_cliente_service.dart';
 import '../services/pedido_estados.dart';
-import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 import 'menu.dart';
 
@@ -104,18 +102,6 @@ class _EstadoPedidoState extends State<EstadoPedido> {
     }
   }
 
-  Future<void> _abrirChatRetraso() async {
-    final userId = widget.usuario?['id'] ?? SessionService.instancia.userId;
-    final orderId = _pedido['id'];
-    if (userId == null || orderId == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.black,
-      builder: (_) => OrderDelayChatbox(orderId: orderId, userId: userId),
-    );
-  }
-
   void _volverMenu() {
     Navigator.pushAndRemoveUntil(
       context,
@@ -132,7 +118,6 @@ class _EstadoPedidoState extends State<EstadoPedido> {
     final mesa = _pedido['mesas'] is Map
         ? (_pedido['mesas'] as Map)['numero']
         : _pedido['mesa'];
-    final finalizado = PedidoEstados.esFinal(estado);
     final puedeCancelar = PedidoEstados.esPendiente(estado);
 
     return Scaffold(
@@ -182,10 +167,8 @@ class _EstadoPedidoState extends State<EstadoPedido> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: EstadoPedidoAcciones(
                 puedeCancelar: puedeCancelar,
-                finalizado: finalizado,
                 cargando: _cargando,
                 onCancelar: _cancelar,
-                onReportar: _abrirChatRetraso,
                 onActualizar: _refrescar,
                 onVolver: _volverMenu,
               ),

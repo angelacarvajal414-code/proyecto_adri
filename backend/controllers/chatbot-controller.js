@@ -49,6 +49,9 @@ const RESPUESTA_HISTORIAL_NO_DISPONIBLE =
     "¡Con mucho gusto te atiendo! En este momento no tengo a la mano los detalles de la conversación anterior. ¿Puedes repetirme tu consulta sobre el menú o los servicios del restaurante?";
 const RESPUESTA_CONTENIDO_NO_APROPIADO =
     "Lo siento, solo puedo ayudarte con información y consultas relacionadas con nuestro menú y servicios en El Rincón de Adri. ¿Te gustaría consultar nuestros platos o servicios?";
+const obtenerProductosDelMenu = (menu) => (menu || [])
+    .map((item) => Array.isArray(item.productos) ? item.productos[0] : item.productos)
+    .filter(Boolean);
 const RESPUESTA_CONTACTO_WHATSAPP =
     "¡Con gusto! Puedes comunicarte directamente con nuestro administrador por WhatsApp usando el botón de abajo para recibir atención personalizada.";
 const RESPUESTA_WHATSAPP_NO_CONFIGURADO =
@@ -124,9 +127,7 @@ export const chatearConAdri = async (req, res) => {
                 });
             }
 
-            const platos = (menu || [])
-                .map((item) => Array.isArray(item.productos) ? item.productos[0] : item.productos)
-                .filter(Boolean);
+            const platos = obtenerProductosDelMenu(menu);
             const respuesta = platos.length
                 ? `Estos son los platos disponibles en nuestro menú:\n\n${platos
                     .map((plato) => `• ${plato.nombre}: $${Number(plato.precio).toLocaleString("es-CO")} COP`)
@@ -198,20 +199,19 @@ export const chatearConAdri = async (req, res) => {
             });
         }
 
-        // 1. Obtener catálogo de productos desde Supabase
-        const { data: productos, error: errorProductos } = await supabase
-            .from("productos")
-            .select("id_producto, nombre, descripcion, precio");
+        // 1. Obtener únicamente productos disponibles que pertenecen al menú
+        const { data: menu, error: errorMenu } = await obtenerMenuDisponible();
 
-        if (errorProductos) {
-            console.error("Error al consultar productos:", {
-                code: errorProductos.code,
-                message: errorProductos.message
+        if (errorMenu) {
+            console.error("Error al consultar el menú disponible:", {
+                code: errorMenu.code,
+                message: errorMenu.message
             });
             return res.status(500).json({
-                message: `No se pudieron consultar los productos del restaurante${errorProductos.code ? ` (código ${errorProductos.code})` : ""}.`
+                message: "No se pudo consultar el menú disponible."
             });
         }
+        const productos = obtenerProductosDelMenu(menu);
 
         // 2. Obtener historial previo de la sesión desde Supabase
         const { data: historial, error: errorHistorial } = await supabase
