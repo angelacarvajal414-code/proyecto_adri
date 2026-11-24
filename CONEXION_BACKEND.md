@@ -142,6 +142,11 @@ debe incluir las columnas usadas por el backend para el registro y la
 verificación: `nombre`, `correo`, `telefono`, `contraseña`, `rol`, `isverified`,
 `codigoverificacion` y `"codigoVerificacionExpiracion"`.
 
+Para habilitar los filtros de cuentas activas y el borrado lógico, ejecuta
+`backend/migrations/20261121_borrado_logico_usuarios.sql` en el SQL Editor del
+mismo proyecto de Supabase que usa el backend. Esta migración agrega la columna
+`deleted_at` a `public.usuarios`.
+
 Si aparece `PGRST205`, confirma que `public.usuarios` exista en el mismo
 proyecto de Supabase cuya URL usa el backend. Si aparece un error de permisos,
 revisa que el backend use una clave de servidor con acceso de escritura.
