@@ -143,7 +143,9 @@ class _IniciosesionState extends State<Iniciosesion> {
                 ),
                 ElevatedButton(
                   onPressed: _cargando ? null : _iniciarSesion,
-                  style: AppTheme.primaryButtonStyle(height: 54),
+                  style: AppTheme.primaryButtonStyle(height: 54).copyWith(
+                    backgroundColor: WidgetStateProperty.all(Colors.grey),
+                  ),
                   child: Text(_cargando ? 'INGRESANDO...' : 'INICIAR SESIÓN'),
                 ),
                 const SizedBox(height: 12),
