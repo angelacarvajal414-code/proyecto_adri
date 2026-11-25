@@ -1,4 +1,5 @@
 import express from "express";
+import { upload } from "../config/cloudinary.js";
 
 import {
     crear,
@@ -39,6 +40,7 @@ router.post(
     "/",
     verificarToken,
     verificarRol("administrador"),
+    upload.single("imagen"),
     crear
 );
 
@@ -96,6 +98,7 @@ router.put(
     "/:id",
     verificarToken,
     verificarRol("administrador"),
+    upload.single("imagen"),
     editar
 );
 

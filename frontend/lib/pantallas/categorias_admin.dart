@@ -10,6 +10,7 @@ import '../services/api_service.dart';
 import '../services/categoria_service.dart';
 import '../theme/app_theme.dart';
 import 'categoria_editar.dart';
+import 'gestion_adicionales.dart';
 
 class CategoriasAdmin extends StatefulWidget {
   const CategoriasAdmin({super.key, this.token, this.usuario});
@@ -51,6 +52,25 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
     if (ok == true) _recargar();
   }
 
+  void _abrirCategoria(Map<String, dynamic> cat) {
+    if (CategoriaService.tipoDe(cat) != CategoriaService.tipoAdicionales) {
+      _abrirEditar(cat);
+      return;
+    }
+    final id = CategoriaService.idDe(cat);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GestionAdicionales(
+          token: widget.token,
+          usuario: widget.usuario,
+          categoriaId: id,
+          categoriaNombre: CategoriaService.nombreDe(cat),
+        ),
+      ),
+    );
+  }
+
   Future<void> _eliminar(Map<String, dynamic> cat) async {
     final id = CategoriaService.idDe(cat);
     if (id == null) {
@@ -61,8 +81,10 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardDark,
-        title: const Text('Eliminar categoría',
-            style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Eliminar categoría',
+          style: TextStyle(color: Colors.white),
+        ),
         content: Text(
           '¿Eliminar “${CategoriaService.nombreDe(cat)}”?',
           style: const TextStyle(color: Colors.white70),
@@ -74,8 +96,10 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('ELIMINAR',
-                style: TextStyle(color: Colors.redAccent)),
+            child: const Text(
+              'ELIMINAR',
+              style: TextStyle(color: Colors.redAccent),
+            ),
           ),
         ],
       ),
@@ -157,6 +181,7 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
                           categoria: c,
                           onEdit: () => _abrirEditar(c),
                           onDelete: () => _eliminar(c),
+                          onTap: () => _abrirCategoria(c),
                         );
                       },
                     ),

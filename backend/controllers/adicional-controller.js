@@ -17,8 +17,12 @@ export const crear = async (req, res) => {
 
         const {
             nombre,
-            precio
+            precio,
+            descripcion,
+            stock,
+            categoria_id
         } = req.body;
+        const imagen_url = req.file ? req.file.path : null;
 
 
         // ======================================
@@ -61,18 +65,27 @@ export const crear = async (req, res) => {
         // CREAR ADICIONAL
         // ======================================
 
+        const payload = {
+            nombre: nombre.trim(),
+            precio: Number(precio),
+            descripcion: descripcion?.trim() || null,
+            stock: stock !== undefined && Number.isFinite(Number(stock)) && Number(stock) >= 0
+                ? Number(stock)
+                : 0,
+            imagen: imagen_url
+        };
+        if (categoria_id !== undefined && categoria_id !== null && categoria_id !== "") {
+            const categoriaId = Number(categoria_id);
+            if (!Number.isFinite(categoriaId) || categoriaId <= 0) {
+                return res.status(400).json({ error: "La categoría no es válida" });
+            }
+            payload.categoria_id = categoriaId;
+        }
+
         const {
             data,
             error
-        } = await crearAdicional({
-
-            nombre:
-                nombre.trim(),
-
-            precio:
-                Number(precio)
-
-        });
+        } = await crearAdicional(payload);
 
 
         if (error) {
@@ -236,7 +249,10 @@ export const editar = async (req, res) => {
 
         const {
             nombre,
-            precio
+            precio,
+            descripcion,
+            stock,
+            categoria_id
         } = req.body;
 
 
@@ -245,6 +261,7 @@ export const editar = async (req, res) => {
         // ======================================
 
         const camposActualizar = {};
+        if (req.file) camposActualizar.imagen = req.file.path;
 
 
         // ======================================
@@ -293,6 +310,27 @@ export const editar = async (req, res) => {
             camposActualizar.precio =
                 Number(precio);
 
+        }
+
+        if (descripcion !== undefined) {
+            camposActualizar.descripcion = descripcion.trim();
+        }
+
+        if (stock !== undefined) {
+            if (!Number.isFinite(Number(stock)) || Number(stock) < 0) {
+                return res.status(400).json({
+                    error: "El stock debe ser un número mayor o igual a 0"
+                });
+            }
+            camposActualizar.stock = Number(stock);
+        }
+
+        if (categoria_id !== undefined) {
+            const categoriaId = Number(categoria_id);
+            if (!Number.isFinite(categoriaId) || categoriaId <= 0) {
+                return res.status(400).json({ error: "La categoría no es válida" });
+            }
+            camposActualizar.categoria_id = categoriaId;
         }
 
 
