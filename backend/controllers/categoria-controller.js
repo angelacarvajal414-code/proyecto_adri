@@ -336,18 +336,33 @@ export const eliminar = async (req, res) => {
     try {
 
         const { id } = req.params;
+        const categoriaId = Number(id);
 
+        if (!Number.isSafeInteger(categoriaId) || categoriaId <= 0) {
+            return res.status(400).json({
+                error: "El ID de la categoría no es válido"
+            });
+        }
 
         const {
             data,
             error
-        } = await eliminarCategoria(id);
+        } = await eliminarCategoria(categoriaId);
 
 
         if (error) {
+            if (error.code === "23503") {
+                return res.status(409).json({
+                    error: "No se puede eliminar esta categoría porque tiene productos, adicionales o elementos del menú asociados. Elimina o reasigna esos elementos primero.",
+                    details: error.details || error.message,
+                    code: error.code
+                });
+            }
 
-            return res.status(400).json({
-                error: error.message
+            return res.status(500).json({
+                error: error.message || "No se pudo eliminar la categoría",
+                details: error.details,
+                code: error.code
             });
 
         }
@@ -379,7 +394,7 @@ export const eliminar = async (req, res) => {
         );
 
         return res.status(500).json({
-            error: "Error interno del servidor"
+            error: error.message || "Error interno al eliminar la categoría"
         });
 
     }

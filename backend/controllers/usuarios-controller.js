@@ -1,5 +1,12 @@
 import bcrypt from "bcrypt";
-import {obtenerUsuarios, obtenerUsuarioPorId, actualizarUsuario, eliminarUsuario} from "../models/user-model.js";
+import {
+    obtenerUsuarios,
+    obtenerUsuarioPorId,
+    obtenerUsuarioPorCorreo,
+    crearUsuario,
+    actualizarUsuario,
+    eliminarUsuario
+} from "../models/user-model.js";
 
 const esCorreoValido = (correo) =>
     typeof correo === "string" &&
@@ -14,8 +21,7 @@ const sinContrasena = (usuario) => {
     return usuarioSeguro;
 };
 
-// Roles que un administrador puede asignar al editar (sin administrador)
-const rolesAsignables = ["cliente", "mesero", "cocina"];
+const rolesAsignables = ["cliente", "mesero", "cocina", "administrador"];
 
 const normalizarRol = (rol) => {
     let r = String(rol ?? "").toLowerCase().trim();
@@ -27,6 +33,86 @@ const normalizarRol = (rol) => {
 const esAdmin = (rol) => {
     const r = normalizarRol(rol);
     return r === "administrador";
+};
+
+// CREAR USUARIO DESDE ADMINISTRACIÓN
+export const crearUsuarioAdministrativo = async (req, res) => {
+    try {
+        const nombre = typeof req.body?.nombre === "string"
+            ? req.body.nombre.trim()
+            : "";
+        const correo = typeof req.body?.correo === "string"
+            ? req.body.correo.trim().toLowerCase()
+            : "";
+        const telefono = typeof req.body?.telefono === "string"
+            ? req.body.telefono.trim()
+            : null;
+        const password = req.body?.password;
+        const rol = normalizarRol(req.body?.rol);
+
+        if (!nombre || !correo || !password) {
+            return res.status(400).json({
+                error: "Nombre, correo y contraseña son obligatorios"
+            });
+        }
+        if (!esCorreoValido(correo)) {
+            return res.status(400).json({
+                error: "Ingresa un correo electrónico válido"
+            });
+        }
+        if (typeof password !== "string" || password.length < 6) {
+            return res.status(400).json({
+                error: "La contraseña debe tener mínimo 6 caracteres"
+            });
+        }
+        if (!rolesAsignables.includes(rol)) {
+            return res.status(400).json({
+                error: "Rol inválido"
+            });
+        }
+
+        const { data: usuarioExiste, error: errorBusqueda } =
+            await obtenerUsuarioPorCorreo(correo);
+
+        if (errorBusqueda) {
+            return res.status(500).json({
+                error: errorBusqueda.message
+            });
+        }
+        if (usuarioExiste) {
+            return res.status(400).json({
+                error: "El correo ya está registrado"
+            });
+        }
+
+        const contraseña = await bcrypt.hash(password, 10);
+        const { data, error } = await crearUsuario(
+            nombre,
+            correo,
+            telefono,
+            contraseña,
+            rol,
+            null,
+            null,
+            true
+        );
+
+        if (error) {
+            return res.status(400).json({
+                error: error.message
+            });
+        }
+
+        return res.status(201).json({
+            mensaje: "Usuario creado correctamente",
+            usuario: sinContrasena(data)
+        });
+    } catch (error) {
+        console.error("Error al crear usuario desde administración:", error);
+        return res.status(500).json({
+            error: "Error interno del servidor"
+        });
+    }
 };
 
 // OBTENER TODOS LOS USUARIOS
@@ -136,8 +222,7 @@ export const editarUsuario = async (req, res) => {
         }
 
         // Rol: solo un administrador puede cambiarlo.
-        // Valores permitidos: cliente, mesero, cocina.
-        // No se permite asignar administrador por esta vía.
+        // Valores permitidos: cliente, mesero, cocina y administrador.
         if (rol !== undefined) {
             if (!esAdmin(req.usuario?.rol)) {
                 return res.status(403).json({
@@ -147,7 +232,7 @@ export const editarUsuario = async (req, res) => {
             const r = normalizarRol(rol);
             if (!rolesAsignables.includes(r)) {
                 return res.status(400).json({
-                    error: "Solo se permiten roles: cliente, mesero o cocina"
+                    error: "Rol inválido"
                 });
             }
             camposActualizar.rol = r;

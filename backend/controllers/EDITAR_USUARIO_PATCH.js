@@ -46,17 +46,15 @@ export const editarUsuario = async (req, res) => {
         }
 
         // Rol: solo administrador puede cambiarlo.
-        // No se permite asignar "administrador" por esta vía.
         if (rol !== undefined && req.usuario.rol === "administrador") {
-            const rolesPermitidos = ["cliente", "mesero", "cocina"];
+            const rolesPermitidos = ["cliente", "mesero", "cocina", "administrador"];
             let r = String(rol).toLowerCase().trim();
             if (r === "cocinero") r = "cocina";
             if (r === "admin") r = "administrador";
 
             if (!rolesPermitidos.includes(r)) {
                 return res.status(400).json({
-                    error:
-                        "Solo se permiten roles: cliente, mesero o cocina"
+                    error: "Rol inválido"
                 });
             }
             camposActualizar.rol = r;

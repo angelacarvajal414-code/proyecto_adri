@@ -1,8 +1,23 @@
 import express from "express";
-import {listarUsuarios, obtenerUsuario, editarUsuario, eliminar} from "../controllers/usuarios-controller.js";
+import {
+    listarUsuarios,
+    crearUsuarioAdministrativo,
+    obtenerUsuario,
+    editarUsuario,
+    eliminar
+} from "../controllers/usuarios-controller.js";
 import {verificarToken, verificarRol, verificarPropietarioOAdministrador} from "../middlewares/auth.js";
 
 const router = express.Router();
+
+// CREAR USUARIO
+// Solo administrador
+router.post(
+    "/",
+    verificarToken,
+    verificarRol("administrador"),
+    crearUsuarioAdministrativo
+);
 
 // LISTAR TODOS LOS USUARIOS
 // Solo administrador

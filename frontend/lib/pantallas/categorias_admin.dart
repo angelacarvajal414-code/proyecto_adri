@@ -112,8 +112,10 @@ class _CategoriasAdminState extends State<CategoriasAdmin> {
       _recargar();
     } on ApiException catch (e) {
       if (mounted) mostrarMensajeApp(context, e.message);
-    } catch (_) {
-      if (mounted) mostrarMensajeApp(context, 'No se pudo eliminar.');
+    } catch (e) {
+      if (mounted) {
+        mostrarMensajeApp(context, 'No se pudo eliminar: $e');
+      }
     }
   }
 

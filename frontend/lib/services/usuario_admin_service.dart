@@ -1,8 +1,13 @@
 import 'api_service.dart';
 
 class UsuarioAdminService {
-  /// Roles asignables al crear/editar (sin administrador).
-  static const rolesAsignables = ['cliente', 'mesero', 'cocina'];
+  /// Roles asignables al crear o editar desde administración.
+  static const rolesAsignables = [
+    'cliente',
+    'mesero',
+    'cocina',
+    'administrador',
+  ];
 
   static const roles = ['cliente', 'mesero', 'cocina', 'administrador'];
 
@@ -16,7 +21,6 @@ class UsuarioAdminService {
 
   static String rolParaActualizar(String? rol) {
     final r = normalizarRol(rol);
-    if (r == 'administrador') return 'cliente';
     if (rolesAsignables.contains(r)) return r;
     return 'cliente';
   }
@@ -40,7 +44,7 @@ class UsuarioAdminService {
     required String rol,
     String password = '123456',
   }) async {
-    await ApiService.post(ApiRoutes.register, {
+    await ApiService.post(ApiRoutes.usuarios, {
       'nombre': nombre,
       'correo': correo,
       'telefono': telefono,

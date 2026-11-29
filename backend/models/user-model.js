@@ -12,7 +12,8 @@ export const crearUsuario = async (
     contrasena,
     rol,
     codigoverificacion,
-    codigoVerificacionExpiracion
+    codigoVerificacionExpiracion,
+    isverified = false
 ) => {
     const {
         data,
@@ -26,8 +27,7 @@ export const crearUsuario = async (
             contraseña:
                 contrasena,
             rol,
-            isverified:
-                false,
+            isverified,
             codigoverificacion,
             codigoVerificacionExpiracion
         })
