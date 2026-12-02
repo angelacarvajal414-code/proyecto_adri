@@ -1,4 +1,5 @@
 import { supabase } from "../config/supabase.js";
+import { obtenerTodasLasFilas } from "./supabase-pagination.js";
 
 // ==========================================
 // CREAR PRODUCTO
@@ -15,13 +16,13 @@ export const crearProducto = async (producto) => {
 // OBTENER TODOS LOS PRODUCTOS
 // ==========================================
 export const obtenerProductos = async () => {
-    const { data, error } = await supabase
-        .from("productos")
-        .select("*")
-        .order("fecha_registro", {
-            ascending: false
-        });
-    return { data, error };
+    return obtenerTodasLasFilas(() =>
+        supabase
+            .from("productos")
+            .select("*")
+            .order("fecha_registro", { ascending: false })
+            .order("id_producto", { ascending: true })
+    );
 };
 
 // ==========================================
@@ -30,11 +31,15 @@ export const obtenerProductos = async () => {
 // Insumos identificados explícitamente, independientemente de que exista
 // una relación de menú antigua o incorrecta.
 export const obtenerProductosInventario = async () => {
-    const { data: productos, error: errorProductos } = await supabase
-        .from("productos")
-        .select("*")
-        .eq("es_insumo", true)
-        .order("fecha_registro", { ascending: false });
+    const { data: productos, error: errorProductos } =
+        await obtenerTodasLasFilas(() =>
+            supabase
+                .from("productos")
+                .select("*")
+                .eq("es_insumo", true)
+                .order("fecha_registro", { ascending: false })
+                .order("id_producto", { ascending: true })
+        );
 
     if (errorProductos) return { data: null, error: errorProductos };
 
@@ -102,15 +107,14 @@ export const actualizarStock = async (id_producto, nuevoStock) => {
 // OBTENER PRODUCTOS DISPONIBLES (CON STOCK > 0)
 // ==========================================
 export const obtenerProductosDisponibles = async () => {
-    const { data, error } = await supabase
-        .from("productos")
-        .select("id_producto, nombre, descripcion, precio, imagen, stock, disponibilidad, es_insumo")
-        .eq("es_insumo", false)
-        .eq("disponibilidad", true)
-        .gt("stock", 0)
-        .order("nombre", {
-            ascending: true
-        });
-
-    return { data, error };
+    return obtenerTodasLasFilas(() =>
+        supabase
+            .from("productos")
+            .select("id_producto, nombre, descripcion, precio, imagen, stock, disponibilidad, es_insumo")
+            .eq("es_insumo", false)
+            .eq("disponibilidad", true)
+            .gt("stock", 0)
+            .order("nombre", { ascending: true })
+            .order("id_producto", { ascending: true })
+    );
 };

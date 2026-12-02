@@ -77,11 +77,12 @@ class _GestionProductosState extends State<GestionProductos> {
     final id = ProductoVentaService.menuId(item);
     if (id == null) return;
     try {
-      await ProductoVentaService.setVisibleEnMenu(id, visible);
+      final estadoGuardado =
+          await ProductoVentaService.setVisibleEnMenu(id, visible);
       if (!mounted) return;
       mostrarMensajeApp(
         context,
-        visible ? 'Visible en el menú.' : 'Oculto del menú.',
+        estadoGuardado ? 'Visible en el menú.' : 'Oculto del menú.',
       );
       _recargar();
     } on ApiException catch (e) {

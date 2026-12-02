@@ -6,6 +6,7 @@ import {
     eliminarMenu,
     obtenerMenuDisponible
 } from "../models/menu-model.js";
+import { actualizarProducto } from "../models/producto-model.js";
 
 
 // ==========================================
@@ -252,6 +253,54 @@ export const editar = async (req, res) => {
             disponible
         } = req.body;
 
+        if (disponible !== undefined && typeof disponible !== "boolean") {
+            return res.status(400).json({
+                error: "disponible debe ser un valor booleano"
+            });
+        }
+
+        let productoIdActualizado;
+        let disponibilidadAnterior;
+        if (disponible !== undefined) {
+            const {
+                data: menuActual,
+                error: errorMenuActual
+            } = await obtenerMenuPorId(id);
+
+            if (errorMenuActual) {
+                return res.status(500).json({ error: errorMenuActual.message });
+            }
+            if (!menuActual) {
+                return res.status(404).json({
+                    error: "Elemento del menú no encontrado"
+                });
+            }
+
+            productoIdActualizado = menuActual.producto_id;
+            const producto = Array.isArray(menuActual.productos)
+                ? menuActual.productos[0]
+                : menuActual.productos;
+            disponibilidadAnterior = producto?.disponibilidad;
+            if (productoIdActualizado == null || typeof disponibilidadAnterior !== "boolean") {
+                return res.status(500).json({
+                    error: "No se pudo determinar la disponibilidad actual del producto"
+                });
+            }
+
+            const {
+                data: productoActualizado,
+                error: errorProducto
+            } = await actualizarProducto(productoIdActualizado, {
+                disponibilidad: disponible
+            });
+            if (errorProducto) {
+                return res.status(400).json({ error: errorProducto.message });
+            }
+            if (!productoActualizado) {
+                return res.status(404).json({ error: "Producto no encontrado" });
+            }
+        }
+
 
         // ======================================
         // CONSTRUIR CAMPOS A ACTUALIZAR
@@ -279,7 +328,6 @@ export const editar = async (req, res) => {
 
 
         if (disponible !== undefined) {
-
             camposActualizar.disponible =
                 disponible;
 
@@ -314,6 +362,26 @@ export const editar = async (req, res) => {
             camposActualizar
         );
 
+        if (error || !data) {
+            let errorReversion;
+            if (productoIdActualizado != null) {
+                const resultadoReversion = await actualizarProducto(
+                    productoIdActualizado,
+                    { disponibilidad: disponibilidadAnterior }
+                );
+                errorReversion = resultadoReversion.error;
+            }
+
+            if (errorReversion) {
+                console.error("No se pudo revertir la disponibilidad del producto:", {
+                    productoId: productoIdActualizado,
+                    message: errorReversion.message
+                });
+                return res.status(500).json({
+                    error: `No se pudo actualizar el menú ni revertir la disponibilidad: ${error?.message || "elemento no encontrado"}`
+                });
+            }
+        }
 
         if (error) {
 

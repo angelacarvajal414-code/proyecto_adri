@@ -24,14 +24,28 @@ class ProductoVentaService {
 
   static bool _noEliminado(Map e) {
     final p = e['productos'];
-    if (p is Map) {
-      if (p['es_insumo'] == true) return false;
-      final d = p['disponibilidad'] ?? p['disponible'];
-      if (d == false) return false;
+    final esInsumo =
+        (p is Map ? p['es_insumo'] : null) ?? e['es_insumo'];
+    return _valorBooleano(esInsumo) != true;
+  }
+
+  static bool? _valorBooleano(dynamic valor) {
+    if (valor is bool) return valor;
+    if (valor is num) {
+      if (valor == 1) return true;
+      if (valor == 0) return false;
     }
-    if (e['es_insumo'] == true) return false;
-    if (e['disponibilidad'] == false) return false;
-    return true;
+    if (valor is String) {
+      switch (valor.trim().toLowerCase()) {
+        case 'true':
+        case '1':
+          return true;
+        case 'false':
+        case '0':
+          return false;
+      }
+    }
+    return null;
   }
 
   static int? menuId(Map item) => int.tryParse(item['id']?.toString() ?? '');
@@ -39,7 +53,13 @@ class ProductoVentaService {
   static String nombre(Map item) => MenuAdminService.nombre(item);
   static String precio(Map item) => MenuAdminService.precio(item);
   static String? imagen(Map item) => MenuAdminService.imagen(item);
-  static bool visibleEnMenu(Map item) => item['disponible'] != false;
+  static bool visibleEnMenu(Map item) {
+    final producto = item['productos'];
+    final disponibilidadProducto =
+        producto is Map ? producto['disponibilidad'] : null;
+    return (_valorBooleano(item['disponible']) ?? true) &&
+        (_valorBooleano(disponibilidadProducto) ?? true);
+  }
 
   static int? categoriaIdDe(Map? item) {
     if (item == null) return null;
@@ -61,8 +81,32 @@ class ProductoVentaService {
     return num.tryParse(item['stock']?.toString() ?? '')?.toInt() ?? 0;
   }
 
-  static Future<void> setVisibleEnMenu(int menuId, bool visible) async {
-    await ApiService.put(ApiRoutes.menuItem(menuId), {'disponible': visible});
+  static Future<bool> setVisibleEnMenu(int menuId, bool visible) async {
+    final response = await ApiService.put(
+      ApiRoutes.menuItem(menuId),
+      {'disponible': visible},
+    );
+    final menu = response['menu'];
+    if (menu is! Map) {
+      throw const FormatException(
+        'El servidor no confirmó el cambio de visibilidad.',
+      );
+    }
+    final estadoGuardado = _valorBooleano(menu['disponible']);
+    if (estadoGuardado == null || estadoGuardado != visible) {
+      throw const FormatException(
+        'La visibilidad guardada no coincide con el cambio solicitado.',
+      );
+    }
+    final producto = menu['productos'];
+    final disponibilidadProducto =
+        producto is Map ? _valorBooleano(producto['disponibilidad']) : null;
+    if (disponibilidadProducto != visible) {
+      throw const FormatException(
+        'La disponibilidad del producto no coincide con el cambio solicitado.',
+      );
+    }
+    return estadoGuardado;
   }
 
   static Future<String> eliminarDeVenta({
