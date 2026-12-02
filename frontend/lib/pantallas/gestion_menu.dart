@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../components/empty_view.dart';
@@ -31,13 +33,20 @@ class _GestionMenuState extends State<GestionMenu> {
 
   void _recargar() {
     final future = MenuAdminService.listarMenu();
-    setState(() => _items = future);
+    if (!mounted) return;
+    setState(() {
+      _items = future;
+    });
   }
 
   Future<void> _recargarAsync() async {
-    _recargar();
+    if (!mounted) return;
+    final future = MenuAdminService.listarMenu();
+    setState(() {
+      _items = future;
+    });
     try {
-      await _items;
+      await future;
     } catch (_) {}
   }
 
@@ -92,7 +101,10 @@ class _GestionMenuState extends State<GestionMenu> {
   }
 
   Future<void> _sincronizar() async {
-    setState(() => _sincronizando = true);
+    if (!mounted) return;
+    setState(() {
+      _sincronizando = true;
+    });
     try {
       final msg = await MenuAdminService.sincronizarProductos();
       if (!mounted) return;
@@ -132,13 +144,17 @@ class _GestionMenuState extends State<GestionMenu> {
               title: 'GESTIÓN DE MENÚ',
               showBack: true,
               trailing: IconButton(
-                onPressed: () => _abrirEditar(),
+                onPressed: () {
+                  unawaited(_abrirEditar());
+                },
                 icon: const Icon(Icons.add, color: Colors.white),
               ),
             ),
             GestionMenuSyncButton(
               sincronizando: _sincronizando,
-              onPressed: _sincronizar,
+              onPressed: () {
+                unawaited(_sincronizar());
+              },
             ),
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
@@ -156,7 +172,9 @@ class _GestionMenuState extends State<GestionMenu> {
                   }
                   final list = snap.data ?? [];
                   if (list.isEmpty) {
-                    return const EmptyView(message: 'Sin productos en el menú.');
+                    return const EmptyView(
+                      message: 'Sin productos en el menú.',
+                    );
                   }
                   return RefreshIndicator(
                     color: AppColors.primary,
@@ -170,8 +188,12 @@ class _GestionMenuState extends State<GestionMenu> {
                           nombre: MenuAdminService.nombre(item),
                           precio: MenuAdminService.precio(item),
                           imagen: MenuAdminService.imagen(item),
-                          onDelete: () => _eliminar(item),
-                          onEdit: () => _abrirEditar(item),
+                          onDelete: () {
+                            unawaited(_eliminar(item));
+                          },
+                          onEdit: () {
+                            unawaited(_abrirEditar(item));
+                          },
                         );
                       },
                     ),

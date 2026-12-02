@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">Arquitectura del sistema — El Rincón de Adri</title>
+  <desc id="description">Diagrama de arquitectura con Flutter como cliente, API Node.js y Express, Supabase, Cloudinary, integraciones externas y Socket.IO.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffaf2"/>
+      <stop offset="1" stop-color="#f2e7d8"/>
+    </linearGradient>
+    <linearGradient id="header" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#542b1d"/>
+      <stop offset="1" stop-color="#8d4a2d"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#3b241b" flood-opacity=".12"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6 1 11Z" fill="#a45735"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6 1 11Z" fill="#487b91"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #34251e; }
+      .title { fill: #fffaf2; font-size: 39px; font-weight: 700; letter-spacing: .3px; }
+      .subtitle { fill: #f5dfc8; font-size: 17px; }
+      .section { font-size: 16px; font-weight: 700; letter-spacing: 1.7px; fill: #876249; }
+      .card-title { font-size: 22px; font-weight: 700; }
+      .card-sub { font-size: 14px; fill: #765f50; }
+      .item { font-size: 16px; }
+      .small { font-size: 13px; fill: #6d594c; }
+      .tag { font-size: 13px; font-weight: 700; }
+      .arrow-label { font-size: 13px; font-weight: 700; fill: #75472f; }
+      .white { fill: #fffaf2; }
+      .muted-white { fill: #f1dfd0; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#background)"/>
+  <rect x="0" y="0" width="1600" height="145" fill="url(#header)"/>
+  <circle cx="1480" cy="12" r="180" fill="#ffffff" opacity=".045"/>
+  <circle cx="1540" cy="145" r="125" fill="#ffffff" opacity=".04"/>
+  <text x="74" y="68" class="title">ARQUITECTURA DEL SISTEMA</text>
+  <text x="77" y="105" class="subtitle">EL RINCÓN DE ADRI  ·  Aplicación de gestión para restaurante</text>
+  <rect x="1272" y="52" width="250" height="42" rx="21" fill="#fffaf2" opacity=".14"/>
+  <text x="1397" y="78" text-anchor="middle" class="tag white">CLIENTE–SERVIDOR · 3 CAPAS</text>
+
+  <text x="75" y="190" class="section">1 · PRESENTACIÓN</text>
+  <text x="570" y="190" class="section">2 · COMUNICACIÓN</text>
+  <text x="925" y="190" class="section">3 · LÓGICA DE NEGOCIO</text>
+  <text x="1325" y="190" class="section">4 · SERVICIOS</text>
+
+  <!-- Flutter client -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="220" width="365" height="535" rx="22" fill="#ffffff"/>
+    <rect x="72" y="220" width="365" height="88" rx="22" fill="#426d84"/>
+    <path d="M72 286h365v22H72z" fill="#426d84"/>
+  </g>
+  <circle cx="111" cy="264" r="22" fill="#ffffff" opacity=".17"/>
+  <text x="111" y="272" text-anchor="middle" font-size="24" font-weight="700" class="white">F</text>
+  <text x="147" y="260" class="card-title white">Aplicación Flutter</text>
+  <text x="147" y="284" class="card-sub muted-white">Android · iOS · Web · Desktop</text>
+  <text x="101" y="347" class="section">INTERFAZ</text>
+  <text x="101" y="378" class="item">• Pantallas y componentes</text>
+  <text x="101" y="407" class="item">• Navegación según el rol</text>
+  <text x="101" y="436" class="item">• Menú, carrito y pedidos</text>
+  <text x="101" y="465" class="item">• Paneles de gestión</text>
+  <line x1="101" y1="490" x2="407" y2="490" stroke="#eee3d8"/>
+  <text x="101" y="521" class="section">SERVICIOS DART</text>
+  <text x="101" y="552" class="item">• ApiService · HTTP / JSON</text>
+  <text x="101" y="581" class="item">• SessionService · sesión / token</text>
+  <text x="101" y="610" class="item">• Servicios por dominio</text>
+  <text x="101" y="639" class="item">• RealtimeService · Socket.IO</text>
+  <rect x="101" y="677" width="305" height="45" rx="10" fill="#edf4f6"/>
+  <text x="253" y="696" text-anchor="middle" class="tag" fill="#426d84">Roles: cliente · admin</text>
+  <text x="253" y="713" text-anchor="middle" class="small">cocina · mesero</text>
+
+  <!-- Communication lane -->
+  <rect x="485" y="235" width="350" height="503" rx="20" fill="#f3ede4" stroke="#dfcdbb" stroke-dasharray="7 7"/>
+  <text x="660" y="270" text-anchor="middle" class="section">CANALES DE COMUNICACIÓN</text>
+  <line x1="437" y1="370" x2="884" y2="370" stroke="#a45735" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="526" y="333" width="276" height="30" rx="15" fill="#fffaf2"/>
+  <text x="664" y="353" text-anchor="middle" class="arrow-label">HTTP / REST · JSON · Bearer JWT</text>
+  <text x="660" y="400" text-anchor="middle" class="small">Solicitudes y respuestas</text>
+  <line x1="884" y1="526" x2="437" y2="526" stroke="#487b91" stroke-width="4" marker-end="url(#arrowBlue)"/>
+  <rect x="537" y="490" width="255" height="30" rx="15" fill="#fffaf2"/>
+  <text x="664" y="510" text-anchor="middle" class="arrow-label" fill="#426d84">Socket.IO · WebSocket</text>
+  <text x="660" y="556" text-anchor="middle" class="small">Eventos de pedidos y mesas</text>
+  <g>
+    <rect x="535" y="608" width="250" height="78" rx="14" fill="#fffaf2" stroke="#ead8c7"/>
+    <text x="660" y="638" text-anchor="middle" font-size="16" font-weight="700">API_BASE_URL</text>
+    <text x="660" y="661" text-anchor="middle" class="small">Local o backend desplegado</text>
+  </g>
+
+  <!-- Backend -->
+  <g filter="url(#shadow)">
+    <rect x="884" y="220" width="365" height="535" rx="22" fill="#ffffff"/>
+    <rect x="884" y="220" width="365" height="88" rx="22" fill="#a45735"/>
+    <path d="M884 286h365v22H884z" fill="#a45735"/>
+  </g>
+  <circle cx="923" cy="264" r="22" fill="#ffffff" opacity=".18"/>
+  <text x="923" y="271" text-anchor="middle" font-size="20" font-weight="700" class="white">JS</text>
+  <text x="959" y="260" class="card-title white">Backend Node.js</text>
+  <text x="959" y="284" class="card-sub muted-white">Express · API REST</text>
+  <text x="913" y="347" class="section">CAPAS INTERNAS</text>
+  <rect x="913" y="363" width="307" height="55" rx="11" fill="#fbf4ec"/>
+  <text x="932" y="387" font-size="16" font-weight="700">Routers</text>
+  <text x="932" y="406" class="small">usuarios · auth · productos · pedidos · menú</text>
+  <rect x="913" y="430" width="307" height="55" rx="11" fill="#fbf4ec"/>
+  <text x="932" y="454" font-size="16" font-weight="700">Middleware</text>
+  <text x="932" y="473" class="small">autenticación JWT · permisos por rol</text>
+  <rect x="913" y="497" width="307" height="55" rx="11" fill="#fbf4ec"/>
+  <text x="932" y="521" font-size="16" font-weight="700">Controladores</text>
+  <text x="932" y="540" class="small">validan y coordinan reglas de negocio</text>
+  <rect x="913" y="564" width="307" height="55" rx="11" fill="#fbf4ec"/>
+  <text x="932" y="588" font-size="16" font-weight="700">Modelos y servicios</text>
+  <text x="932" y="607" class="small">acceso a datos e integraciones</text>
+  <rect x="913" y="642" width="307" height="75" rx="12" fill="#f7e9dd"/>
+  <text x="1066" y="670" text-anchor="middle" class="tag" fill="#8d4a2d">Dominios funcionales</text>
+  <text x="1066" y="694" text-anchor="middle" class="small">auth · usuarios · catálogo · pedidos · reseñas</text>
+
+  <!-- Arrows backend to services -->
+  <line x1="1249" y1="340" x2="1300" y2="340" stroke="#a45735" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="1249" y1="480" x2="1300" y2="480" stroke="#a45735" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="1249" y1="620" x2="1300" y2="620" stroke="#487b91" stroke-width="3" marker-end="url(#arrowBlue)"/>
+
+  <!-- External services -->
+  <g filter="url(#shadow)">
+    <rect x="1300" y="220" width="235" height="535" rx="22" fill="#ffffff"/>
+    <rect x="1300" y="220" width="235" height="88" rx="22" fill="#66834c"/>
+    <path d="M1300 286h235v22h-235z" fill="#66834c"/>
+  </g>
+  <text x="1417" y="258" text-anchor="middle" class="card-title white">Servicios</text>
+  <text x="1417" y="283" text-anchor="middle" class="card-sub muted-white">persistencia e integraciones</text>
+  <rect x="1321" y="330" width="193" height="92" rx="14" fill="#f0f5eb"/>
+  <text x="1417" y="363" text-anchor="middle" font-size="20" font-weight="700">Supabase</text>
+  <text x="1417" y="386" text-anchor="middle" class="small">Base de datos</text>
+  <text x="1417" y="405" text-anchor="middle" class="small">PostgreSQL / API</text>
+  <rect x="1321" y="439" width="193" height="73" rx="14" fill="#f7f1e8"/>
+  <text x="1417" y="469" text-anchor="middle" font-size="18" font-weight="700">Cloudinary</text>
+  <text x="1417" y="491" text-anchor="middle" class="small">Imágenes de productos</text>
+  <rect x="1321" y="529" width="193" height="120" rx="14" fill="#f1f5f6"/>
+  <text x="1417" y="559" text-anchor="middle" font-size="17" font-weight="700">Integraciones</text>
+  <text x="1417" y="586" text-anchor="middle" class="small">Google · inicio de sesión</text>
+  <text x="1417" y="607" text-anchor="middle" class="small">Brevo · correo</text>
+  <text x="1417" y="628" text-anchor="middle" class="small">Groq · chatbot · WhatsApp</text>
+  <rect x="1321" y="666" width="193" height="55" rx="14" fill="#eaf1f3"/>
+  <text x="1417" y="690" text-anchor="middle" class="tag" fill="#426d84">Socket.IO</text>
+  <text x="1417" y="709" text-anchor="middle" class="small">eventos en tiempo real</text>
+
+  <!-- Footer -->
+  <rect x="72" y="795" width="1463" height="135" rx="20" fill="#542b1d"/>
+  <text x="104" y="832" font-size="15" font-weight="700" letter-spacing="1.4" class="muted-white">FLUJO TÍPICO</text>
+  <g>
+    <rect x="104" y="851" width="235" height="48" rx="12" fill="#ffffff" opacity=".12"/>
+    <text x="221" y="881" text-anchor="middle" font-size="16" font-weight="700" class="white">1. Usuario interactúa</text>
+    <text x="359" y="882" font-size="23" class="muted-white">→</text>
+    <rect x="390" y="851" width="260" height="48" rx="12" fill="#ffffff" opacity=".12"/>
+    <text x="520" y="881" text-anchor="middle" font-size="16" font-weight="700" class="white">2. Flutter llama a la API</text>
+    <text x="670" y="882" font-size="23" class="muted-white">→</text>
+    <rect x="701" y="851" width="270" height="48" rx="12" fill="#ffffff" opacity=".12"/>
+    <text x="836" y="881" text-anchor="middle" font-size="16" font-weight="700" class="white">3. Backend aplica reglas</text>
+    <text x="991" y="882" font-size="23" class="muted-white">→</text>
+    <rect x="1022" y="851" width="222" height="48" rx="12" fill="#ffffff" opacity=".12"/>
+    <text x="1133" y="881" text-anchor="middle" font-size="16" font-weight="700" class="white">4. Persiste en Supabase</text>
+    <text x="1265" y="882" font-size="23" class="muted-white">→</text>
+    <rect x="1295" y="851" width="210" height="48" rx="12" fill="#ffffff" opacity=".12"/>
+    <text x="1400" y="881" text-anchor="middle" font-size="16" font-weight="700" class="white">5. Notifica en tiempo real</text>
+  </g>
+  <text x="800" y="965" text-anchor="middle" class="small">El backend protege las credenciales de servidor; Flutter se comunica con la API y no accede directamente a ellas.</text>
+</svg>
